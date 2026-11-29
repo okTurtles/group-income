@@ -6,7 +6,10 @@
       i18n Back to menu
 
   .c-tab-content-wrapper
-    component(:is='componentToRender')
+    component(
+      :is='componentToRender'
+      @back-to-menu='backToMenu'
+    )
 </template>
 
 <script>

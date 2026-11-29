@@ -34,9 +34,6 @@ page-section.c-section(
         @click='handleAddPermissionsClick'
       )
         i18n Add Permissions
-
-  i18n.c-section-description.has-text-1(v-else tag='p') You have not been assigned a role yet.
-
 </template>
 
 <script>
@@ -105,6 +102,16 @@ export default ({
         'remove': L('Successfully removed a role.')
       }
       this.$refs.formMsg.success(messageMap[action])
+    }
+  },
+  watch: {
+    userHasRole: {
+      handler (newVal, oldVal) {
+        if (!newVal) {
+          this.$emit('back-to-menu')
+        }
+      },
+      immediate: true
     }
   },
   created () {
