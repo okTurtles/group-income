@@ -99,57 +99,10 @@
     .c-send-actions(ref='actions')
       template(v-if='isEditing')
         .c-edit-toolbar
-          .addons.c-markdown-addons
-            tooltip(
-              :text='L("Bold")'
-              :deactivated='ephemeral.isPhone'
-              v-bind='tooltipTriggerCommonProps'
-            )
-              button.is-icon(
-                :aria-label='L("Bold style text")'
-                @mousedown.prevent='transformTextSelectionToMarkdown("bold")'
-              )
-                i.icon-bold
-            tooltip(
-              :text='L("Italic")'
-              :deactivated='ephemeral.isPhone'
-              v-bind='tooltipTriggerCommonProps'
-            )
-              button.is-icon(
-                :aria-label='L("Italic style text")'
-                @mousedown.prevent='transformTextSelectionToMarkdown("italic")'
-              )
-                i.icon-italic
-            tooltip(
-              :text='L("Code")'
-              :deactivated='ephemeral.isPhone'
-              v-bind='tooltipTriggerCommonProps'
-            )
-              button.is-icon(
-                :aria-label='L("Add code")'
-                @mousedown.prevent='transformTextSelectionToMarkdown("code")'
-              )
-                i.icon-code
-            tooltip(
-              :text='L("Strikethrough")'
-              :deactivated='ephemeral.isPhone'
-              v-bind='tooltipTriggerCommonProps'
-            )
-              button.is-icon(
-                :aria-label='L("Add strikethrough")'
-                @mousedown.prevent='transformTextSelectionToMarkdown("strikethrough")'
-              )
-                i.icon-strikethrough
-            tooltip(
-              :text='L("Link")'
-              :deactivated='ephemeral.isPhone'
-              v-bind='tooltipTriggerCommonProps'
-            )
-              button.is-icon(
-                :aria-label='L("Add link")'
-                @mousedown.prevent='transformTextSelectionToMarkdown("link")'
-              )
-                i.icon-link
+          markdown-icon-buttons.c-markdown-addons(
+            @format='transformTextSelectionToMarkdown'
+            :is-phone='ephemeral.isPhone'
+          )
 
           .addons.c-other-addons
             tooltip(
@@ -198,57 +151,11 @@
           ) Save changes
 
       .c-edit-action-wrapper(v-else)
-        .addons(v-if='ephemeral.showButtons')
-          tooltip(
-            :text='L("Bold")'
-            :deactivated='ephemeral.isPhone'
-            v-bind='tooltipTriggerCommonProps'
-          )
-            button.is-icon(
-              :aria-label='L("Bold style text")'
-              @mousedown.prevent='transformTextSelectionToMarkdown("bold")'
-            )
-              i.icon-bold
-          tooltip(
-            :text='L("Italic")'
-            :deactivated='ephemeral.isPhone'
-            v-bind='tooltipTriggerCommonProps'
-          )
-            button.is-icon(
-              :aria-label='L("Italic style text")'
-              @mousedown.prevent='transformTextSelectionToMarkdown("italic")'
-            )
-              i.icon-italic
-          tooltip(
-            :text='L("Code")'
-            :deactivated='ephemeral.isPhone'
-            v-bind='tooltipTriggerCommonProps'
-          )
-            button.is-icon(
-              :aria-label='L("Add code")'
-              @mousedown.prevent='transformTextSelectionToMarkdown("code")'
-            )
-              i.icon-code
-          tooltip(
-            :text='L("Strikethrough")'
-            :deactivated='ephemeral.isPhone'
-            v-bind='tooltipTriggerCommonProps'
-          )
-            button.is-icon(
-              :aria-label='L("Add strikethrough")'
-              @mousedown.prevent='transformTextSelectionToMarkdown("strikethrough")'
-            )
-              i.icon-strikethrough
-          tooltip(
-            :text='L("Link")'
-            :deactivated='ephemeral.isPhone'
-            v-bind='tooltipTriggerCommonProps'
-          )
-            button.is-icon(
-              :aria-label='L("Add link")'
-              @mousedown.prevent='transformTextSelectionToMarkdown("link")'
-            )
-              i.icon-link
+        markdown-icon-buttons(
+          v-if='ephemeral.showButtons'
+          :is-phone='ephemeral.isPhone'
+          @format='transformTextSelectionToMarkdown'
+        )
 
         .primary-ctas
           .addons(v-if='ephemeral.showButtons')
@@ -334,6 +241,7 @@ import Avatar from '@components/Avatar.vue'
 import Tooltip from '@components/Tooltip.vue'
 import ChatAttachmentPreview from './file-attachment/ChatAttachmentPreview.vue'
 import EmojiShortcutItemDisplay from './EmojiShortcutItemDisplay.vue'
+import MarkdownIconButtons from './MarkdownIconButtons.vue'
 import VoiceRecorder from './voice-recording/VoiceRecorder.vue'
 import { makeMentionFromUsername, makeMentionFromUserID, makeChannelMention, swapMentionIDForDisplayname } from '@model/chatroom/utils.js'
 import {
@@ -395,7 +303,8 @@ export default ({
     CreatePoll,
     ChatAttachmentPreview,
     EmojiShortcutItemDisplay,
-    VoiceRecorder
+    VoiceRecorder,
+    MarkdownIconButtons
   },
   props: {
     defaultText: String,
@@ -434,6 +343,7 @@ export default ({
         lastDraftText: null,
         maskHeight: '',
         maskCappedText: null,
+        // TODO: check if this showButtons is safe to remove and do so if it is.
         showButtons: true,
         isPhone: false,
         segmentInsertion: {
@@ -1653,7 +1563,7 @@ export default ({
       cursor: not-allowed;
 
       .c-send-textarea,
-      .c-addons-editing,
+      .c-edit-toolbar,
       .c-edit-actions .is-outlined {
         opacity: 0.5;
         pointer-events: none;
@@ -1675,14 +1585,10 @@ export default ({
   }
 }
 
-.inputgroup .addons {
+.inputgroup .addons,
+.inputgroup ::v-deep .addons {
   position: relative;
   margin-left: 0.25rem;
-
-  &.c-addons-editing {
-    display: flex;
-    width: 100%;
-  }
 
   button.is-icon:focus {
     box-shadow: none;
@@ -1856,7 +1762,8 @@ export default ({
     height: 3.25rem;
   }
 
-  .c-send-actions {
+  .c-send-actions,
+  .c-send-actions ::v-deep .addons {
     button.is-icon:focus,
     button.is-icon:hover:not(:disabled) {
       color: $general_0 !important;
