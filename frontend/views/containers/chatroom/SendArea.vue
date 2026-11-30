@@ -164,6 +164,25 @@
               )
                 i.icon-smile-beam
 
+            tooltip(
+              :text='L("Attach file")'
+              v-bind='tooltipTriggerCommonProps'
+            )
+              button.is-icon.c-file-attachment-btn(
+                :aria-label='L("Attach file")'
+                @click='openFileAttach'
+              )
+                i.icon-paper-clip
+                input(
+                  ref='fileAttachmentInputEl'
+                  type='file'
+                  multiple
+                  data-test='attachments'
+                  tabindex='-1'
+                  aria-hidden='true'
+                  @change='fileAttachmentHandler($event.target.files)'
+                )
+
         .c-edit-actions
           i18n.is-small.is-outlined(
             tag='button'
@@ -1614,6 +1633,15 @@ export default ({
         margin-right: 0.5rem;
         margin-left: 0.5rem;
         justify-content: flex-end;
+        flex-shrink: 0;
+      }
+
+      @include from($chat-narrow-screen) {
+        flex-direction: row;
+
+        .c-edit-toolbar {
+          flex-grow: 1;
+        }
       }
     }
 
