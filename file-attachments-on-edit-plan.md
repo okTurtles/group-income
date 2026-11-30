@@ -80,7 +80,9 @@ unchanged.
    - Edit toolbar (`.addons-editing`): add the **Attach file** tooltip, button and hidden `input` with
      `ref='fileAttachmentInputEl'`, copied from the composer toolbar (lines 252–268). Only one toolbar renders at a
      time, so the ref name can be shared.
-   - `handlePaste` (line 843): drop the `!this.isEditing` guard.
+   - `handlePaste` (line 843): drop the `!this.isEditing` guard. **Already done in `3a84433cf`** (along with the
+     edit-toolbar attach button), ahead of this phase. Until the edit flow below lands, files pasted or attached in
+     edit mode show in the preview but aren't saved.
    - `removeAttachment(id)`: an existing entry is removed from `existingAttachments` (keep it in
      `removedAttachmentIds`) and its preview URL is revoked. A new entry is handled as today.
    - `isActive`: text, or any remaining existing or new attachment.
@@ -112,6 +114,9 @@ unchanged.
 13. **Cypress (`test/cypress/integration/group-chat-message.spec.js`):**
     - **Rewrite** `'user1 pastes a file while editing a message, and it is ignored'` (line 676). It asserts the old
       behavior. The pasted file should now appear in the edit gallery, and Cancel should discard it.
+      **This test fails as of `3a84433cf`**, which removed the paste guard early, so its
+      `.c-attachment-container should not.exist` check no longer holds. Rewrite it before this branch's PR runs CI,
+      even if the rest of Phase 4 comes later.
     - Add: an image + file message → Edit → gallery shown, download cards gone → Cancel → cards back.
     - Add: attachment-only message → Edit opens the edit box, and a draft in the main composer doesn't leak into it.
     - Add: Edit → `attachFile` (existing `cypress-file-upload` usage, line 413) → Save → visible to user2.

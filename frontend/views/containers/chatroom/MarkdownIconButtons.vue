@@ -1,5 +1,5 @@
 <template lang='pug'>
-  .addons.c-markdown-icon-buttons
+  .addons
     tooltip(
       :text='L("Bold")'
       v-bind='tooltipTriggerCommonProps'

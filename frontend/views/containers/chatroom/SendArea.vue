@@ -99,14 +99,13 @@
     .c-send-actions(ref='actions')
       template(v-if='isEditing')
         .c-edit-toolbar
-          markdown-icon-buttons.c-markdown-addons(
+          markdown-icon-buttons(
             @format='transformTextSelectionToMarkdown'
             :is-phone='ephemeral.isPhone'
           )
 
           .addons.c-other-addons
             tooltip(
-              v-if='ephemeral.showButtons'
               :text='L("Add reaction")'
               :deactivated='ephemeral.isPhone'
               v-bind='tooltipTriggerCommonProps'
@@ -152,13 +151,12 @@
 
       .c-edit-action-wrapper(v-else)
         markdown-icon-buttons(
-          v-if='ephemeral.showButtons'
           :is-phone='ephemeral.isPhone'
           @format='transformTextSelectionToMarkdown'
         )
 
         .primary-ctas
-          .addons(v-if='ephemeral.showButtons')
+          .addons
             tooltip(
               :text='L("Create poll")'
               v-bind='tooltipTriggerCommonProps'
@@ -343,8 +341,6 @@ export default ({
         lastDraftText: null,
         maskHeight: '',
         maskCappedText: null,
-        // TODO: check if this showButtons is safe to remove and do so if it is.
-        showButtons: true,
         isPhone: false,
         segmentInsertion: {
           // pop-up helper to select and insert a special text segment (e.g, channel/user mention, emojis etc.)
@@ -1523,19 +1519,21 @@ export default ({
       margin: 0.5rem 0;
       height: auto;
       display: flex;
-      flex-direction: column;
       row-gap: 0.75rem;
-      justify-content: flex-end;
+      align-items: flex-end;
+      flex-wrap: wrap;
 
       .c-edit-toolbar {
         display: flex;
-        width: 100%;
-        justify-content: space-between;
         align-items: center;
+        flex-grow: 1;
       }
 
       .c-other-addons {
+        padding-left: 0.75rem;
+        margin-left: 0.75rem;
         margin-right: 0.25rem;
+        border-left: 1px solid $general_0;
       }
 
       .c-edit-actions {
@@ -1544,14 +1542,6 @@ export default ({
         margin-left: 0.5rem;
         justify-content: flex-end;
         flex-shrink: 0;
-      }
-
-      @include from($chat-narrow-screen) {
-        flex-direction: row;
-
-        .c-edit-toolbar {
-          flex-grow: 1;
-        }
       }
     }
 
