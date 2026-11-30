@@ -5,7 +5,7 @@
   v-touch:touchhold='longPressHandler'
   v-touch:swipe.left='reply'
 )
-  .c-pinned-wrapper(v-if='isAlreadyPinned')
+  .c-pinned-wrapper(v-if='isAlreadyPinned && !isEditing')
     .c-pinned-icon
       i.icon-thumbtack
     span(v-safe-html='pinLabel')
@@ -64,7 +64,10 @@
         i18n(tag='span') Message failed to send.
         i18n.c-failure-link(tag='span' @click='$emit("retry")') Resend message
 
-      .c-attachments-wrapper(v-else-if='showAttachments')
+      .c-attachments-wrapper(
+        v-else-if='showAttachments'
+        :class='{ "hidden": isEditing }'
+      )
         chat-attachment-preview(
           :attachmentList='attachments'
           :variant='variant'
@@ -231,7 +234,7 @@ export default ({
         'is-type-' + this.type,
         {
           'same-sender': this.isSameSender,
-          'pinned': this.isAlreadyPinned,
+          'pinned': this.isAlreadyPinned && !this.isEditing,
           'has-truncate-toggle': this.ephemeral.truncateToggle.enabled,
           'truncate-toggle__showing-all': this.ephemeral.truncateToggle.isShowingAll,
           'c-focused': this.isFocused
@@ -593,6 +596,12 @@ export default ({
 .c-attachments-wrapper {
   position: relative;
   margin-top: 0.25rem;
+
+  &.hidden {
+    max-height: 0;
+    overflow: hidden;
+    margin: 0;
+  }
 }
 
 .c-focused {
