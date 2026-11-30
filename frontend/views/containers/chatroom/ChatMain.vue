@@ -1953,9 +1953,9 @@ export default ({
 
       // Only react to drags that carry files. Dragging selected text (or links) has types like
       // 'text/plain' and 'text/html' but never 'Files', so we let the browser handle it natively.
-      // (Reference: https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API/Recommended_drag_types#dragging_files)
-      const types = e.dataTransfer?.types
-      if (!types || !Array.from(types).includes('Files')) { return }
+      // (Reference: https://developer.mozilla.org/en-US/docs/Web/API/DataTransfer/types)
+      const types = e.dataTransfer.types
+      if (!types || !types.includes('Files')) { return }
 
       e.preventDefault()
       this.dndState.isActive = true
