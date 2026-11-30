@@ -1,7 +1,7 @@
 <template lang='pug'>
 .c-chat-main(
   :class='{ "is-dnd-active": dndState && dndState.isActive }'
-  @dragover='dragStartHandler'
+  @dragover='dragOverHandler'
 )
   drag-active-overlay(
     v-if='dndState && dndState.isActive'
@@ -1948,8 +1948,8 @@ export default ({
       this.ephemeral.onChatScroll?.(ev)
     },
     // Handlers for file-upload via drag & drop action
-    dragStartHandler (e) {
-      // handler function for 'dragstart', 'dragover' events.
+    dragOverHandler (e) {
+      // handler function for 'dragover' events.
 
       // Only react to drags that carry files. Dragging selected text (or links) has types like
       // 'text/plain' and 'text/html' but never 'Files', so we let the browser handle it natively.
