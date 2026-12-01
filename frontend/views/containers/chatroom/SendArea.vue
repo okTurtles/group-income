@@ -145,6 +145,7 @@
           i18n.button.is-small.is-loader(
             tag='button'
             data-test='saveEditing'
+            :disabled='!shouldEnableEditSaveBtn'
             :data-loading='isSavingEdit'
             @click='sendMessage'
           ) Save changes
@@ -305,7 +306,6 @@ export default ({
     MarkdownIconButtons
   },
   props: {
-    defaultText: String,
     scrolledUp: Boolean,
     loading: {
       type: Boolean,
@@ -318,10 +318,6 @@ export default ({
       }
     },
     replyingTo: String,
-    isEditing: {
-      type: Boolean,
-      default: false
-    },
     isSavingEdit: {
       type: Boolean,
       default: false
@@ -329,7 +325,14 @@ export default ({
     disableJumpToLatest: {
       type: Boolean,
       default: false
-    }
+    },
+    // --- Props related to edit mode ---
+    isEditing: {
+      type: Boolean,
+      default: false
+    },
+    defaultText: String,
+    defaultAttachments: Array // TODO: After Vue 3 migration, proper type should be defined/used for attachment objects.
   },
   data () {
     return {
@@ -559,6 +562,22 @@ export default ({
         direction: 'top',
         triggerElementSelector: 'button.is-icon'
       }
+    },
+    shouldEnableEditSaveBtn () {
+      // Enabled only when the edit result is non-empty and differs from the original message.
+      if (!this.isEditing || !this.isActive) { return false }
+
+      // defaultText and the textarea both use display names for mentions, so they can be compared directly.
+      const textEdited = this.ephemeral.textWithLines !== (this.defaultText || '')
+
+      // Existing attachments are identified by their manifestCid, newly added ones by their object URL.
+      const attachmentKey = attachment => attachment.downloadData?.manifestCid || attachment.url
+      const originalKeys = (this.defaultAttachments || []).map(attachmentKey)
+      const currentKeys = this.ephemeral.attachments.map(attachmentKey)
+      const attachmentsEdited = currentKeys.length !== originalKeys.length ||
+        currentKeys.some((key, index) => key !== originalKeys[index])
+
+      return textEdited || attachmentsEdited
     }
   },
   methods: {
@@ -1017,9 +1036,18 @@ export default ({
       this.closeVoiceRecorder()
       this.ephemeral.lastDraftText = null
 
-      if (this.defaultText) {
-        this.$refs.textarea.value = this.defaultText
+      // In edit mode
+      if (this.isEditing) {
+        if (this.defaultText) {
+          this.$refs.textarea.value = this.defaultText
+        }
+
+        if (this.defaultAttachments) {
+          // Shallow copy: removeAttachment() splices this array, which must not mutate the message's own attachments.
+          this.ephemeral.attachments = [...this.defaultAttachments]
+        }
       } else {
+        // In the main composer
         const chatroomId = this.currentChatRoomId
         const draft = await this.loadMessageDraft(this.getMessageDraftKey(chatroomId))
 

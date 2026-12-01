@@ -37,8 +37,9 @@
 
         send-area.c-edit-send-area(
           v-if='isEditing && text'
-          :defaultText='swapMentionIDForDisplayname(text)'
           :isEditing='true'
+          :defaultText='swapMentionIDForDisplayname(text)'
+          :defaultAttachments='attachments'
           :isSavingEdit='isSavingEdit'
           @send='onMessageEdited'
           @cancelEdit='cancelEdit'
@@ -66,7 +67,6 @@
 
       .c-attachments-wrapper(
         v-else-if='showAttachments'
-        :class='{ "hidden": isEditing }'
       )
         chat-attachment-preview(
           :attachmentList='attachments'
@@ -245,7 +245,7 @@ export default ({
       return Boolean(this.attachments?.length)
     },
     showAttachments () {
-      return this.hasAttachments && !this.isFailed && !this.isPending
+      return this.hasAttachments && !this.isEditing && !this.isFailed && !this.isPending
     },
     hasMediaAttachment () {
       return Array.isArray(this.attachments) &&
@@ -596,12 +596,6 @@ export default ({
 .c-attachments-wrapper {
   position: relative;
   margin-top: 0.25rem;
-
-  &.hidden {
-    max-height: 0;
-    overflow: hidden;
-    margin: 0;
-  }
 }
 
 .c-focused {
