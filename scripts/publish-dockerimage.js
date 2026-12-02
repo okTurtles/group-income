@@ -145,20 +145,30 @@ function main () {
   // The builder keeps its cache between releases. With the cache, the base stage's `apt-get -y
   // upgrade` layer is never built again (the base image is pinned), so the image misses Debian
   // security updates.
-  run(['docker', 'buildx', 'build', '--builder', opts.builder, '--no-cache', '--platform', PLATFORMS.join(','), ...tags.flatMap(tag => ['-t', tag]), '--push', '.'])
+  // Only the version tag is built and pushed. "latest" moves to it after the checks, so a bad
+  // image never becomes "latest".
+  const [versionTag, latestTag] = tags
+  run(['docker', 'buildx', 'build', '--builder', opts.builder, '--no-cache', '--platform', PLATFORMS.join(','), '-t', versionTag, '--push', '.'])
 
   const inspectArgs = ref => ['docker', 'buildx', 'imagetools', 'inspect', ref, '--format', '{{json .Manifest}}']
+  const tagLatestArgs = digest => ['docker', 'buildx', 'imagetools', 'create', '--tag', latestTag, `${opts.image}@${digest}`]
   if (dryRun) {
-    console.log(`Dry run, would check: ${show(inspectArgs(tags[0]))}`)
+    console.log(`Dry run, would check: ${show(inspectArgs(versionTag))}`)
+    if (latestTag) run(tagLatestArgs('<digest>'))
     return
   }
-  const [manifest, ...others] = tags.map(tag => JSON.parse(mustExec(inspectArgs(tag), true)))
+  const manifest = JSON.parse(mustExec(inspectArgs(versionTag), true))
   // The "unknown/unknown" entries are the build attestations.
   const pushed = manifest.manifests.map(({ platform }) => `${platform.os}/${platform.architecture}`)
   const missing = PLATFORMS.filter(platform => !pushed.includes(platform))
-  if (missing.length) throw new Error(`${tags[0]} has no ${missing.join(' or ')} image. It has: ${pushed.join(', ')}.`)
-  if (others.some(other => other.digest !== manifest.digest)) {
-    throw new Error(`${tags[1]} is not the same image as ${tags[0]}.`)
+  if (missing.length) throw new Error(`${versionTag} has no ${missing.join(' or ')} image. It has: ${pushed.join(', ')}.`)
+
+  // Points "latest" at the checked image without a new build. If this fails, run the command in
+  // the error again: a new run of this script would need --force and would make a new image.
+  if (latestTag) {
+    mustExec(tagLatestArgs(manifest.digest))
+    const latest = JSON.parse(mustExec(inspectArgs(latestTag), true))
+    if (latest.digest !== manifest.digest) throw new Error(`${latestTag} is not the same image as ${versionTag}.`)
   }
   console.log(`Published ${tags.join(' and ')}, digest ${manifest.digest}`)
   if (hubRepo) console.log(`https://hub.docker.com/r/${hubRepo}/tags`)
