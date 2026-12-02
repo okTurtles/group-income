@@ -190,6 +190,52 @@ stops with an error if a contract differs from its pinned copy (it changed but
 was not pinned in step 2), if a pinned file is missing, or if the `CI`
 environment variable is set.
 
+### 4. Publish the Docker image
+
+The Docker image [`okturtles/groupincome`](https://hub.docker.com/r/okturtles/groupincome)
+downloads the release files from GitHub. So first push the tag and publish the
+`v2.9.0` release on GitHub, with `gi-v2.9.0.tgz` and `gi-v2.9.0.debug.tgz`
+from step 3 attached.
+
+Then set the new versions, and the SHA-256 of each file that the image
+downloads, in the `Dockerfile`:
+
+```bash
+$ node scripts/update-dockerfile-version.js
+```
+
+By default it uses the latest Group Income release on GitHub, and the chel
+version (`@chelonia/cli`) in the `package.json` of that release. `--gi` and
+`--chel` choose other versions. `--dry-run` shows the changes without writing
+them. Review the changes, and commit the `Dockerfile`:
+
+```bash
+$ git diff Dockerfile
+$ git commit -m "Dockerfile: v2.9.0" Dockerfile
+```
+
+Then build the image and push it to Docker Hub:
+
+```bash
+$ node scripts/publish-dockerimage.js
+```
+
+The script runs `docker login`, which needs a Docker Hub account that can push
+to `okturtles/groupincome`. It builds the image for `linux/amd64` and
+`linux/arm64`, and pushes it as `okturtles/groupincome:2.9.0` and
+`okturtles/groupincome:latest`. So Docker must be able to build for both
+platforms. OrbStack and Docker Desktop on macOS can do this. On Linux, install
+QEMU emulation for the other CPU architecture first (the script shows the
+command if it is missing).
+
+The script stops if the `Dockerfile` has changes that are not committed, or if
+the version tag exists already on Docker Hub (`--force` replaces it). Use
+`--no-latest` for a fix to an older release, and `--dry-run` to do the checks
+without a build. `--help` shows all options.
+
+Server owners run the image as described in
+[Deploying with Docker](docs/src/Deploying.md).
+
 ## Donating
 
 [Donations to the okTurtles Foundation](https://okturtles.org/donate/) support the development of Group Income and related projects.
