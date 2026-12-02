@@ -491,7 +491,8 @@ self.addEventListener('message', function (event) {
           port.close()
         })
         // A page was opened or refreshed: if the connection is down, a new
-        // reconnection cycle starts, with short delays (see
+        // reconnection cycle starts, with short delays, and an open one whose
+        // subscriptions the server keeps refusing is replaced (see
         // `reconnectionPolicy.js`). It's sent once per service worker by
         // each page, including pages from older app versions. In a timer, so
         // that the answer above goes first.

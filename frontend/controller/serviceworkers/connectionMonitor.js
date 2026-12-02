@@ -14,8 +14,9 @@ export const CONNECTION_TICK_INTERVAL = 5 * 1000
 export const CONNECTION_MAX_HEAL_DELAY = 5 * 60 * 1000
 // A wanted contract that stays unsubscribed through this many re-subscription
 // requests (e.g., one the server refuses) is still requested, backed off, but
-// no longer makes the connection degraded: the banner can't promise a
-// resynchronization that doesn't happen.
+// makes the connection `refused` instead of degraded: the banner can't promise
+// a resynchronization that doesn't happen, but it must not hide that updates
+// aren't arriving either.
 export const CONNECTION_MAX_DEGRADED_HEALS = 3
 
 export type ConnectionState = 'connecting' | 'open' | 'reconnecting' | 'offline' | 'closed'
@@ -32,6 +33,7 @@ export type ConnectionStatus = {
   oldestPendingSince: number | null,
   unsubscribedSince: number | null,
   degraded: boolean,
+  refused: boolean,
   heals: number
 }
 
@@ -94,19 +96,26 @@ const oldest = (map: Map<string, number>, include: (id: string) => boolean = () 
 // unsubscribed for `graceMs` is degraded; re-subscription is then requested
 // (through `heal`), backed off. A contract still unsubscribed after
 // `maxDegradedHeals` requests keeps being requested, but no longer counts
-// toward `degraded`.
+// toward `degraded`: once it has been unsubscribed for `graceMs` (counted
+// again after a reconnection), the connection is `refused` instead, until the
+// contract is subscribed or no longer wanted.
 //   - `getLibStatus()`: the library's status (`chelonia/pubsub/status`).
 //   - `heal()`: requests the missing subscriptions (`chelonia/pubsub/update`).
 //   - `emit(status)`: called when the status changes in a way that matters
 //     for the UI.
+//   - `checkMissing(ids)`: called with the contracts whose first
+//     re-subscription request in an episode was just made, so that one the
+//     server refuses because it was deleted can be removed while the
+//     connection is only degraded, before it would be reported as refused.
 // None of the methods throw: `update()` and `onReconnected()` are called from
 // pubsub event handlers, where an exception makes the app re-create the
-// connection, and `getStatus()` answers the tabs' queries. `heal` and `emit`
-// only run in the monitor's own timer callbacks.
+// connection, and `getStatus()` answers the tabs' queries. `heal`, `emit` and
+// `checkMissing` only run in the monitor's own timer callbacks.
 export function createConnectionMonitor ({
   getLibStatus,
   heal,
   emit,
+  checkMissing = () => {},
   now = () => Date.now(),
   graceMs = CONNECTION_DEGRADED_GRACE,
   tickInterval = CONNECTION_TICK_INTERVAL,
@@ -116,6 +125,7 @@ export function createConnectionMonitor ({
   getLibStatus: () => mixed,
   heal: () => mixed,
   emit: (status: ConnectionStatus) => mixed,
+  checkMissing?: (ids: string[]) => mixed,
   now?: () => number,
   graceMs?: number,
   tickInterval?: number,
@@ -179,6 +189,16 @@ export function createConnectionMonitor ({
     }
   }
 
+  const requestCheck = (ids: string[]) => {
+    const warn = (e: mixed) => console.warn('[connection] Error checking missing subscriptions', e)
+    safely('checking missing subscriptions', () => {
+      const result: any = checkMissing(ids)
+      if (typeof result?.catch === 'function') result.catch(warn)
+    }, undefined)
+  }
+
+  const givenUp = (id: string) => (healAttempts.get(id) ?? 0) >= maxDegradedHeals
+
   // Updates the first-seen bookkeeping only: no re-subscription, log line or
   // emit, and none of the state `recompute()` keeps. Throws when the library's
   // status can't be read: the callers then keep the last status, rather than
@@ -198,6 +218,7 @@ export function createConnectionMonitor ({
       oldestPendingSince: libStatus.oldestPendingSince,
       unsubscribedSince: null,
       degraded: false,
+      refused: false,
       heals
     }
     if (status.state === 'open') {
@@ -208,7 +229,11 @@ export function createConnectionMonitor ({
     const overdue = (since: number | null) => status.state === 'open' && since !== null && at - since >= graceMs
     const unsubscribedSince = oldest(notSubscribedSince)
     status.unsubscribedSince = unsubscribedSince
-    status.degraded = overdue(oldest(notSubscribedSince, (id) => (healAttempts.get(id) ?? 0) < maxDegradedHeals))
+    status.degraded = overdue(oldest(notSubscribedSince, (id) => !givenUp(id)))
+    // Only after the grace period too, which restarts with a new socket: the
+    // library requests the refused subscriptions again shortly after the
+    // socket opens, and the banner mustn't flash in between
+    status.refused = overdue(oldest(notSubscribedSince, givenUp))
     return { status, unhealthy: overdue(unsubscribedSince) }
   }
 
@@ -223,6 +248,7 @@ export function createConnectionMonitor ({
     oldestPendingSince: null,
     unsubscribedSince: null,
     degraded: false,
+    refused: false,
     heals: 0
   })
 
@@ -234,7 +260,9 @@ export function createConnectionMonitor ({
       const previous = lastStatus
       const previousUnhealthy = lastUnhealthy
       let healed = false
-      let givenUp = 0
+      // The contracts whose first re-subscription request in this episode is
+      // made now
+      const firstRequested: string[] = []
       if (!unhealthy) {
         heals = 0
         nextHealAt = 0
@@ -255,7 +283,7 @@ export function createConnectionMonitor ({
           for (const id of status.missing) {
             const attempts = (healAttempts.get(id) ?? 0) + 1
             healAttempts.set(id, attempts)
-            if (attempts === maxDegradedHeals) givenUp++
+            if (attempts === 1) firstRequested.push(id)
           }
           nextHealAt = status.at + Math.min(graceMs * 2 ** (heals - 1), maxHealDelay)
           healed = true
@@ -286,20 +314,28 @@ export function createConnectionMonitor ({
       } else if (!unhealthy && previousUnhealthy && previous?.state === status.state) {
         console.info('[connection] subscriptions healthy again')
       }
-      if (givenUp > 0) {
-        console.info(`[connection] ${givenUp} subscription(s) still refused after ${maxDegradedHeals} attempts; no longer reported as degraded, still re-subscribing`)
+      // Also when it comes back after a reconnection: the attempts survive
+      // it, so no threshold is reached again
+      if (status.refused && !previous?.refused) {
+        const refused = Array.from(notSubscribedSince.keys()).filter(givenUp).length
+        console.info(`[connection] refused: ${refused} subscription(s) still missing after ${maxDegradedHeals} re-subscription requests; still re-subscribing, backed off`)
       }
 
       // Broadcast when what the tabs show may change: the state, `degraded`,
-      // and whether `since` is known (`closed` without it: no pubsub client
-      // yet). The lists are only returned by queries.
-      const key = [status.state, status.degraded, status.since === null].join('|')
+      // `refused`, and whether `since` is known (`closed` without it: no
+      // pubsub client yet). The lists are only returned by queries.
+      const key = [status.state, status.degraded, status.refused, status.since === null].join('|')
       if (key !== lastEmitted) {
         lastEmitted = key
         // Guarded on its own, so that a failing broadcast doesn't prevent
         // reporting a heal right away (below)
         safely('emitting the connection status', () => emit(status), undefined)
       }
+
+      // One check per contract and episode: the attempts are forgotten once
+      // the contract is subscribed or no longer wanted, so that a later loss
+      // is checked again
+      if (firstRequested.length > 0) requestCheck(firstRequested)
 
       // The re-subscription request changes the subscriptions right away
       if (healed) update()
@@ -350,11 +386,11 @@ export function createConnectionMonitor ({
     // and so are the first-seen times, so that the grace period doesn't
     // restart either. A request less than a grace period after the last one
     // would give the server less time to answer than the back-off ever does:
-    // quick restarts (tab switches) would spend in seconds the attempts that
-    // stop a refused contract from being reported as degraded, hiding the
-    // banner long before the back-off would have. The restart's request then
-    // comes at the earliest time allowed instead, a grace period after the
-    // last one.
+    // quick restarts (tab switches) would spend in seconds the attempts after
+    // which a contract is reported as refused rather than degraded, switching
+    // the banner to the refused one long before the back-off would have. The
+    // restart's request then comes at the earliest time allowed instead, a
+    // grace period after the last one.
     resetHealBackoff () {
       const earliest = lastHealAt === null ? 0 : lastHealAt + graceMs
       if (earliest > now()) {
@@ -388,6 +424,46 @@ export function createConnectionMonitor ({
       }
       update()
     }
+  }
+}
+
+// The connection monitor's `checkMissing`. A contract the server refuses to
+// subscribe to may have been deleted (after a server restart, the server
+// refuses deleted contracts like ones it doesn't know), which only an HTTP
+// request can tell. Only a 410 confirms a deletion: anything else (including
+// a 404 from a misbehaving server) leaves the contract alone, and the banner
+// reports it if it stays refused. Not a sync, which would remove the contract
+// for a 404 too, and run side effects in a burst.
+//   - `latestHEADInfo(id)`: the contract's latest state
+//     (`chelonia/out/latestHEADInfo`), which rejects for a deleted contract.
+//   - `isDeleted(e)`: whether that rejection confirms a deletion.
+//   - `onDeleted(id, { confirmed: true })`: removes a deleted contract.
+//   - `isLoggingOut()`: whether contracts are being removed already (a
+//     logout), in which case nothing is checked or removed.
+// Each contract is checked on its own, and a failure is logged once per
+// contract: the promise returned never rejects.
+export function createMissingContractsCheck ({ latestHEADInfo, isDeleted, onDeleted, isLoggingOut }: {|
+  latestHEADInfo: (id: string) => mixed,
+  isDeleted: (e: mixed) => boolean,
+  onDeleted: (id: string, options: { confirmed: boolean }) => mixed,
+  isLoggingOut: () => boolean
+|}): (ids: string[]) => Promise<void> | void {
+  return (ids) => {
+    if (isLoggingOut()) return
+    return Promise.all(ids.map((id) => {
+      const warn = (e: mixed) => console.warn(`[connection] Error checking the missing contract ${id}`, e)
+      // `latestHEADInfo()` throwing is a rejection
+      return new Promise((resolve) => resolve(latestHEADInfo(id))).then(() => {}, (e) => {
+        if (!isDeleted(e)) {
+          warn(e)
+          return
+        }
+        // A logout may have started while the server answered
+        if (isLoggingOut()) return
+        console.info(`[connection] the missing contract ${id} has been deleted`)
+        return onDeleted(id, { confirmed: true })
+      }).catch(warn)
+    })).then(() => {})
   }
 }
 

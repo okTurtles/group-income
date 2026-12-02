@@ -334,7 +334,7 @@ describe('Send/edit/remove/reply/pin/unpin messages & add/remove reactions insid
     // connection waiting out a back-off
     overrideSelector(statusSelector, () => () => {
       const now = Date.now()
-      return { at: now, source: 'chelonia', state: 'reconnecting', since: now, wanted: 1, missing: [], pending: [], oldestPendingSince: null, unsubscribedSince: null, degraded: false, heals: 0 }
+      return { at: now, source: 'chelonia', state: 'reconnecting', since: now, wanted: 1, missing: [], pending: [], oldestPendingSince: null, unsubscribedSince: null, degraded: false, refused: false, heals: 0 }
     })
     overrideSelector(restartSelector, () => (reason) => {
       restarts.push(reason)
@@ -363,6 +363,44 @@ describe('Send/edit/remove/reply/pin/unpin messages & add/remove reactions insid
     restoreSelector(statusSelector)
     broadcastStatus()
     cy.contains(banner, 'Trying to reconnect...').should('not.exist')
+    cy.getByDT('bannerAction').should('not.exist')
+  })
+
+  it('user2 replaces a connection whose subscriptions are refused from the connection banner', () => {
+    const statusSelector = 'sw/connection/status'
+    const restartSelector = 'sw/connection/restart'
+    const banner = '[data-test="bannerGeneral"]'
+    const refused = 'Some updates are not arriving. New messages may not show up.'
+    const restarts = []
+    // An open connection on which the server keeps refusing a subscription,
+    // until restored
+    overrideSelector(statusSelector, () => () => {
+      const now = Date.now()
+      return { at: now, source: 'chelonia', state: 'open', since: now - 60e3, wanted: 2, missing: ['zRefusedContract'], pending: [], oldestPendingSince: null, unsubscribedSince: now - 60e3, degraded: false, refused: true, heals: 4 }
+    })
+    overrideSelector(restartSelector, () => (reason) => {
+      restarts.push(reason)
+      return 'reconnecting'
+    })
+    // Applied right away, as broadcast by the service worker
+    const broadcastStatus = () => cy.window().its('sbp').then(sbp => {
+      return Promise.resolve(sbp(statusSelector)).then(status => sbp('okTurtles.events/emit', CONNECTION_STATUS_CHANGED, status))
+    })
+    broadcastStatus()
+
+    cy.contains(banner, refused)
+    cy.getByDT('bannerAction').should('have.text', 'Retry now').and('have.attr', 'type', 'button').click()
+    cy.wrap(null).should(() => {
+      expect(restarts, 'restarts requested').to.deep.equal(['retry-button'])
+    })
+    // Still refused: the banner stays, with its button
+    cy.getByDT('bannerAction').should('not.have.attr', 'aria-disabled')
+    cy.contains(banner, refused)
+
+    restoreSelector(restartSelector)
+    restoreSelector(statusSelector)
+    broadcastStatus()
+    cy.contains(banner, refused).should('not.exist')
     cy.getByDT('bannerAction').should('not.exist')
   })
 

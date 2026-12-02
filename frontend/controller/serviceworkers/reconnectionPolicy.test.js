@@ -23,10 +23,10 @@ const afterFailure = { delay: 1000, nth: 2 }
 // the answer). `clientsApi: false`: a browsing context, without
 // `self.clients`. `client` may be given as `undefined`: no client yet.
 const harness = (options = {}) => {
-  const { degraded = false, missing = [], offline = false, pages = 1, clientsApi = true, ...rest } = options
+  const { degraded = false, refused = false, missing = [], offline = false, pages = 1, clientsApi = true, ...rest } = options
   const client = 'client' in options ? options.client : fakeClient('reconnecting')
   delete rest.client
-  const env = { client, degraded, missing, offline, pages, reconnects: [], resets: 0, pageCounts: 0, onReconnect: null }
+  const env = { client, degraded, refused, missing, offline, pages, reconnects: [], resets: 0, pageCounts: 0, onReconnect: null }
   const policy = createReconnectionPolicy({
     getClient: () => env.client,
     reconnect: (reason) => {
@@ -36,7 +36,7 @@ const harness = (options = {}) => {
       env.client = fakeClient('connecting')
     },
     resetHealBackoff: () => { env.resets++ },
-    getStatus: () => connectionStatus(env.client?.state ?? 'closed', { degraded: env.degraded, missing: env.missing }),
+    getStatus: () => connectionStatus(env.client?.state ?? 'closed', { degraded: env.degraded, refused: env.refused, missing: env.missing }),
     countPages: clientsApi
       ? () => {
           env.pageCounts++
@@ -120,8 +120,59 @@ describe('reconnection policy', () => {
       assert.deepEqual(messages(), [])
     })
 
+    describe('an open connection whose subscriptions are refused', () => {
+      for (const reason of ['retry-button', 'page-opened']) {
+        it(`is replaced on ${reason}`, () => {
+          const old = fakeClient('open')
+          const t = harness({ client: old, refused: true, missing: ['zC3'] })
+          assert.equal(t.policy.restart(reason), 'reconnecting')
+          assert.deepEqual(t.env.reconnects, [reason])
+          assert.notEqual(t.env.client, old)
+          assert.equal(t.env.resets, 0)
+          assert.deepEqual(messages(), [`[connection] ${reason} while subscriptions are refused; replacing the connection`])
+          // The new client is connecting: repeated clicks and pages coalesce
+          assert.equal(t.policy.restart(reason), 'nothing-to-do')
+          assert.deepEqual(t.env.reconnects, [reason])
+        })
+      }
+
+      // It happens on every tab switch
+      it('is not replaced when a tab becomes visible', () => {
+        const t = harness({ client: fakeClient('open'), refused: true, missing: ['zC3'] })
+        assert.equal(t.policy.restart('tab-visible'), 'nothing-to-do')
+        assert.deepEqual(t.env.reconnects, [])
+        assert.equal(t.env.resets, 0)
+        assert.deepEqual(messages(), [])
+      })
+
+      it('is healed, not replaced, when a tab becomes visible while also degraded', () => {
+        const t = harness({ client: fakeClient('open'), refused: true, degraded: true, missing: ['zB2', 'zC3'] })
+        assert.equal(t.policy.restart('tab-visible'), 'healing')
+        assert.deepEqual(t.env.reconnects, [])
+        assert.equal(t.env.resets, 1)
+        assert.equal(t.policy.restart('retry-button'), 'reconnecting')
+        assert.deepEqual(t.env.reconnects, ['retry-button'])
+        assert.equal(t.env.resets, 1)
+      })
+
+      it('logs and swallows an error thrown by reconnect', () => {
+        const t = harness({ client: fakeClient('open'), refused: true, missing: ['zC3'] })
+        t.env.onReconnect = () => { throw new Error('boom') }
+        assert.equal(t.policy.restart('retry-button'), 'nothing-to-do')
+        assert.ok(messages().some(message => message.startsWith('[connection] Error restarting the reconnection cycle (retry-button)') && message.includes('boom')))
+      })
+
+      it('logs and swallows a rejection of reconnect', async () => {
+        const t = harness({ client: fakeClient('open'), refused: true, missing: ['zC3'] })
+        t.env.onReconnect = () => Promise.reject(new Error('rejected'))
+        assert.equal(t.policy.restart('page-opened'), 'reconnecting')
+        await settle()
+        assert.ok(messages().some(message => message.startsWith('[connection] Error restarting the reconnection cycle (page-opened)') && message.includes('rejected')))
+      })
+    })
+
     const nothingToDo = [
-      ['a healthy open connection', { client: fakeClient('open') }],
+      ['a healthy open connection', { client: fakeClient('open'), refused: false }],
       ['a connection attempt that is running', { client: fakeClient('connecting'), degraded: true }],
       ['an offline client', { client: fakeClient('offline') }],
       // Its own `online` listener resumes it

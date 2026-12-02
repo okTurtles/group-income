@@ -11,7 +11,8 @@ export const CONNECTION_BANNER = Object.freeze({
   OFFLINE: 'offline',
   RECONNECTING: 'reconnecting',
   FAILED: 'failed',
-  DEGRADED: 'degraded'
+  DEGRADED: 'degraded',
+  REFUSED: 'refused'
 })
 
 export type ConnectionBannerKind = $Values<typeof CONNECTION_BANNER>
@@ -25,14 +26,19 @@ const CONNECTION_BANNER_TEXTS: { [ConnectionBannerKind]: () => string } = {
   [CONNECTION_BANNER.RECONNECTING]: () => L('Trying to reconnect...'),
   // A refresh restarts the reconnection cycle (see `reconnectionPolicy.js`)
   [CONNECTION_BANNER.FAILED]: () => L('We could not connect to the server. Please refresh the page.'),
-  [CONNECTION_BANNER.DEGRADED]: () => L('Some updates may be delayed. Re-syncing...')
+  [CONNECTION_BANNER.DEGRADED]: () => L('Some updates may be delayed. Re-syncing...'),
+  // No promise of a resync: the subscriptions are still requested, but the
+  // server keeps refusing them
+  [CONNECTION_BANNER.REFUSED]: () => L('Some updates are not arriving. New messages may not show up.')
 }
 
 // The banner for `kind` (`null`: none). Waiting out a back-off of up to 10
-// minutes, or after giving up, the banner offers "Retry now" (`retry`), which
-// restarts the service worker's reconnection cycle. Not while offline, where
-// retrying can't help, nor while degraded, which already re-syncs. Nor in
-// legacy mode: the service worker may be older than `sw/connection/restart`.
+// minutes, after giving up, or while subscriptions are refused, the banner
+// offers "Retry now" (`retry`), which restarts the service worker's
+// reconnection cycle (replacing the connection whose subscriptions are
+// refused). Not while offline, where retrying can't help, nor while degraded,
+// which already re-syncs. Nor in legacy mode: the service worker may be older
+// than `sw/connection/restart`.
 export function connectionBannerContent (
   kind: ConnectionBannerKind | null,
   { legacy, retry }: {| legacy: boolean, retry: () => mixed |}
@@ -40,7 +46,7 @@ export function connectionBannerContent (
   const text = kind ? CONNECTION_BANNER_TEXTS[kind] : null
   if (!text) return null
   const content: ConnectionBannerContent = { message: text(), icon: 'wifi' }
-  if (!legacy && (kind === CONNECTION_BANNER.RECONNECTING || kind === CONNECTION_BANNER.FAILED)) {
+  if (!legacy && (kind === CONNECTION_BANNER.RECONNECTING || kind === CONNECTION_BANNER.FAILED || kind === CONNECTION_BANNER.REFUSED)) {
     content.action = { label: L('Retry now'), run: retry }
   }
   return content
@@ -80,7 +86,10 @@ export function bannerForStatus (
 ): ConnectionBannerKind | null {
   switch (status.state) {
     case 'open':
-      return status.degraded ? CONNECTION_BANNER.DEGRADED : null
+      // `refused` is the lasting problem, and its "Retry now" also helps the
+      // contracts still being re-synced. Compared with `true`, so that a
+      // status from an older service worker (without it) is shown as before.
+      return status.refused === true ? CONNECTION_BANNER.REFUSED : status.degraded ? CONNECTION_BANNER.DEGRADED : null
     case 'offline':
       return CONNECTION_BANNER.OFFLINE
     case 'reconnecting':

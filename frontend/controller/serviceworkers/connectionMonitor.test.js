@@ -2,13 +2,15 @@
 import assert from 'node:assert/strict'
 import sinon from 'sinon'
 import { connectionStatus } from '../../../test/unit-helpers/connectionStatus.js'
-import { fakeTimers, settle, silenceConsole } from '../../../test/unit-helpers/utils.js'
+import { deferred, fakeTimers, settle, silenceConsole } from '../../../test/unit-helpers/utils.js'
 import { OFFLINE, ONLINE, RECONNECTING, RECONNECTION_FAILED } from '../../utils/events.js'
+import { isContractDeletedError } from '../actions/namespaceCacheList.js'
 import {
   CONNECTION_DEGRADED_GRACE,
   CONNECTION_MAX_DEGRADED_HEALS,
   CONNECTION_TICK_INTERVAL,
   createConnectionMonitor,
+  createMissingContractsCheck,
   createPubsubHandlers
 } from './connectionMonitor.js'
 
@@ -161,15 +163,16 @@ describe('connection monitor', () => {
     assert.deepEqual(t.heals, [])
   })
 
-  it(`heals a contract left unsubscribed after the grace period, backed off, and stops reporting it as degraded after ${CONNECTION_MAX_DEGRADED_HEALS} attempts`, () => {
+  it(`heals a contract left unsubscribed after the grace period, backed off, and reports it as refused instead of degraded after ${CONNECTION_MAX_DEGRADED_HEALS} attempts`, () => {
     const t = harness({ client: fakeClient({ subscribed: ['zA1', 'zB2'] }), wanted: ['zA1', 'zB2', 'zC3'] })
-    const refused = `[connection] 1 subscription(s) still refused after ${CONNECTION_MAX_DEGRADED_HEALS} attempts; no longer reported as degraded, still re-subscribing`
+    const refused = `[connection] refused: 1 subscription(s) still missing after ${CONNECTION_MAX_DEGRADED_HEALS} re-subscription requests; still re-subscribing, backed off`
     t.start()
     let status = t.status()
     assert.equal(status.state, 'open')
     assert.deepEqual(status.missing, ['zC3'])
     assert.equal(status.unsubscribedSince, t.startedAt)
     assert.equal(status.degraded, false)
+    assert.equal(status.refused, false)
 
     t.clock.tick(CONNECTION_DEGRADED_GRACE - 1)
     assert.equal(t.status().degraded, false)
@@ -181,17 +184,22 @@ describe('connection monitor', () => {
     assert.deepEqual(t.heals, [at(10e3), at(20e3), at(40e3)])
     status = t.status()
     assert.equal(status.degraded, false)
+    assert.equal(status.refused, true)
     assert.deepEqual(status.missing, ['zC3'])
     assert.equal(status.unsubscribedSince, t.startedAt)
     assert.equal(status.heals, 3)
 
-    // Still requested, backed off, but no longer reported as degraded
+    // Still requested, backed off, and reported as refused, not degraded
     t.clock.tick(60e3)
     assert.deepEqual(t.heals, [at(10e3), at(20e3), at(40e3), at(80e3)])
     status = t.status()
     assert.equal(status.degraded, false)
+    assert.equal(status.refused, true)
     assert.equal(status.heals, 4)
-    assert.deepEqual(t.emits.map(({ degraded, missing }) => [degraded, missing.length]), [[false, 1], [true, 1], [false, 1]])
+    assert.deepEqual(
+      t.emits.map(({ degraded, refused, missing }) => [degraded, refused, missing.length]),
+      [[false, false, 1], [true, false, 1], [false, true, 1]]
+    )
     // By the recompute that follows the heal (sinon runs a 0 ms timeout set by a timer callback 1 ms later)
     assert.equal(t.emits[2].at, at(40e3) + 1)
     assert.ok(messages().includes('[connection] degraded: 1 missing, 0 pending for 10 s; re-subscribing'))
@@ -200,16 +208,17 @@ describe('connection monitor', () => {
     assert.ok(!messages().includes('[connection] subscriptions healthy again'))
     assert.ok(messages().every(message => !/z[ABC]\d/.test(message)), 'no contract IDs in the logs')
 
-    // Subscribed at last
+    // Subscribed at last: broadcast, so that the tabs clear the banner
     t.env.client.subscriptionSet.add('zC3')
     createPubsubHandlers({ monitor: t.monitor, emitEvent: () => {} })['subscription-succeeded']()
     t.clock.tick(0)
     status = t.status()
     assert.equal(status.degraded, false)
+    assert.equal(status.refused, false)
     assert.equal(status.heals, 0)
     assert.equal(status.unsubscribedSince, null)
-    // Nothing the tabs show changed
-    assert.equal(t.emits.length, 3)
+    assert.equal(t.emits.length, 4)
+    assert.equal(t.emits[3].refused, false)
     assert.ok(messages().includes('[connection] subscriptions healthy again'))
 
     // Counted again once it was subscribed: a new episode starts without the
@@ -219,6 +228,7 @@ describe('connection monitor', () => {
     t.monitor.update()
     t.clock.tick(CONNECTION_DEGRADED_GRACE + CONNECTION_TICK_INTERVAL)
     assert.equal(t.status().degraded, true)
+    assert.equal(t.status().refused, false)
     assert.equal(t.heals.length, 5)
     assert.ok(t.heals[4] - lostAt >= CONNECTION_DEGRADED_GRACE)
     assert.ok(t.heals[4] - lostAt < CONNECTION_DEGRADED_GRACE + CONNECTION_TICK_INTERVAL)
@@ -230,6 +240,7 @@ describe('connection monitor', () => {
     // `zC3` was given up at 40 s
     t.clock.tick(100e3)
     assert.equal(t.status().degraded, false)
+    assert.equal(t.status().refused, true)
     assert.equal(t.heals.length, 4)
     assert.equal(t.status().heals, 4)
 
@@ -238,6 +249,7 @@ describe('connection monitor', () => {
     t.monitor.update()
     t.clock.tick(CONNECTION_DEGRADED_GRACE - 1)
     assert.equal(t.status().degraded, false)
+    assert.equal(t.status().refused, true)
     assert.equal(t.heals.length, 4)
 
     // Not after `zC3`'s backoff (160 s)
@@ -248,18 +260,21 @@ describe('connection monitor', () => {
     assert.ok(firstHeal - lostAt < CONNECTION_DEGRADED_GRACE + CONNECTION_TICK_INTERVAL)
     const status = t.status()
     assert.equal(status.degraded, true)
+    assert.equal(status.refused, true)
     assert.deepEqual(status.missing, ['zB2', 'zC3'])
     assert.equal(status.heals, 1)
 
-    // Degraded until `zB2`'s third request
+    // Degraded until `zB2`'s third request, refused throughout
     t.clock.tick(60e3)
     assert.deepEqual(t.heals.slice(4), [firstHeal, firstHeal + 10e3, firstHeal + 30e3])
     // Losing `zB2` only changed how many are missing, which isn't broadcast
     assert.deepEqual(
-      t.emits.slice(3).map(({ at, degraded, missing }) => [at, degraded, missing.length]),
-      [[firstHeal, true, 2], [firstHeal + 30e3 + 1, false, 2]]
+      t.emits.slice(3).map(({ at, degraded, refused, missing }) => [at, degraded, refused, missing.length]),
+      [[firstHeal, true, true, 2], [firstHeal + 30e3 + 1, false, true, 2]]
     )
     assert.equal(t.status().degraded, false)
+    assert.equal(t.status().refused, true)
+    assert.equal(messages().filter(message => message.startsWith('[connection] refused:')).length, 1)
   })
 
   it('counts a refused contract again once it was no longer wanted', () => {
@@ -268,6 +283,7 @@ describe('connection monitor', () => {
     t.start()
     t.clock.tick(60e3)
     assert.equal(t.status().degraded, false)
+    assert.equal(t.status().refused, true)
 
     // Unwanted, then wanted again, while the connection is down (e.g., a
     // logout and a login)
@@ -286,6 +302,29 @@ describe('connection monitor', () => {
     const status = t.status()
     assert.deepEqual(status.pending, [])
     assert.equal(status.degraded, true)
+    assert.equal(status.refused, false)
+  })
+
+  it('stops reporting a contract as refused once it is no longer wanted', () => {
+    const t = harness({ client: fakeClient({ subscribed: ['zA1'] }), wanted: ['zA1', 'zC3'] })
+    t.start()
+    t.clock.tick(60e3)
+    assert.equal(t.status().refused, true)
+
+    // E.g., a chatroom left, while the connection stays open
+    t.setWanted(['zA1'])
+    t.clock.tick(0)
+    assert.equal(t.status().refused, false)
+    assert.equal(t.emits.at(-1).refused, false)
+
+    // Wanted again: degraded first, like any other contract
+    t.setWanted(['zA1', 'zC3'])
+    const wantedAt = t.clock.now
+    t.clock.tick(CONNECTION_DEGRADED_GRACE + CONNECTION_TICK_INTERVAL)
+    const status = t.status()
+    assert.equal(status.degraded, true)
+    assert.equal(status.refused, false)
+    assert.ok(t.heals.at(-1) - wantedAt >= CONNECTION_DEGRADED_GRACE)
   })
 
   it('caps the re-subscription backoff', () => {
@@ -296,8 +335,9 @@ describe('connection monitor', () => {
     assert.deepEqual(t.heals, [at(10e3), at(20e3), at(40e3), at(65e3), at(90e3)])
   })
 
-  it('answers status queries without re-subscribing, logging or broadcasting', () => {
-    const t = harness({ client: fakeClient({ subscribed: ['zA1', 'zB2'] }), wanted: ['zA1', 'zB2'] })
+  it('answers status queries without re-subscribing, checking, logging or broadcasting', () => {
+    let checks = 0
+    const t = harness({ client: fakeClient({ subscribed: ['zA1', 'zB2'] }), wanted: ['zA1', 'zB2'], checkMissing: () => { checks++ } })
     t.start()
     // The grace period ends between two ticks
     t.clock.tick(CONNECTION_TICK_INTERVAL / 2)
@@ -314,12 +354,14 @@ describe('connection monitor', () => {
       assert.equal(status.heals, 0)
     }
     assert.deepEqual(t.heals, [])
+    assert.equal(checks, 0)
     assert.equal(t.emits.length, emits)
     assert.equal(logs.length, logged)
     assert.equal(t.clock.countTimers(), 1)
 
     t.clock.tick(CONNECTION_TICK_INTERVAL)
     assert.equal(t.heals.length, 1)
+    assert.equal(checks, 1)
     assert.ok(t.heals[0] - lostAt < CONNECTION_DEGRADED_GRACE + CONNECTION_TICK_INTERVAL)
   })
 
@@ -439,6 +481,133 @@ describe('connection monitor', () => {
     assert.ok(t.heals[2] - reconnectedAt < CONNECTION_DEGRADED_GRACE + CONNECTION_TICK_INTERVAL)
   })
 
+  describe('refused subscriptions', () => {
+    const refusedLine = `[connection] refused: 1 subscription(s) still missing after ${CONNECTION_MAX_DEGRADED_HEALS} re-subscription requests; still re-subscribing, backed off`
+    const describeEmits = (emits) => emits.map(({ state, degraded, refused }) => [state, degraded, refused])
+
+    // `zC3` refused, then a new socket, on which `zA1` is subscribed again
+    const reconnectedWhileRefused = () => {
+      const t = harness({ client: fakeClient({ subscribed: ['zA1'] }), wanted: ['zA1', 'zC3'] })
+      const handlers = createPubsubHandlers({ monitor: t.monitor, emitEvent: () => {} })
+      t.handlers = handlers
+      t.start()
+      t.clock.tick(60e3)
+      assert.equal(t.status().refused, true)
+      closeSocket(t)
+      handlers.close()
+      t.clock.tick(0)
+      assert.equal(t.status().refused, false)
+      t.emitsBefore = t.emits.length
+      openSocket(t, handlers)
+      t.openedAt = t.clock.now
+      t.env.client.ack('zA1')
+      t.monitor.update()
+      t.clock.tick(0)
+      return t
+    }
+
+    it('reports a contract still refused after a reconnection again, after the grace period, without a degraded phase', () => {
+      const t = reconnectedWhileRefused()
+      t.clock.tick(CONNECTION_DEGRADED_GRACE - 1)
+      const status = t.status()
+      assert.deepEqual(status.missing, ['zC3'])
+      assert.equal(status.degraded, false)
+      assert.equal(status.refused, false)
+      t.clock.tick(1)
+      assert.equal(t.status().refused, true)
+      t.clock.tick(CONNECTION_TICK_INTERVAL)
+      assert.deepEqual(describeEmits(t.emits.slice(t.emitsBefore)), [['open', false, false], ['open', false, true]])
+      assert.ok(t.emits.at(-1).at - t.openedAt >= CONNECTION_DEGRADED_GRACE)
+      // Logged again, though no contract reached the threshold again
+      assert.equal(messages().filter(message => message === refusedLine).length, 2)
+    })
+
+    it("doesn't report a refused contract again once it's subscribed on the new socket", () => {
+      const t = reconnectedWhileRefused()
+      // The new socket's request for it succeeds
+      t.clock.tick(2000)
+      t.env.client.subscriptionSet.add('zC3')
+      t.handlers['subscription-succeeded']()
+      t.clock.tick(0)
+      t.clock.tick(2 * CONNECTION_DEGRADED_GRACE)
+      const status = t.status()
+      assert.deepEqual(status.missing, [])
+      assert.equal(status.refused, false)
+      assert.deepEqual(describeEmits(t.emits.slice(t.emitsBefore)), [['open', false, false]])
+      assert.equal(messages().filter(message => message === refusedLine).length, 1)
+    })
+
+    it('reports refused to queries before it is broadcast, without checking, re-subscribing, logging or broadcasting', () => {
+      let checks = 0
+      const t = harness({ client: fakeClient({ subscribed: ['zA1'] }), wanted: ['zA1', 'zC3'], checkMissing: () => { checks++ } })
+      t.start()
+      // The third request; the recompute that follows it hasn't run yet
+      // (sinon runs a 0 ms timeout set by a timer callback 1 ms later)
+      t.clock.tick(40e3)
+      assert.equal(t.heals.length, CONNECTION_MAX_DEGRADED_HEALS)
+      assert.equal(checks, 1)
+      const emits = t.emits.length
+      const logged = logs.length
+      for (let i = 0; i < 3; i++) {
+        const status = t.status()
+        assert.equal(status.degraded, false)
+        assert.equal(status.refused, true)
+      }
+      assert.equal(checks, 1)
+      assert.equal(t.heals.length, CONNECTION_MAX_DEGRADED_HEALS)
+      assert.equal(t.emits.length, emits)
+      assert.equal(t.emits.at(-1).refused, false)
+      assert.equal(logs.length, logged)
+      t.clock.tick(1)
+      assert.equal(t.emits.at(-1).refused, true)
+    })
+
+    it('checks the missing contracts once per episode, at their first re-subscription request', () => {
+      const checks = []
+      const t = harness({
+        client: fakeClient({ subscribed: ['zA1'] }),
+        wanted: ['zA1', 'zB2', 'zC3'],
+        checkMissing: (ids) => { checks.push([clock.now, ids.slice()]) }
+      })
+      t.start()
+      t.clock.tick(100e3)
+      assert.equal(t.heals.length, 4)
+      // Both at once, with the first request, and not with the next ones
+      assert.deepEqual(checks, [[t.heals[0], ['zB2', 'zC3']]])
+      assert.ok(messages().includes(`[connection] refused: 2 subscription(s) still missing after ${CONNECTION_MAX_DEGRADED_HEALS} re-subscription requests; still re-subscribing, backed off`))
+
+      // `zB2` is subscribed, then lost again: a new episode for it only
+      t.env.client.subscriptionSet.add('zB2')
+      t.monitor.update()
+      t.clock.tick(0)
+      t.env.client.subscriptionSet.delete('zB2')
+      t.monitor.update()
+      t.clock.tick(CONNECTION_DEGRADED_GRACE + CONNECTION_TICK_INTERVAL)
+      assert.equal(t.heals.length, 5)
+      assert.deepEqual(checks, [[t.heals[0], ['zB2', 'zC3']], [t.heals[4], ['zB2']]])
+      t.clock.tick(60e3)
+      assert.ok(t.heals.length > 6)
+      assert.equal(checks.length, 2)
+    })
+
+    it('never reports a contract removed while degraded as refused (e.g., one found deleted)', () => {
+      const t = harness({
+        client: fakeClient({ subscribed: ['zA1'] }),
+        wanted: ['zA1', 'zC3'],
+        // The server answers a second later that it was deleted, and it's removed
+        checkMissing: (ids) => {
+          setTimeout(() => t.setWanted(t.env.wanted.filter(id => !ids.includes(id))), 1000)
+        }
+      })
+      t.start()
+      t.clock.tick(120e3)
+      assert.deepEqual(t.heals, [t.startedAt + CONNECTION_DEGRADED_GRACE])
+      assert.deepEqual(describeEmits(t.emits), [['open', false, false], ['open', true, false], ['open', false, false]])
+      assert.equal(t.status().refused, false)
+      assert.ok(!messages().some(message => message.startsWith('[connection] refused:')))
+    })
+  })
+
   describe('resetHealBackoff (a page restarting the reconnection cycle)', () => {
     it('re-subscribes at the next recompute instead of after the backoff', () => {
       // Not given up on, so that it's still degraded when the backoff reaches its cap
@@ -495,20 +664,23 @@ describe('connection monitor', () => {
 
       // Three tab switches in quick succession, each followed by its
       // recompute: none of them asks the server again less than a grace
-      // period after the last request, so the third request that stops the
-      // banner isn't made within seconds of the first
+      // period after the last request, so the third request, after which the
+      // contract is reported as refused, isn't made within seconds of the
+      // first
       for (let i = 0; i < 3; i++) {
         t.monitor.resetHealBackoff()
         t.clock.tick(0)
       }
       assert.deepEqual(t.heals, [at(10e3), at(20e3)])
       assert.equal(t.status().degraded, true)
+      assert.equal(t.status().refused, false)
 
       // The restart's request comes a grace period after the last one, before
-      // the 40 s back-off, and it's the third: the episode ends
+      // the 40 s back-off, and it's the third: the contract is now refused
       t.clock.tick(CONNECTION_DEGRADED_GRACE)
       assert.deepEqual(t.heals, [at(10e3), at(20e3), at(30e3)])
       assert.equal(t.status().degraded, false)
+      assert.equal(t.status().refused, true)
     })
 
     it(`doesn't report a contract refused ${CONNECTION_MAX_DEGRADED_HEALS} times as degraded again`, () => {
@@ -517,14 +689,16 @@ describe('connection monitor', () => {
       t.clock.tick(60e3)
       assert.equal(t.heals.length, CONNECTION_MAX_DEGRADED_HEALS)
       assert.equal(t.status().degraded, false)
+      assert.equal(t.status().refused, true)
       const emits = t.emits.length
 
       t.monitor.resetHealBackoff()
       // The recompute that follows the heal too (sinon runs a 0 ms timeout set by a timer callback 1 ms later)
       t.clock.tick(1)
-      // Still requested right away
+      // Still requested right away, and still refused
       assert.equal(t.heals.length, CONNECTION_MAX_DEGRADED_HEALS + 1)
       assert.equal(t.status().degraded, false)
+      assert.equal(t.status().refused, true)
       assert.equal(t.emits.length, emits)
     })
   })
@@ -644,6 +818,34 @@ describe('connection monitor', () => {
       assert.equal(t.heals.length, 1)
       await settle()
       assert.ok(messages().some(message => message.startsWith('[connection] Error requesting re-subscription') && message.includes('rejected')))
+    })
+
+    it('when checking the missing contracts throws, without preventing the heal, the broadcast or the recompute that follows', () => {
+      const t = harness({
+        client: fakeClient({ subscribed: ['a'] }),
+        wanted: ['a', 'b'],
+        onHeal: ({ env }) => { env.client.subscriptionSet.add('b') },
+        checkMissing: fail
+      })
+      t.start()
+      t.clock.tick(CONNECTION_DEGRADED_GRACE)
+      // Sinon runs a 0 ms timeout set by a timer callback 1 ms later
+      t.clock.tick(1)
+      const healedAt = t.startedAt + CONNECTION_DEGRADED_GRACE
+      assert.deepEqual(t.heals, [healedAt])
+      assert.deepEqual(t.emits.map(({ at, degraded }) => [at, degraded]), [[t.startedAt, false], [healedAt, true], [healedAt + 1, false]])
+      assert.ok(messages().some(message => message.startsWith('[connection] Error checking missing subscriptions') && message.includes('boom')))
+      assert.ok(!messages().some(message => message.startsWith('[connection] Error computing the connection status')))
+    })
+
+    it('when checking the missing contracts rejects', async () => {
+      const t = harness({ wanted: ['a'], checkMissing: () => Promise.reject(new Error('rejected')) })
+      t.start()
+      t.clock.tick(CONNECTION_DEGRADED_GRACE)
+      assert.equal(t.heals.length, 1)
+      assert.equal(t.emits.at(-1).degraded, true)
+      await settle()
+      assert.ok(messages().some(message => message.startsWith('[connection] Error checking missing subscriptions') && message.includes('rejected')))
     })
 
     it("when the library's status throws, without a previous status", () => {
@@ -773,5 +975,101 @@ describe('connection monitor', () => {
     assert.equal(t.clock.countTimers(), 1)
     // A restarted service worker tells the tabs that it has no connection yet
     assert.deepEqual(t.emits.map(({ state, since }) => [state, since]), [['closed', null]])
+  })
+})
+
+describe('missing contracts check', () => {
+  const logs = silenceConsole()
+  const warnings = () => logs.filter(({ level }) => level === 'warn').map(({ args }) => args.map(String).join(' '))
+
+  // Like the errors of `chelonia/out/latestHEADInfo` (`handleFetchResult` in
+  // `@chelonia/lib` 2.2.0): a 404 and a 410 are both `ChelErrorResourceGone`
+  const httpError = (status) => Object.assign(new Error(`${status}: x`, { cause: status }), {
+    name: status === 404 || status === 410 ? 'ChelErrorResourceGone' : 'ChelErrorUnexpectedHttpResponseCode'
+  })
+
+  // `answers[id]`: the server's answer for `id`, an error to reject with, or
+  // a function called instead
+  const harness = ({ answers = {}, onDeleted = () => {} } = {}) => {
+    const env = { requests: [], deleted: [], loggingOut: false }
+    const check = createMissingContractsCheck({
+      latestHEADInfo: (id) => {
+        env.requests.push(id)
+        const answer = answers[id]
+        if (typeof answer === 'function') return answer()
+        return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)
+      },
+      isDeleted: isContractDeletedError,
+      onDeleted: (id, options) => {
+        env.deleted.push([id, options])
+        return onDeleted(id)
+      },
+      isLoggingOut: () => env.loggingOut
+    })
+    return { env, check }
+  }
+
+  it('removes a contract whose deletion the server confirms (410)', async () => {
+    const t = harness({ answers: { zGone: httpError(410) } })
+    await t.check(['zGone'])
+    assert.deepEqual(t.env.deleted, [['zGone', { confirmed: true }]])
+    assert.deepEqual(logs.map(({ level, args }) => [level, args.join(' ')]), [['info', '[connection] the missing contract zGone has been deleted']])
+  })
+
+  it('leaves alone a contract the server has, one it says it does not have (404), and one it could not be asked about', async () => {
+    const t = harness({
+      answers: {
+        zFound: { HEAD: 'zHead', height: 3 },
+        zUnknown: httpError(404),
+        zOffline: new TypeError('Failed to fetch'),
+        zError: httpError(500)
+      }
+    })
+    await t.check(['zFound', 'zUnknown', 'zOffline', 'zError'])
+    assert.deepEqual(t.env.requests, ['zFound', 'zUnknown', 'zOffline', 'zError'])
+    assert.deepEqual(t.env.deleted, [])
+    // Once per failure, and nothing for the answer
+    assert.equal(logs.length, 3)
+    for (const [id, error] of [['zUnknown', '404: x'], ['zOffline', 'Failed to fetch'], ['zError', '500: x']]) {
+      assert.equal(warnings().filter(message => message.startsWith(`[connection] Error checking the missing contract ${id} `) && message.includes(error)).length, 1, id)
+    }
+  })
+
+  it("doesn't ask the server while logging out", () => {
+    const t = harness({ answers: { zGone: httpError(410) } })
+    t.env.loggingOut = true
+    assert.equal(t.check(['zGone']), undefined)
+    assert.deepEqual(t.env.requests, [])
+    assert.deepEqual(logs, [])
+  })
+
+  it("doesn't remove a contract if a logout started while the server answered", async () => {
+    const answer = deferred()
+    const t = harness({ answers: { zGone: () => answer.promise } })
+    const checked = t.check(['zGone'])
+    t.env.loggingOut = true
+    answer.reject(httpError(410))
+    await checked
+    assert.deepEqual(t.env.requests, ['zGone'])
+    assert.deepEqual(t.env.deleted, [])
+  })
+
+  it('checks each contract even when others fail, and never rejects', async () => {
+    const t = harness({
+      answers: {
+        zThrows: () => { throw new Error('thrown') },
+        zFails: httpError(503),
+        zGone: httpError(410),
+        zGoneToo: httpError(410)
+      },
+      onDeleted: (id) => id === 'zGone' ? Promise.reject(new Error('not removed')) : undefined
+    })
+    await t.check(['zThrows', 'zFails', 'zGone', 'zGoneToo'])
+    assert.deepEqual(t.env.requests, ['zThrows', 'zFails', 'zGone', 'zGoneToo'])
+    assert.deepEqual(t.env.deleted.map(([id]) => id), ['zGone', 'zGoneToo'])
+    for (const [id, error] of [['zThrows', 'thrown'], ['zFails', '503: x'], ['zGone', 'not removed']]) {
+      assert.equal(warnings().filter(message => message.startsWith(`[connection] Error checking the missing contract ${id} `) && message.includes(error)).length, 1, id)
+    }
+    assert.equal(warnings().length, 3)
   })
 })
