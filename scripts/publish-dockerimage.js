@@ -18,6 +18,13 @@ Builds the Docker image for linux/amd64 and linux/arm64, and pushes it as
 GI_VERSION must be the version in package.json, and must not be older than the
 Group Income version of <image>:latest.
 
+It stops if <image>:<GI_VERSION> exists, unless --force. This check comes
+before the build, so two publishers of the same version at the same time can
+both pass it, and the second push replaces the first image. To stop this, on
+Docker Hub go to Settings > General > Tag mutability settings, and select
+"Specific tags are immutable" with the rule ^[0-9]+\\.[0-9]+\\.[0-9]+$ ("latest"
+must stay mutable). Then --force works only when this setting is off.
+
 Options:
   --image <name>    Image name (default: okturtles/groupincome)
   --builder <name>  buildx builder to use; made if it does not exist (default: gi)
@@ -133,9 +140,11 @@ function main () {
   if (hubRepo) run(['docker', 'login'])
 
   // Docker Hub lets a push replace a tag, but a published version must not change without a reason.
+  // The push comes minutes after this check, so it cannot stop two publishers of the same version
+  // at the same time. Immutable tags on Docker Hub can (see USAGE).
   if (imageExists(versionTag)) {
     if (!opts.force) throw new Error(`${versionTag} exists already. To replace it, use --force.`)
-    console.log(`Note: ${versionTag} exists already. --force replaces it.`)
+    console.log(`Note: ${versionTag} exists already. --force replaces it. If the tag is immutable on Docker Hub, turn that setting off first, or the push fails after the build.`)
   }
 
   if (latestTag && imageExists(latestTag)) {
