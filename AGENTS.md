@@ -44,7 +44,7 @@ npx cypress run -c 'baseUrl=http://localhost:8000' --spec "test/cypress/integrat
 
 ### Linting & Type Checking
 ```bash
-npm run lint                   # Run ESLint
+npm run eslint                 # Run ESLint
 npm run eslintfix              # Auto-fix ESLint issues
 npm run stylelint              # Lint CSS/SCSS
 npm run flow                   # Run Flow type checker
