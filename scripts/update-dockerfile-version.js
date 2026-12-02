@@ -90,20 +90,22 @@ async function main () {
     return
   }
 
+  // Test for presence, not truth: an empty `--gi ''` or `--gi=` must stop the script, not select the default.
+  const giOption = opts.gi === undefined ? undefined : exactVersion(opts.gi, '--gi')
+  const chelOption = opts.chel === undefined ? undefined : exactVersion(opts.chel, '--chel')
+
   const dockerfile = fs.readFileSync(DOCKERFILE, 'utf8')
   const oldValues = Object.fromEntries(ARG_NAMES.map(name => [name, readArg(dockerfile, name)]))
 
-  const giRelease = await getRelease('group-income', opts.gi && exactVersion(opts.gi, '--gi'))
+  const giRelease = await getRelease('group-income', giOption)
   const gi = exactVersion(giRelease.tag_name, 'The tag of the Group Income release')
   const localVersion = JSON.parse(fs.readFileSync(PACKAGE_JSON, 'utf8')).version
   if (gi !== localVersion) {
     console.log(`Note: using Group Income ${gi}, but the package.json here has version ${localVersion}.`)
   }
 
-  let chel
-  if (opts.chel) {
-    chel = exactVersion(opts.chel, '--chel')
-  } else {
+  let chel = chelOption
+  if (!chel) {
     const pkg = await (await get(`${GI_RAW}/v${gi}/package.json`)).json()
     chel = exactVersion(pkg.dependencies['@chelonia/cli'], `@chelonia/cli in the package.json of v${gi}`)
   }
