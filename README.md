@@ -207,11 +207,13 @@ $ node scripts/update-dockerfile-version.js
 By default it uses the latest Group Income release on GitHub, and the chel
 version (`@chelonia/cli`) in the `package.json` of that release. `--gi` and
 `--chel` choose other versions. `--dry-run` shows the changes without writing
-them. Review the changes, and commit the `Dockerfile`:
+them. Review the changes, then commit and push the `Dockerfile`, so that the
+`Dockerfile` on GitHub matches the published image:
 
 ```bash
 $ git diff Dockerfile
 $ git commit -m "Dockerfile: v2.9.0" Dockerfile
+$ git push
 ```
 
 Then build the image and push it to Docker Hub:
@@ -235,9 +237,10 @@ stops if the Group Income version in the `Dockerfile` is not the version in
 `--dry-run` does the checks without a build. `--help` shows all options.
 
 To publish a fix to an older release (for example 2.9.4 after 2.10.0), run
-`update-dockerfile-version.js --gi 2.9.4`, commit the `Dockerfile`, and run
-`publish-dockerimage.js --no-latest`. Then set the `Dockerfile` back to the
-newest release with `update-dockerfile-version.js --gi 2.10.0`, and commit it.
+`update-dockerfile-version.js --gi 2.9.4`, commit and push the `Dockerfile`,
+and run `publish-dockerimage.js --no-latest`. Then set the `Dockerfile` back to
+the newest release with `update-dockerfile-version.js --gi 2.10.0`, and commit
+and push it.
 Give `--gi` here: the latest release on GitHub can be the fix release.
 
 Server owners run the image as described in
