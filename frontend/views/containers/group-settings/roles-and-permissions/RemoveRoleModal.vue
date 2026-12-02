@@ -45,7 +45,7 @@ import BannerScoped from '@components/banners/BannerScoped.vue'
 import MemberName from './MemberName.vue'
 import { CLOSE_MODAL, GROUP_PERMISSIONS_UPDATE_SUCCESS } from '@utils/events.js'
 import { GROUP_PERMISSION_CHANGE_ACTIONS } from '@model/contracts/shared/constants.js'
-import { getPermissionDisplayName } from './permissions-utils.js'
+import { getPermissionDisplayName } from './permissions-utils.ts'
 import { L } from '@common/common.js'
 
 export default {

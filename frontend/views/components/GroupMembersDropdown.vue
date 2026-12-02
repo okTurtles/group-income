@@ -39,7 +39,7 @@ import { mixin as clickaway } from 'vue-clickaway'
 import { uniq } from 'turtledash'
 import AvatarUser from './AvatarUser.vue'
 
-export default ({
+export default {
   name: 'GroupMembersDropdown',
   mixins: [clickaway],
   model: {
@@ -153,7 +153,7 @@ export default ({
       this.$emit('select', newVal)
     }
   }
-}: Object)
+}
 </script>
 
 <style lang="scss" scoped>

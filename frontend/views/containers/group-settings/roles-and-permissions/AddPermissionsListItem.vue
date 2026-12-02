@@ -47,7 +47,7 @@ import { mapGetters } from 'vuex'
 import MemberName from './MemberName.vue'
 import PermissionPiece from './PermissionPiece.vue'
 import { GROUP_ROLES, GROUP_PERMISSIONS_PRESET, GROUP_PERMISSIONS, GROUP_PERMISSIONS_CUSTOM_OPTIONS } from '@model/contracts/shared/constants.js'
-import { getRoleDisplayName } from './permissions-utils.js'
+import { getRoleDisplayName } from './permissions-utils.ts'
 import { uniq } from 'turtledash'
 import { L } from '@common/common.js'
 

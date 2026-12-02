@@ -64,7 +64,7 @@ import {
   GROUP_PERMISSION_CHANGE_ACTIONS, GROUP_PERMISSIONS_CUSTOM_OPTIONS
 } from '@model/contracts/shared/constants.js'
 import { CLOSE_MODAL, GROUP_PERMISSIONS_UPDATE_SUCCESS } from '@utils/events.js'
-import { getRoleDisplayName } from './permissions-utils.js'
+import { getRoleDisplayName } from './permissions-utils.ts'
 import { L } from '@common/common.js'
 import { uniq } from 'turtledash'
 

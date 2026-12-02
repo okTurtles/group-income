@@ -129,10 +129,10 @@ import { INVITE_INITIAL_CREATOR, GROUP_PERMISSIONS } from '@model/contracts/shar
 import { OPEN_MODAL } from '@utils/events.js'
 import { mapGetters, mapState } from 'vuex'
 import { L, LTags } from '@common/common.js'
-import { buildInvitationUrl } from '@view-utils/buildInvitationUrl.js'
-import { timeLeft } from '@view-utils/time.js'
+import { buildInvitationUrl } from '@view-utils/buildInvitationUrl.ts'
+import { timeLeft } from '@view-utils/time.ts'
 
-export default ({
+export default {
   name: 'InvitationsTable',
   components: {
     BannerScoped,
@@ -381,7 +381,7 @@ export default ({
   beforeDestroy () {
     this.matchMediaMobile.onchange = null
   }
-}: Object)
+}
 </script>
 
 <style lang="scss" scoped>

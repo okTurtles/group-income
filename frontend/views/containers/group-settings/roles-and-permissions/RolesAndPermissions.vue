@@ -46,7 +46,7 @@ import BannerScoped from '@components/banners/BannerScoped.vue'
 import { OPEN_MODAL, GROUP_PERMISSIONS_UPDATE_SUCCESS } from '@utils/events.js'
 import { GROUP_PERMISSIONS } from '@model/contracts/shared/constants.js'
 
-export default ({
+export default {
   name: 'RolesAndPermissions',
   components: {
     PageSection,
@@ -128,7 +128,7 @@ export default ({
     this.matchMediaMobile.onchange = null
     sbp('okTurtles.events/off', GROUP_PERMISSIONS_UPDATE_SUCCESS, this.onGroupPermissionsUpdateSuccess)
   }
-}: Object)
+}
 </script>
 
 <style lang="scss" scoped>

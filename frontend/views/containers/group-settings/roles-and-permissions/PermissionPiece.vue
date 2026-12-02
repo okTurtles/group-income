@@ -20,7 +20,7 @@ component.c-permission-piece(
 </template>
 
 <script>
-import { getPermissionDisplayName } from './permissions-utils.js'
+import { getPermissionDisplayName } from './permissions-utils.ts'
 
 export default {
   name: 'PermissionPiece',

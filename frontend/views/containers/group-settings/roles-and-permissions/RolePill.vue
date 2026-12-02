@@ -4,7 +4,7 @@
 
 <script>
 import { GROUP_ROLES } from '@model/contracts/shared/constants.js'
-import { getRoleDisplayName } from './permissions-utils.js'
+import { getRoleDisplayName } from './permissions-utils.ts'
 
 export default {
   name: 'RolePill',

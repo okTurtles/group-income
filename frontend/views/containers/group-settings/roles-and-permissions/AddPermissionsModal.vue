@@ -64,7 +64,7 @@ import AddPermissionsListItem from './AddPermissionsListItem.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 
-export default ({
+export default {
   name: 'AddPermissionsModal',
   components: {
     ModalBaseTemplate,
@@ -158,7 +158,7 @@ export default ({
       }
     }
   }
-}: Object)
+}
 </script>
 
 <style lang="scss" scoped>
