@@ -13,7 +13,8 @@ const { parseArgs } = require('util')
 const USAGE = `Usage: node scripts/publish-dockerimage.js [options]
 
 Builds the Docker image for linux/amd64 and linux/arm64, and pushes it as
-<image>:<GI_VERSION in the Dockerfile> and <image>:latest.
+<image>:<GI_VERSION in the Dockerfile> and <image>:latest. Without --no-latest,
+GI_VERSION must be the version in package.json.
 
 Options:
   --image <name>    Image name (default: okturtles/groupincome)
@@ -105,6 +106,12 @@ function main () {
   const dockerfile = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8')
   const giVersion = readArg(dockerfile, 'GI_VERSION')
   const chelVersion = readArg(dockerfile, 'CHEL_VERSION')
+  // "latest" must not move back to an older release. package.json has the newest release, also
+  // when the Dockerfile is set to an older release for a fix.
+  const localVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version
+  if (!opts['no-latest'] && giVersion !== localVersion) {
+    throw new Error(`The Dockerfile has Group Income ${giVersion}, but package.json has ${localVersion}. Use --no-latest to publish an older release, or update the Dockerfile.`)
+  }
   const tags = [giVersion, ...(opts['no-latest'] ? [] : ['latest'])].map(tag => `${opts.image}:${tag}`)
   console.log(`Image: ${tags.join(', ')} (Group Income ${giVersion}, chel ${chelVersion})`)
 

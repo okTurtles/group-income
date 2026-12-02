@@ -229,9 +229,16 @@ QEMU emulation for the other CPU architecture first (the script shows the
 command if it is missing).
 
 The script stops if the `Dockerfile` has changes that are not committed, or if
-the version tag exists already on Docker Hub (`--force` replaces it). Use
-`--no-latest` for a fix to an older release, and `--dry-run` to do the checks
-without a build. `--help` shows all options.
+the version tag exists already on Docker Hub (`--force` replaces it). It also
+stops if the Group Income version in the `Dockerfile` is not the version in
+`package.json`, so that `latest` cannot move back to an older release.
+`--dry-run` does the checks without a build. `--help` shows all options.
+
+To publish a fix to an older release (for example 2.9.4 after 2.10.0), run
+`update-dockerfile-version.js --gi 2.9.4`, commit the `Dockerfile`, and run
+`publish-dockerimage.js --no-latest`. Then set the `Dockerfile` back to the
+newest release with `update-dockerfile-version.js --gi 2.10.0`, and commit it.
+Give `--gi` here: the latest release on GitHub can be the fix release.
 
 Server owners run the image as described in
 [Deploying with Docker](docs/src/Deploying.md).
