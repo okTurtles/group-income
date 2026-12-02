@@ -10,7 +10,7 @@ All of the server's data is in one volume, mounted at `/home/unpriv/gi/data`. It
 
 You need:
 
-- A Linux server with [Docker](https://docs.docker.com/engine/install/).
+- A Linux server with [Docker Engine](https://docs.docker.com/engine/install/) 28.3.3 or newer. Older versions let other hosts on the local network connect to ports that are published only to `127.0.0.1`. To see the version, run `docker version --format '{{.Server.Version}}'`.
 - A domain name for the server, for example `gi.example.com`.
 - A reverse proxy with a TLS certificate (HTTPS) in front of the container. The example below uses nginx.
 

@@ -24,6 +24,8 @@
 #   3. Start it:
 #        docker run -d --name groupincome --restart unless-stopped \
 #          -v gi-data:/home/unpriv/gi/data -p 127.0.0.1:8000:8000 <image>
+#      Use Docker Engine 28.3.3 or newer: older versions let other hosts on the local
+#      network connect to ports that are published only to 127.0.0.1.
 #
 # NODE_ENV=production (the default in this image) turns on chel's sign-up limits per client
 # IP. chel takes that IP from the X-Real-IP header and does not check it. So put a reverse
