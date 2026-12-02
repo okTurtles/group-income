@@ -9,7 +9,7 @@ const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
 const { parseArgs } = require('util')
-const { argLine, readArg } = require('./dockerfile-args.js')
+const { argLine, compareVersions, readArg } = require('./dockerfile-args.js')
 
 const USAGE = `Usage: node scripts/update-dockerfile-version.js [options]
 
@@ -38,14 +38,6 @@ function exactVersion (version, source) {
   const match = /^v?(\d+\.\d+\.\d+)$/.exec(version)
   if (!match) throw new Error(`${source} is "${version}", which is not an exact version (X.Y.Z).`)
   return match[1]
-}
-
-function compareVersions (a, b) {
-  const [x, y] = [a, b].map(version => version.split('.').map(Number))
-  for (let i = 0; i < 3; i++) {
-    if (x[i] !== y[i]) return x[i] - y[i]
-  }
-  return 0
 }
 
 async function get (url, method = 'GET') {

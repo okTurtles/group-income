@@ -9,13 +9,14 @@ const { spawnSync } = require('child_process')
 const fs = require('fs')
 const path = require('path')
 const { parseArgs } = require('util')
-const { readArg } = require('./dockerfile-args.js')
+const { compareVersions, readArg } = require('./dockerfile-args.js')
 
 const USAGE = `Usage: node scripts/publish-dockerimage.js [options]
 
 Builds the Docker image for linux/amd64 and linux/arm64, and pushes it as
 <image>:<GI_VERSION in the Dockerfile> and <image>:latest. Without --no-latest,
-GI_VERSION must be the version in package.json.
+GI_VERSION must be the version in package.json, and must not be older than the
+Group Income version of <image>:latest.
 
 Options:
   --image <name>    Image name (default: okturtles/groupincome)
@@ -27,6 +28,8 @@ Options:
 
 const ROOT = path.resolve(__dirname, '..')
 const PLATFORMS = ['linux/amd64', 'linux/arm64']
+// The build sets this label to GI_VERSION. The publish of the next release reads it from "latest".
+const VERSION_LABEL = 'org.opencontainers.image.version'
 
 // Shows the command as you would type it in a shell.
 function show (args) {
@@ -101,13 +104,15 @@ function main () {
   const dockerfile = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8')
   const giVersion = readArg(dockerfile, 'GI_VERSION')
   const chelVersion = readArg(dockerfile, 'CHEL_VERSION')
-  // "latest" must not move back to an older release. package.json has the newest release, also
-  // when the Dockerfile is set to an older release for a fix.
+  // "latest" must not move back to an older release. On master, package.json has the newest
+  // release, also when the Dockerfile is set to an older release for a fix. An older checkout has
+  // an older package.json too: the VERSION_LABEL check of "latest" below stops that case.
   const localVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version
   if (!opts['no-latest'] && giVersion !== localVersion) {
     throw new Error(`The Dockerfile has Group Income ${giVersion}, but package.json has ${localVersion}. Use --no-latest to publish an older release, or update the Dockerfile.`)
   }
   const tags = [giVersion, ...(opts['no-latest'] ? [] : ['latest'])].map(tag => `${opts.image}:${tag}`)
+  const [versionTag, latestTag] = tags
   console.log(`Image: ${tags.join(', ')} (Group Income ${giVersion}, chel ${chelVersion})`)
 
   // The build uses the files on disk. They must be the committed ones, so that the image
@@ -124,9 +129,19 @@ function main () {
   if (hubRepo) run(['docker', 'login'])
 
   // Docker Hub lets a push replace a tag, but a published version must not change without a reason.
-  if (imageExists(tags[0])) {
-    if (!opts.force) throw new Error(`${tags[0]} exists already. To replace it, use --force.`)
-    console.log(`Note: ${tags[0]} exists already. --force replaces it.`)
+  if (imageExists(versionTag)) {
+    if (!opts.force) throw new Error(`${versionTag} exists already. To replace it, use --force.`)
+    console.log(`Note: ${versionTag} exists already. --force replaces it.`)
+  }
+
+  if (latestTag && imageExists(latestTag)) {
+    const image = JSON.parse(mustExec(['docker', 'buildx', 'imagetools', 'inspect', latestTag, '--format', '{{json .Image}}'], true))
+    // A multi-platform image gives one config for each platform.
+    const latestVersion = (image.config ?? Object.values(image)[0].config).Labels?.[VERSION_LABEL]
+    // Images published before VERSION_LABEL have no label. Only the package.json check covers them.
+    if (latestVersion && compareVersions(giVersion, latestVersion) < 0) {
+      throw new Error(`${latestTag} has Group Income ${latestVersion}, which is newer than ${giVersion}. Use --no-latest to publish an older release.`)
+    }
   }
 
   if (exec(['docker', 'buildx', 'inspect', opts.builder], true).status !== 0) {
@@ -147,8 +162,7 @@ function main () {
   // security updates.
   // Only the version tag is built and pushed. "latest" moves to it after the checks, so a bad
   // image never becomes "latest".
-  const [versionTag, latestTag] = tags
-  run(['docker', 'buildx', 'build', '--builder', opts.builder, '--no-cache', '--platform', PLATFORMS.join(','), '-t', versionTag, '--push', '.'])
+  run(['docker', 'buildx', 'build', '--builder', opts.builder, '--no-cache', '--platform', PLATFORMS.join(','), '--label', `${VERSION_LABEL}=${giVersion}`, '-t', versionTag, '--push', '.'])
 
   const inspectArgs = ref => ['docker', 'buildx', 'imagetools', 'inspect', ref, '--format', '{{json .Manifest}}']
   const tagLatestArgs = digest => ['docker', 'buildx', 'imagetools', 'create', '--tag', latestTag, `${opts.image}@${digest}`]
