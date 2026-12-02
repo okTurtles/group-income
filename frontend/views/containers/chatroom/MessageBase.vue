@@ -39,7 +39,7 @@
           v-if='isEditing && text'
           :isEditing='true'
           :defaultText='swapMentionIDForDisplayname(text)'
-          :defaultAttachments='attachments'
+          :defaultAttachments='getAttachmentListForEditing()'
           :isSavingEdit='isSavingEdit'
           @send='onMessageEdited'
           @cancelEdit='cancelEdit'
@@ -67,8 +67,10 @@
 
       .c-attachments-wrapper(
         v-else-if='showAttachments'
+        :class='{ "is-hidden": isEditing }'
       )
         chat-attachment-preview(
+          ref='messageAttachmentPreview'
           :attachmentList='attachments'
           :variant='variant'
           :isForDownload='true'
@@ -144,6 +146,7 @@ import UploadAnimationFeedback from './UploadAnimationFeedback.vue'
 import ChatAttachmentPreview from './file-attachment/ChatAttachmentPreview.vue'
 import { humanDate, humanTimeString } from '@model/contracts/shared/time.js'
 import { swapMentionIDForDisplayname } from '@model/chatroom/utils.js'
+import { sortAttachmentsByType } from './file-attachment/file-attachment-utils.js'
 import { MESSAGE_TYPES, MESSAGE_VARIANTS } from '@model/contracts/shared/constants.js'
 import {
   CHAT_LONG_MESSAGE_HEIGHT_THRESHOLD_MOBILE,
@@ -245,7 +248,7 @@ export default ({
       return Boolean(this.attachments?.length)
     },
     showAttachments () {
-      return this.hasAttachments && !this.isEditing && !this.isFailed && !this.isPending
+      return this.hasAttachments && !this.isFailed && !this.isPending
     },
     hasMediaAttachment () {
       return Array.isArray(this.attachments) &&
@@ -376,6 +379,12 @@ export default ({
         messageHash: this.messageHash,
         createdHeight: this.height
       })
+    },
+    getAttachmentListForEditing () {
+      // The preview isn't rendered for messages without attachments, so the ref can be undefined.
+      // TODO: ChatAttachmentPreview.vue should display media without object URL as a default card UI.
+      const list = this.$refs.messageAttachmentPreview?.getAttachmentListForEditing() || []
+      return sortAttachmentsByType(list)
     }
   },
   watch: {

@@ -444,6 +444,19 @@ export default {
     },
     getAttachmentId (attachment) {
       return attachment.downloadData?.manifestCid || attachment.name.replace(/\s+/g, '_')
+    },
+    getAttachmentListForEditing () {
+      return this.attachmentList.map(attachment => {
+        const fileType = getFileType(attachment.mimeType)
+        // mediaObjectURLList has no entry for non-media files, and its URLs follow the order of sortedAttachments[fileType].
+        const urlList = this.mediaObjectURLList[fileType]
+        const index = this.sortedAttachments[fileType].indexOf(attachment)
+
+        return {
+          ...attachment,
+          url: attachment.url || urlList?.[index] || ''
+        }
+      })
     }
   },
   watch: {

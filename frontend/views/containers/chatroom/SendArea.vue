@@ -248,8 +248,7 @@ import {
   CHATROOM_MEMBER_MENTION_SPECIAL_CHAR,
   CHATROOM_CHANNEL_MENTION_SPECIAL_CHAR,
   CHATROOM_EMOJI_INSERTION_SPECIAL_CHAR,
-  CHATROOM_MAX_MESSAGE_LEN,
-  CHATROOM_ATTACHMENT_TYPES
+  CHATROOM_MAX_MESSAGE_LEN
 } from '@model/contracts/shared/constants.js'
 import { CHAT_ATTACHMENT_SIZE_LIMIT, IMAGE_ATTACHMENT_MAX_SIZE } from '~/frontend/utils/constants.js'
 import { CHATROOM_USER_TYPING, CHATROOM_USER_STOP_TYPING } from '@utils/events.js'
@@ -261,6 +260,7 @@ import {
   combineMarkdownSegmentListIntoString
 } from '@view-utils/markdown-utils.js'
 import { getFileType } from '@view-utils/filters.js'
+import { sortAttachmentsByType } from './file-attachment/file-attachment-utils.js'
 import { searchEmoji } from './emoji-utils.js'
 import { selectMentionOptions, toMentionCandidate } from './mention-utils.js'
 import { canUseVoiceRecording, getExtensionFromAudioMimeType } from './voice-recording/voice-recording-utils.js'
@@ -1264,15 +1264,7 @@ export default ({
       }
 
       // sort the list so that the media types come first in the array. (videos -> images -> audio -> non-media files)
-      const priority = {
-        [CHATROOM_ATTACHMENT_TYPES.VIDEO]: 0,
-        [CHATROOM_ATTACHMENT_TYPES.IMAGE]: 1,
-        [CHATROOM_ATTACHMENT_TYPES.AUDIO]: 2,
-        [CHATROOM_ATTACHMENT_TYPES.NON_MEDIA]: 3
-      }
-      list.sort((a, b) => priority[getFileType(a.mimeType)] - priority[getFileType(b.mimeType)])
-
-      this.ephemeral.attachments = list
+      this.ephemeral.attachments = sortAttachmentsByType(list)
       this.$refs.fileAttachmentInputEl.value = '' // clear the input value
 
       if (exceedsSizeLimitCount > 0) {
