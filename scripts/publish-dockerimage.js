@@ -1,0 +1,167 @@
+'use strict'
+
+// Builds the Docker image for linux/amd64 and linux/arm64 and pushes it, tagged with the
+// GI_VERSION of the Dockerfile and "latest". Run scripts/update-dockerfile-version.js and commit
+// the Dockerfile first. It uses only Node built-ins and runs commands without a shell, so it works
+// the same on macOS and Linux.
+
+const { spawnSync } = require('child_process')
+const fs = require('fs')
+const path = require('path')
+const { parseArgs } = require('util')
+
+const USAGE = `Usage: node scripts/publish-dockerimage.js [options]
+
+Builds the Docker image for linux/amd64 and linux/arm64, and pushes it as
+<image>:<GI_VERSION in the Dockerfile> and <image>:latest.
+
+Options:
+  --image <name>    Image name (default: okturtles/groupincome)
+  --builder <name>  buildx builder to use; made if it does not exist (default: gi)
+  --no-latest       Do not tag the image as latest (for a fix to an older release)
+  --force           Push even if the version tag exists, which replaces its image
+  --dry-run         Do the checks, and show the commands that would change something
+  -h, --help        Show this help`
+
+const ROOT = path.resolve(__dirname, '..')
+const PLATFORMS = ['linux/amd64', 'linux/arm64']
+
+// Shows the command as you would type it in a shell.
+function show (args) {
+  return args.map(arg => /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`).join(' ')
+}
+
+// A quiet command returns its output; the others use the terminal.
+function exec (args, quiet) {
+  return spawnSync(args[0], args.slice(1), { cwd: ROOT, encoding: 'utf8', stdio: quiet ? 'pipe' : 'inherit' })
+}
+
+// If the command fails, the script stops with the exit code of the command.
+function mustExec (args, quiet) {
+  if (!quiet) console.log(`$ ${show(args)}`)
+  const result = exec(args, quiet)
+  if (result.status !== 0) {
+    const output = result.error?.message ?? result.stderr?.trim()
+    const err = new Error(`Failed: ${show(args)}${output ? `\n${output}` : ''}`)
+    err.exitCode = result.status || 1
+    throw err
+  }
+  return result.stdout
+}
+
+function readArg (dockerfile, name) {
+  const lines = [...dockerfile.matchAll(new RegExp(`^ARG ${name}=(.*)$`, 'gm'))]
+  if (lines.length !== 1) throw new Error(`The Dockerfile has ${lines.length} "ARG ${name}=" lines, not 1.`)
+  return lines[0][1]
+}
+
+// Returns the Docker Hub repository of the image, or null if the image is in another registry.
+// Like Docker, a first name part that has "." or ":", or is "localhost", is a registry host.
+function dockerHubRepo (image) {
+  const [first, ...rest] = image.split('/')
+  if (!rest.length || !(/[.:]/.test(first) || first === 'localhost')) return image
+  return first === 'docker.io' ? rest.join('/') : null
+}
+
+function imageExists (ref) {
+  const result = exec(['docker', 'buildx', 'imagetools', 'inspect', ref], true)
+  if (result.status === 0) return true
+  // A missing tag gives "<ref>: not found". A missing Docker Hub repository gives "pull access
+  // denied, repository does not exist or may require authorization".
+  if (/: not found$|repository does not exist/m.test(result.stderr)) return false
+  throw new Error(`Cannot check if ${ref} exists:\n${result.error?.message ?? result.stderr.trim()}`)
+}
+
+// The platforms on the "Platforms:" line of each node of the builder. Without QEMU emulation, a
+// Linux builder lists only the platforms of its CPU.
+function builderPlatforms (builder) {
+  const info = mustExec(['docker', 'buildx', 'inspect', '--bootstrap', builder], true)
+  return [...info.matchAll(/^Platforms:(.*)$/gm)]
+    .flatMap(([, list]) => list.split(','))
+    // buildx marks the platforms given to `docker buildx create --platform` with "*".
+    .map(platform => platform.trim().replace(/\*$/, ''))
+    .filter(Boolean)
+}
+
+function main () {
+  const { values: opts } = parseArgs({
+    options: {
+      image: { type: 'string', default: 'okturtles/groupincome' },
+      builder: { type: 'string', default: 'gi' },
+      'no-latest': { type: 'boolean' },
+      force: { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' }
+    }
+  })
+  if (opts.help) {
+    console.log(USAGE)
+    return
+  }
+  const dryRun = opts['dry-run']
+  // In a dry run, shows the command instead of running it.
+  const run = args => dryRun ? console.log(`Dry run, would run: ${show(args)}`) : mustExec(args)
+
+  const dockerfile = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8')
+  const giVersion = readArg(dockerfile, 'GI_VERSION')
+  const chelVersion = readArg(dockerfile, 'CHEL_VERSION')
+  const tags = [giVersion, ...(opts['no-latest'] ? [] : ['latest'])].map(tag => `${opts.image}:${tag}`)
+  console.log(`Image: ${tags.join(', ')} (Group Income ${giVersion}, chel ${chelVersion})`)
+
+  // The build uses the files on disk. They must be the committed ones, so that the image
+  // matches the repo.
+  const changes = mustExec(['git', 'status', '--porcelain', '--', 'Dockerfile', '.dockerignore'], true)
+  if (changes) throw new Error(`Commit these files first, so that the image matches the repo:\n${changes.trimEnd()}`)
+
+  if (exec(['docker', 'buildx', 'version'], true).status !== 0) {
+    throw new Error('This needs docker buildx: install OrbStack or Docker Desktop (macOS), or Docker Engine with the buildx plugin (Linux).')
+  }
+
+  const hubRepo = dockerHubRepo(opts.image)
+  // Uses the saved credentials, or asks for them.
+  if (hubRepo) run(['docker', 'login'])
+
+  // Docker Hub lets a push replace a tag, but a published version must not change without a reason.
+  if (imageExists(tags[0])) {
+    if (!opts.force) throw new Error(`${tags[0]} exists already. To replace it, use --force.`)
+    console.log(`Note: ${tags[0]} exists already. --force replaces it.`)
+  }
+
+  if (exec(['docker', 'buildx', 'inspect', opts.builder], true).status !== 0) {
+    // No --use: every command gives --builder, so the default builder of the user stays the same.
+    run(['docker', 'buildx', 'create', '--name', opts.builder, '--driver', 'docker-container'])
+  }
+  if (!dryRun) {
+    console.log(`Starting the builder ${opts.builder}...`)
+    const platforms = builderPlatforms(opts.builder)
+    const missing = PLATFORMS.filter(platform => !platforms.includes(platform))
+    if (missing.length) {
+      throw new Error(`The builder ${opts.builder} cannot build ${missing.join(' and ')}. It lists: ${platforms.join(', ') || 'no platforms'}.\nOn Linux, install the QEMU emulators: docker run --privileged --rm tonistiigi/binfmt --install all\nThen remove the builder (docker buildx rm ${opts.builder}), so that this script makes it again.`)
+    }
+  }
+
+  run(['docker', 'buildx', 'build', '--builder', opts.builder, '--platform', PLATFORMS.join(','), ...tags.flatMap(tag => ['-t', tag]), '--push', '.'])
+
+  const inspectArgs = ref => ['docker', 'buildx', 'imagetools', 'inspect', ref, '--format', '{{json .Manifest}}']
+  if (dryRun) {
+    console.log(`Dry run, would check: ${show(inspectArgs(tags[0]))}`)
+    return
+  }
+  const [manifest, ...others] = tags.map(tag => JSON.parse(mustExec(inspectArgs(tag), true)))
+  // The "unknown/unknown" entries are the build attestations.
+  const pushed = manifest.manifests.map(({ platform }) => `${platform.os}/${platform.architecture}`)
+  const missing = PLATFORMS.filter(platform => !pushed.includes(platform))
+  if (missing.length) throw new Error(`${tags[0]} has no ${missing.join(' or ')} image. It has: ${pushed.join(', ')}.`)
+  if (others.some(other => other.digest !== manifest.digest)) {
+    throw new Error(`${tags[1]} is not the same image as ${tags[0]}.`)
+  }
+  console.log(`Published ${tags.join(' and ')}, digest ${manifest.digest}`)
+  if (hubRepo) console.log(`https://hub.docker.com/r/${hubRepo}/tags`)
+}
+
+try {
+  main()
+} catch (err) {
+  console.error(err.message)
+  process.exit(err.exitCode ?? 1)
+}
