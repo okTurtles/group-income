@@ -140,7 +140,10 @@ function main () {
     }
   }
 
-  run(['docker', 'buildx', 'build', '--builder', opts.builder, '--platform', PLATFORMS.join(','), ...tags.flatMap(tag => ['-t', tag]), '--push', '.'])
+  // The builder keeps its cache between releases. With the cache, the base stage's `apt-get -y
+  // upgrade` layer is never built again (the base image is pinned), so the image misses Debian
+  // security updates.
+  run(['docker', 'buildx', 'build', '--builder', opts.builder, '--no-cache', '--platform', PLATFORMS.join(','), ...tags.flatMap(tag => ['-t', tag]), '--push', '.'])
 
   const inspectArgs = ref => ['docker', 'buildx', 'imagetools', 'inspect', ref, '--format', '{{json .Manifest}}']
   if (dryRun) {
