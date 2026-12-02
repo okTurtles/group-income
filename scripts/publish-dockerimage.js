@@ -65,9 +65,13 @@ function dockerHubRepo (image) {
 function imageExists (ref) {
   const result = exec(['docker', 'buildx', 'imagetools', 'inspect', ref], true)
   if (result.status === 0) return true
-  // A missing tag gives "<ref>: not found". A missing Docker Hub repository gives "pull access
-  // denied, repository does not exist or may require authorization".
-  if (/: not found$|repository does not exist/m.test(result.stderr)) return false
+  // A missing tag gives "<ref>: not found". Docker Hub gives "repository does not exist or may
+  // require authorization" both for a missing repository and for one that this login cannot read,
+  // where the tag can exist. So only "not found" proves that the tag is missing.
+  if (/: not found$/m.test(result.stderr)) return false
+  if (/repository does not exist/.test(result.stderr)) {
+    throw new Error(`Cannot read ${ref}: its repository does not exist, or this login cannot read it. Make the repository, or log in as a user that can read it, then try again.`)
+  }
   throw new Error(`Cannot check if ${ref} exists:\n${result.error?.message ?? result.stderr.trim()}`)
 }
 
