@@ -107,20 +107,6 @@ npx cypress run -c 'baseUrl=http://localhost:8000' --spec "test/cypress/integrat
 
 This project is tested with BrowserStack. <!-- This string is necessary here for BrowserStack's free OSS testing. -->
 
-#### Using Docker for extra security
-
-You can run commands in a Docker container by using `npm run docker -- <cmd>` instead.
-
-For example:
-
-```bash
-npm run docker -- npm install
-npm run docker -- grunt dev
-npm run docker -- grunt test --skipbuild
-```
-
-For details, see: **[`Docker.md`](docs/src/Docker.md)**
-
 ## Troubleshooting
 
 If you run into any errors [during the setup](docs/src/Getting-Started-frontend.md#how-do-i-get-set-up--just-run-the-site), try the suggestions in [`Troubleshooting.md`](docs/src/Troubleshooting.md).
@@ -144,6 +130,8 @@ $ npm version --no-git-tag-version 2.9.0
 
 This updates `package.json` and `package-lock.json` without committing, so the
 version bump can be committed together with the pinned contracts in step 2.
+
+Verify that `chelonia.json` lists the same version for `"appVersion"`.
 
 ### 2. Pin the contracts
 

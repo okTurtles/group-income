@@ -5,7 +5,7 @@
 
 <script>
 import { mapGetters } from 'vuex'
-import ChatMixin from '@containers/chatroom/ChatMixin.js'
+import ChatMixin from '@containers/chatroom/ChatMixin.ts'
 import ChatMain from '@containers/chatroom/ChatMain.vue'
 
 export default {

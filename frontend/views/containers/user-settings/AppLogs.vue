@@ -74,23 +74,42 @@
 import sbp from '@sbp/sbp'
 import { mapMutations } from 'vuex'
 import { CAPTURED_LOGS } from '@utils/events.js'
-import { MAX_LOG_ENTRIES } from '@utils/constants.js'
-import safeLinkTag from '@view-utils/safeLinkTag.js'
+import { MAX_LOG_ENTRIES } from '@utils/constants.ts'
+import safeLinkTag from '@view-utils/safeLinkTag.ts'
 import { L, LError } from '@common/common.js'
-import { EXPORT_JSON_INDENT } from '@model/journal/exportSize.js'
+import { EXPORT_JSON_INDENT } from '@model/journal/exportSize.ts'
 import { omit } from 'turtledash'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.js'
+import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
+import { requestConnectionStatus } from '~/frontend/controller/connectionStatus.ts'
+import { exportedConnection } from './exportedConnection.ts'
 
 const LOGS_FILENAME = 'gi_logs.json.txt'
 const LOGS_MIME_TYPE = 'text/plain'
+// The service worker answers at once, unless it has to start or is stuck; the
+// export must not hang in the latter case.
+const CONNECTION_STATUS_EXPORT_TIMEOUT = 5 * 1000
+// `navigator.share` needs the click's user activation, which lasts about 5 s
+// (Chromium, Firefox). When nothing else is awaited before sharing, the status
+// must not use it up.
+const CONNECTION_STATUS_SHARE_TIMEOUT = 1000
+
+const errorSummary = (err) => `${err?.name ?? 'Error'}: ${err?.message ?? String(err)}`
+
+// The service worker's connection and subscription status, or why it isn't
+// available (e.g., a service worker from an older version). Never rejects.
+const getConnectionStatus = (timeout) =>
+  requestConnectionStatus({ timeout }).catch((err) => {
+    console.warn('AppLogs.vue: Failed to obtain the connection status:', err)
+    return { error: errorSummary(err) }
+  })
 
 // Firefox for Android has `navigator.share` but rejects any file with a
 // TypeError, so `navigator.share` alone doesn't mean the logs can be shared.
-const canShareLogFile = (): boolean => {
+const canShareLogFile = () => {
   try {
-    return Boolean((navigator: any).canShare?.({
+    return Boolean(navigator.canShare?.({
       files: [new File([''], LOGS_FILENAME, { type: LOGS_MIME_TYPE })]
     }))
   } catch {
@@ -98,19 +117,7 @@ const canShareLogFile = (): boolean => {
   }
 }
 
-type LogPayload = {
-  _instructions: string,
-  ua: string,
-  version_info: Object,
-  includeJournal: boolean,
-  logs: Object[],
-  journals?: Object,
-  journalTruncated?: boolean,
-  journalOmitted?: Object,
-  journalError?: string
-}
-
-export default ({
+export default {
   name: 'AppLogs',
   components: {
     BannerScoped,
@@ -204,7 +211,7 @@ export default ({
         }
       }
     },
-    addLog (entry: Object) {
+    addLog (entry) {
       if (entry) {
         if (this.form.source === 'browser' && entry.source !== 'browser') return
         if (this.form.source === 'serviceworker' && entry.source !== 'sw') return
@@ -225,20 +232,33 @@ export default ({
     },
     async downloadOrShareLogs () {
       let actionType = this.ephemeral.useWebShare ? 'share' : 'download'
+      // The checkbox can change while the journals are fetched
+      const { includeJournal } = this.form
 
       try {
         const elLink = this.$refs.linkDownload
-        const payload: LogPayload = {
+        // Requested now, so that it is obtained while the journals are.
+        const connectionStatus = getConnectionStatus(
+          actionType === 'share' && !includeJournal ? CONNECTION_STATUS_SHARE_TIMEOUT : CONNECTION_STATUS_EXPORT_TIMEOUT
+        )
+        // Format of the exported gi_logs.json.txt file:
+        //   _instructions: string, ua: string, version_info: Object,
+        //   connection: Object | null, includeJournal: boolean, logs: Object[],
+        //   journals?: Object, journalTruncated?: boolean,
+        //   journalOmitted?: Object, journalError?: string
+        const payload = {
           // Add instructions in case the user opens the file.
           _instructions: 'GROUP INCOME - Application Logs - Attach this file when reporting an issue: https://github.com/okTurtles/group-income/issues',
           ua: navigator.userAgent,
           version_info: omit(this.ephemeral.versionInfos, ['loading']),
-          includeJournal: this.form.includeJournal,
+          // Set below. Listed here so that it comes before the logs in the file.
+          connection: null,
+          includeJournal,
           logs: this.ephemeral.logs
         }
         let journalError = null
 
-        if (this.form.includeJournal) {
+        if (includeJournal) {
           try {
             const { journals, omitted, truncated } = await sbp('sw/journal/getAll')
             payload.journals = journals
@@ -250,16 +270,17 @@ export default ({
             journalError = err
             // Recorded in the file too, so whoever reads the report knows why
             // the journals are missing.
-            payload.journalError = `${err?.name ?? 'Error'}: ${err?.message ?? String(err)}`
+            payload.journalError = errorSummary(err)
             console.error('AppLogs.vue: Failed to obtain contract journals:', err)
           }
         }
+        payload.connection = exportedConnection(await connectionStatus, includeJournal)
 
         const blob = new Blob([JSON.stringify(payload, undefined, EXPORT_JSON_INDENT)], { type: LOGS_MIME_TYPE })
 
         if (actionType === 'share') {
           try {
-            await (navigator: any).share({
+            await navigator.share({
               files: [new File([blob], LOGS_FILENAME, { type: blob.type })],
               title: L('Application Logs')
             })
@@ -372,7 +393,7 @@ export default ({
       }
     }
   }
-}: Object)
+}
 </script>
 
 <style lang='scss' scoped>

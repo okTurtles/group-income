@@ -55,7 +55,7 @@ import Badge from '@components/Badge.vue'
 import Tooltip from '@components/Tooltip.vue'
 import { OPEN_MODAL } from '@utils/events.js'
 
-export default ({
+export default {
   name: 'GroupsList',
   components: {
     Avatar,
@@ -119,7 +119,7 @@ export default ({
       return this.$store.state[contractID]?.settings?.groupPicture || ''
     }
   }
-}: Object)
+}
 </script>
 
 <style lang="scss" scoped>

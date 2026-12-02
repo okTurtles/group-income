@@ -215,7 +215,7 @@ label.field
 
 ```js
 import { validationMixin } from 'vuelidate'
-import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.js'
+import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.ts'
 
 mixins: [
   validationMixin,
@@ -231,7 +231,7 @@ validations: {
 }
 ```
 
-- Use `v-error` to automatically show the error message on the correct place. Read `vError.js` for more examples.
+- Use `v-error` to automatically show the error message on the correct place. Read `vError.ts` for more examples.
 - With `debounceField`, the error message (ex: _'Please enter a valid email.'_) is only shown when the user stopped typing. `updateField` shows the error when the user changed the focus no another input (on blur).
 
 Using the "debounce approach" isn't needed in all inputs. Usually it's recommended when a message error doesn't make sense while the user is still typing their answer, such as an email.
@@ -246,7 +246,7 @@ banner-scoped(ref='formMsg')
 ```
 
 ```js
-import { L, LError } from '@view-utils/translations.js'
+import { L, LError } from '@common/common.js'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 
 submit () {
@@ -264,30 +264,43 @@ This banner informs the user that there's something going on with the app itself
 
 ```html
 <!-- index.html -->
-<banner-general ref="bannerGeneral"></banner-general>
+<banner-general ref="bannerGeneral" @announce="ephemeral.bannerAnnouncement = $event"></banner-general>
+<div class="sr-only" role="status" aria-live="polite" aria-atomic="true" v-text="ephemeral.bannerAnnouncement"></div>
 ```
 
 ```js
-// main.js
+// main.ts
 import BannerGeneral from './views/components/banners/BannerGeneral.vue'
 
-this.$refs.bannerGeneral.show(L('Trying to reconnect...'), 'wifi')
+sbp('okTurtles.data/set', 'BANNER', this.$refs.bannerGeneral) // make it globally accessible
+
+// anywhere in the app
+sbp('gi.ui/dangerBanner', L('Your app seems to be corrupted.'))
+sbp('gi.ui/clearBanner')
 ```
 
-NOTE: this type of banner is under construction and will change soon.
+The general banner shows one message at a time, by priority:
+
+1. connection messages (`gi.ui/showConnectionBanner`), set only by `main.js`;
+2. danger messages (`gi.ui/dangerBanner`, `gi.ui/seriousErrorBanner`);
+3. "Loading events from server...", shown while contracts take more than 2 seconds to sync.
+
+Clearing a message reveals the next one, so a danger message comes back once the connection is restored. Connection messages go through `gi.ui/showConnectionBanner` and `gi.ui/clearConnectionBanner`, which are owned by `main.js`: other callers can neither replace nor clear them. `gi.ui/clearBanner` clears the danger message only; "Loading events from server..." clears itself when syncing ends. Short confirmations such as "Copied to clipboard" are toasts (`gi.ui/toast`), not banners.
+
+The banner is only rendered while it has a message. Screen readers learn about its messages through the visually hidden live region next to it, which is always rendered: `BannerGeneral` emits each message as plain text (`announce`).
 
 ## Folder Structure Style Guide
 
 ### Naming Conventions
 - The folders are `kebab-case`
 - Vue files are `PascalCase.vue` - follow [Vue Style Guide](https://vuejs.org/v2/style-guide/#Order-of-words-in-component-names-strongly-recommended)
-- JS files are `camelCase.js`
+- JS files are `camelCase.js` (or `camelCase.ts` for TS files)
 
 ### Structure
 
 ```bash
 frontend/
-└─ main.js # App entry point.
+└─ main.ts # App entry point.
 └─ assets/ # Any static file including Styles.
 └─ controller/
 └─ model/

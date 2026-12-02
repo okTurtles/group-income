@@ -1,7 +1,7 @@
 <template lang='pug'>
 .c-chat-main(
   :class='{ "is-dnd-active": dndState && dndState.isActive }'
-  @dragover='dragStartHandler'
+  @dragover='dragOverHandler'
 )
   drag-active-overlay(
     v-if='dndState && dndState.isActive'
@@ -166,13 +166,14 @@ import {
 import {
   CHATROOM_EVENTS, NEW_CHATROOM_SCROLL_POSITION, DELETE_ATTACHMENT_FEEDBACK
 } from '@utils/events.js'
-import { findMessageIdx } from '@model/contracts/shared/functions.js'
-import { isUnsentMessage, sortMessages } from './sortMessages.js'
-import { proximityDate, MINS_MILLIS } from '@model/contracts/shared/time.js'
+import { findMessageIdx } from '@model/contracts/shared/functions.ts'
+import { isUnsentMessage, sortMessages } from './sortMessages.ts'
+import { resyncChatroomIfUnsubscribed } from './chatroomResync.ts'
+import { proximityDate, MINS_MILLIS } from '@model/contracts/shared/time.ts'
 import { cloneDeep, debounce, throttle, delay } from 'turtledash'
 import { EVENT_HANDLED } from '@chelonia/lib/events'
-import { compressImage } from '@utils/image.js'
-import { swapMentionIDForDisplayname, makeMentionFromUserID } from '@model/chatroom/utils.js'
+import { compressImage } from '@utils/image.ts'
+import { swapMentionIDForDisplayname, makeMentionFromUserID } from '@model/chatroom/utils.ts'
 import ToastContainer from '@containers/toast/ToastContainer.vue'
 import DynamicScroller from '@components/vue-virtual-scroller/DynamicScroller.vue'
 import DynamicScrollerItem from '@components/vue-virtual-scroller/DynamicScrollerItem.vue'
@@ -283,7 +284,7 @@ const onScrollEnd = function () {
   }
 }
 
-export default ({
+export default {
   name: 'ChatMain',
   components: {
     Avatar,
@@ -479,7 +480,7 @@ export default ({
     //   this.somethingElse()
     // }
     // ```
-    hasChatroomSwitchedSince (): () => boolean {
+    hasChatroomSwitchedSince () {
       const signal = this.ephemeral.switchController.signal
       return () => signal.aborted
     },
@@ -583,7 +584,7 @@ export default ({
         yield msg
       }
     },
-    async loadMoreMessages (chatRoomID: string, hasChatroomSwitchedSince: () => boolean, direction = 'down') {
+    async loadMoreMessages (chatRoomID, hasChatroomSwitchedSince, direction = 'down') {
       // NOTE: 'this.ephemeral.renderingChatRoomId' can be changed while running this function
       //       we save it in the contant variable 'chatRoomID'
       //       'this.ephemeral.messagesInitiated' describes if the messages should be fully removed and re-rendered
@@ -691,7 +692,7 @@ export default ({
 
       return true
     },
-    async processEvents (events, direction: 'up' | 'down' = 'down', replaceIfGap: boolean = false) {
+    async processEvents (events, direction = 'down', replaceIfGap = false) {
       if (!events.length) return
       await enqueue.call(this, async () => {
         const firstEvent = this.latestEvents[0]
@@ -1512,6 +1513,9 @@ export default ({
         this.ephemeral.latestHeight = latestHeight
       } else {
         this.ephemeral.latestHeight = undefined
+        // Safety net for a chatroom whose subscription was lost (#3176). Not
+        // awaited; the events the sync brings are handled like live ones.
+        resyncChatroomIfUnsubscribed({ chatRoomID })
       }
       this.ephemeral.unprocessedEvents = []
       this.ephemeral.editingHash = null
@@ -1760,7 +1764,7 @@ export default ({
         }
       }
     },
-    listenChatRoomActions (contractID: string, message?: SPMessage) {
+    listenChatRoomActions (contractID, message) {
       if (this.ephemeral.renderingChatRoomId !== contractID) return
 
       if (message) this.ephemeral.unprocessedEvents.push(message)
@@ -1775,7 +1779,7 @@ export default ({
         const value = message.decryptedValue()
         if (!value) throw new Error('Unable to decrypt message')
 
-        const isMessageAddedOrDeleted = (message: SPMessage) => {
+        const isMessageAddedOrDeleted = (message) => {
           const allowedActionType = [SPMessage.OP_ACTION_ENCRYPTED, SPMessage.OP_ACTION_UNENCRYPTED]
           const getAllowedMessageAction = (opType, opValue) => {
             if (opType === SPMessage.OP_ATOMIC) {
@@ -1910,7 +1914,7 @@ export default ({
       // NOTE: 40ms makes the container scroll the 25 times a second which feels like animated
       _this.jumpToLatest('instant')
     }, 40),
-    async onScrollEvt (direction: 'up' | 'down' = 'down') {
+    async onScrollEvt (direction = 'down') {
       if (this.ephemeral.messagesInitiated === undefined) return
       if (direction === 'down' && this.ephemeral.currentHighestHeight >= this.latestHeight && this.$refs.conversation.$el.scrollHeight > this.$refs.conversation.$el.clientHeight) return
 
@@ -1944,10 +1948,15 @@ export default ({
       this.ephemeral.onChatScroll?.(ev)
     },
     // Handlers for file-upload via drag & drop action
-    dragStartHandler (e) {
-      e.preventDefault()
-      // handler function for 'dragstart', 'dragover' events.
+    dragOverHandler (e) {
+      // handler function for 'dragover' events.
 
+      // Only react to drags that carry files. Dragging selected text (or links) has types like
+      // 'text/plain' and 'text/html' but never 'Files', so we let the browser handle it natively.
+      // (Reference: https://developer.mozilla.org/en-US/docs/Web/API/DataTransfer/types)
+      if (!e.dataTransfer.types.includes('Files')) { return }
+
+      e.preventDefault()
       this.dndState.isActive = true
       // give user a correct feedback about what happens upon 'drop' action. (https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API)
       e.dataTransfer.dropEffect = 'copy'
@@ -2120,7 +2129,7 @@ export default ({
       this.messageState.fetched = true
     }
   }
-}: Object)
+}
 </script>
 
 <style lang="scss" scoped>

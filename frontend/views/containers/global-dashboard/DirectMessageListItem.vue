@@ -35,7 +35,7 @@ import { mapGetters } from 'vuex'
 import { L } from '@common/common.js'
 import AvatarUser from '@components/AvatarUser.vue'
 import Badge from '@components/Badge.vue'
-import { humanTimeString } from '@model/contracts/shared/time.js'
+import { humanTimeString } from '@model/contracts/shared/time.ts'
 
 export default {
   name: 'DirectMessageListItem',

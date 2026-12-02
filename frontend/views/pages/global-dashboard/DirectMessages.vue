@@ -121,13 +121,13 @@ import Avatar from '@components/Avatar.vue'
 import { L } from '@common/common.js'
 import { MESSAGE_TYPES } from '@model/contracts/shared/constants.js'
 import { OPEN_MODAL } from '@utils/events.js'
-import { humanDate } from '@model/contracts/shared/time.js'
-import { stripMarkdownSyntax } from '@model/chatroom/utils.js'
+import { humanDate } from '@model/contracts/shared/time.ts'
+import { stripMarkdownSyntax } from '@model/chatroom/utils.ts'
 import DirectMessageListItem from '@containers/global-dashboard/DirectMessageListItem.vue'
 import DirectMessageChatInterface from '@containers/global-dashboard/DirectMessageChatInterface.vue'
 import PinnedMessages from '@containers/chatroom/PinnedMessages.vue'
 import { MenuParent, MenuTrigger, MenuContent, MenuItem, MenuHeader } from '@components/menu/index.js'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.js'
+import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
 export default {
   name: 'DirectMessages',
