@@ -192,7 +192,20 @@ environment variable is set.
 
 ### 4. Publish the Docker image
 
-See [Deploying with Docker](docs/src/Deploying.md).
+When the GitHub release has its `.tgz` files:
+
+```bash
+# Set the versions and hashes in the Dockerfile (default: the latest release):
+$ node scripts/update-dockerfile-version.js
+$ git commit -m "Dockerfile: v2.9.0" Dockerfile && git push
+
+# Build for linux/amd64 and linux/arm64, and push to Docker Hub:
+$ node scripts/publish-dockerimage.js
+```
+
+Add `--help` to either script to see its options.
+
+See also: [Deploying with Docker](docs/src/Deploying.md).
 
 ## Donating
 
