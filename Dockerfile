@@ -34,7 +34,10 @@
 # /etc/msmtprc. For a log, put `logfile /var/log/msmtp.log` in it: root and unpriv can both
 # write that file.
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS base
+# Using Debian as base instead of alpine because chel needs glibc (because it's Deno-based).
+# base and fetch both use this image.
+ARG DEBIAN_IMAGE=debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM ${DEBIAN_IMAGE} AS base
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -72,10 +75,14 @@ RUN apt-get update \
 ENV LANG=en_US.UTF-8
 
 # Downloads and checks the release files. Only its /out goes into the final image, so curl
-# stays out of it.
-FROM base AS fetch
+# stays out of it. Nothing here runs code for the target platform, so this stage runs on the
+# platform of the build machine, with no emulation. TARGETARCH selects the chel binary.
+FROM --platform=$BUILDPLATFORM ${DEBIAN_IMAGE} AS fetch
 
 ARG DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl
 
 # The pinned versions. To upgrade, change a version and its sha256 values (they are on each
 # GitHub release page), or give them with --build-arg. Use the chel version that the Group
@@ -91,24 +98,6 @@ ARG GI_SHA256=7c1270bd218c521576fea56917fe886a9ae69918c1e5138b218c386632999301
 ARG GI_DEBUG_SHA256=b3827f9049f45d872610cd18a7d737d91d723d1ace4de89b206866d6db3a581c
 ARG DEBUG=false
 
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends curl
-
-# chel's Linux release is one binary that needs only glibc. Its tarball holds
-# <uname -m>-unknown-linux-gnu/chel.
-RUN arch="$(uname -m)" \
-  && case "$arch" in \
-    aarch64) sha256="$CHEL_SHA256_AARCH64" ;; \
-    x86_64) sha256="$CHEL_SHA256_X86_64" ;; \
-    *) echo "chel has no Linux release for $arch" >&2; exit 1 ;; \
-  esac \
-  && tarball="chel-v${CHEL_VERSION}-${arch}-unknown-linux-gnu.tar.gz" \
-  && curl -fsSLo "/tmp/$tarball" "https://github.com/okTurtles/chel/releases/download/v${CHEL_VERSION}/$tarball" \
-  && echo "$sha256  /tmp/$tarball" | sha256sum -c - \
-  && mkdir /out \
-  && tar -xzf "/tmp/$tarball" -C /out --no-same-owner --strip-components=1 \
-    "${arch}-unknown-linux-gnu/chel"
-
 # The release .tgz holds only the built app (dist/). chelonia.json is not in it, so it comes
 # from the same git tag, with no sha256 check.
 WORKDIR /out/gi
@@ -121,6 +110,23 @@ RUN if [ "$DEBUG" = true ]; then \
   && echo "$sha256  /tmp/gi.tgz" | sha256sum -c - \
   && tar -xzf /tmp/gi.tgz --no-same-owner --exclude=.DS_Store \
   && curl -fsSLo chelonia.json "https://raw.githubusercontent.com/okTurtles/group-income/v${GI_VERSION}/chelonia.json"
+
+# Declared after the steps that do not depend on it, so a multi-platform build runs them once.
+ARG TARGETARCH
+
+# chel's Linux release is one binary that needs only glibc. Its tarball holds
+# <arch>-unknown-linux-gnu/chel, where arch is x86_64 or aarch64 (Docker calls them amd64 and
+# arm64).
+RUN case "$TARGETARCH" in \
+    amd64) arch=x86_64 sha256="$CHEL_SHA256_X86_64" ;; \
+    arm64) arch=aarch64 sha256="$CHEL_SHA256_AARCH64" ;; \
+    *) echo "chel has no Linux release for '$TARGETARCH'" >&2; exit 1 ;; \
+  esac \
+  && tarball="chel-v${CHEL_VERSION}-${arch}-unknown-linux-gnu.tar.gz" \
+  && curl -fsSLo "/tmp/$tarball" "https://github.com/okTurtles/chel/releases/download/v${CHEL_VERSION}/$tarball" \
+  && echo "$sha256  /tmp/$tarball" | sha256sum -c - \
+  && tar -xzf "/tmp/$tarball" -C /out --no-same-owner --strip-components=1 \
+    "${arch}-unknown-linux-gnu/chel"
 
 FROM base
 
