@@ -9,6 +9,7 @@ const { spawnSync } = require('child_process')
 const fs = require('fs')
 const path = require('path')
 const { parseArgs } = require('util')
+const { readArg } = require('./dockerfile-args.js')
 
 const USAGE = `Usage: node scripts/publish-dockerimage.js [options]
 
@@ -48,12 +49,6 @@ function mustExec (args, quiet) {
     throw err
   }
   return result.stdout
-}
-
-function readArg (dockerfile, name) {
-  const lines = [...dockerfile.matchAll(new RegExp(`^ARG ${name}=(.*)$`, 'gm'))]
-  if (lines.length !== 1) throw new Error(`The Dockerfile has ${lines.length} "ARG ${name}=" lines, not 1.`)
-  return lines[0][1]
 }
 
 // Returns the Docker Hub repository of the image, or null if the image is in another registry.

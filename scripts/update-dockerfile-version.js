@@ -9,6 +9,7 @@ const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
 const { parseArgs } = require('util')
+const { argLine, readArg } = require('./dockerfile-args.js')
 
 const USAGE = `Usage: node scripts/update-dockerfile-version.js [options]
 
@@ -45,22 +46,6 @@ function compareVersions (a, b) {
     if (x[i] !== y[i]) return x[i] - y[i]
   }
   return 0
-}
-
-function argLine (name, flags) {
-  return new RegExp(`^ARG ${name}=(.*)$`, flags)
-}
-
-// Each ARG line must be in the Dockerfile once. Else its layout changed, and this script
-// needs an update.
-function readArgs (dockerfile) {
-  const values = {}
-  for (const name of ARG_NAMES) {
-    const lines = [...dockerfile.matchAll(argLine(name, 'gm'))]
-    if (lines.length !== 1) throw new Error(`The Dockerfile has ${lines.length} "ARG ${name}=" lines, not 1.`)
-    values[name] = lines[0][1]
-  }
-  return values
 }
 
 async function get (url, method = 'GET') {
@@ -114,7 +99,7 @@ async function main () {
   }
 
   const dockerfile = fs.readFileSync(DOCKERFILE, 'utf8')
-  const oldValues = readArgs(dockerfile)
+  const oldValues = Object.fromEntries(ARG_NAMES.map(name => [name, readArg(dockerfile, name)]))
 
   const giRelease = await getRelease('group-income', opts.gi && exactVersion(opts.gi, '--gi'))
   const gi = exactVersion(giRelease.tag_name, 'The tag of the Group Income release')
