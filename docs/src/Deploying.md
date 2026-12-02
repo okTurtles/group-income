@@ -103,7 +103,7 @@ server {
 
 ### Options
 
-- To keep the data in a host directory instead of a named volume, use `-v /srv/groupincome:/home/unpriv/gi/data` in each command. The server runs as the user `unpriv` (UID 1000), so the directory must belong to UID 1000: `sudo chown 1000:1000 /srv/groupincome`.
+- To keep the data in a host directory instead of a named volume, use `-v /srv/groupincome:/home/unpriv/gi/data` in each command. The server runs as the user `unpriv` (UID 1000), so the directory must belong to UID 1000. Before the first command, make the directory with that owner: `sudo install -d -o 1000 -g 1000 /srv/groupincome`. If the directory does not exist, Docker makes it with the owner `root`, and `chel init` cannot write to it.
 - To send mail from the container with `mail`, mount an [msmtp](https://marlam.de/msmtp/) config at `/etc/msmtprc`, for example with `-v /etc/msmtprc:/etc/msmtprc:ro`.
 
 ## Updating Group Income
