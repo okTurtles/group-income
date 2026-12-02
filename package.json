@@ -15,8 +15,7 @@
     "flow": "flow",
     "flow:vue": "eslint --cache --plugin flowtype-errors --rule 'flowtype-errors/show-errors: error' './frontend/views/**/*.vue'",
     "double": "PORT_SHIFT=1 grunt dev",
-    "stylelint": "stylelint 'frontend/**/*.{css,scss,vue}' --fix",
-    "docker": "./scripts/docker.sh"
+    "stylelint": "stylelint 'frontend/**/*.{css,scss,vue}' --fix"
   },
   "eslintConfig": {
     "root": true,
