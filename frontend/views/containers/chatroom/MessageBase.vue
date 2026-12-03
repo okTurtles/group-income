@@ -382,9 +382,8 @@ export default {
     },
     getAttachmentListForEditing () {
       // The preview isn't rendered for messages without attachments, so the ref can be undefined.
-      // TODO: ChatAttachmentPreview.vue should display media without object URL as a default card UI.
       const list = this.$refs.messageAttachmentPreview?.getAttachmentListForEditing() || []
-      return sortAttachmentsByType(list)
+      return sortAttachmentsByType(list, true)
     }
   },
   watch: {

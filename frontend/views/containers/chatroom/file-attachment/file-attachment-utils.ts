@@ -10,10 +10,23 @@ const ATTACHMENT_TYPE_PRIORITY = {
   [CHATROOM_ATTACHMENT_TYPES.AUDIO]: 2,
   [CHATROOM_ATTACHMENT_TYPES.NON_MEDIA]: 3
 }
+// Used with the deprioritizeMediaWithoutURL option: media that has no object URL goes after the non-media files.
+const MEDIA_WITHOUT_URL_PRIORITY = 4
 
 // Returns a new array sorted so that the media types come first. The given list is not mutated.
-export function sortAttachmentsByType (list: Array<Record<string, any>>): Array<Record<string, any>> {
-  return [...list].sort((a, b) =>
-    ATTACHMENT_TYPE_PRIORITY[getFileType(a.mimeType)] - ATTACHMENT_TYPE_PRIORITY[getFileType(b.mimeType)]
-  )
+// If deprioritizeMediaWithoutURL is true, media attachments without an object URL (`url`) are placed last.
+export function sortAttachmentsByType (
+  list: Array<Record<string, any>>,
+  deprioritizeMediaWithoutURL = false
+): Array<Record<string, any>> {
+  const getPriority = (attachment: Record<string, any>): number => {
+    const fileType = getFileType(attachment.mimeType)
+
+    if (deprioritizeMediaWithoutURL && fileType !== CHATROOM_ATTACHMENT_TYPES.NON_MEDIA && !attachment.url) {
+      return MEDIA_WITHOUT_URL_PRIORITY
+    }
+    return ATTACHMENT_TYPE_PRIORITY[fileType]
+  }
+
+  return [...list].sort((a, b) => getPriority(a) - getPriority(b))
 }

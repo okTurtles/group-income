@@ -58,9 +58,17 @@
   template(v-else)
     send-area-attachments-gallery
       template(v-for='(entry, entryIndex) in attachmentList')
+        media-preview-in-text-area(
+          v-if='shouldUseMediaCard(entry)'
+          :key='getAttachmentId(entry)'
+          :attachment='entry'
+          @remove='$emit("remove", entry.url)'
+          @click='onMediaPreviewCardClick(fileType(entry), entry.url)'
+        )
+
         .c-attachment-preview(
-          v-if='config.CHATROOM_ATTACHMENT_TYPES.NON_MEDIA === fileType(entry)'
-          :key='entry.url'
+          v-else
+          :key='getAttachmentId(entry)'
           :class='"is-" + fileType(entry)'
         )
           .c-preview-non-media(@click.stop='')
@@ -77,14 +85,6 @@
             @click.stop='$emit("remove", entry.url)'
           )
             i.icon-times
-
-        media-preview-in-text-area(
-          v-else
-          :key='entry.url'
-          :attachment='entry'
-          @remove='$emit("remove", entry.url)'
-          @click='onMediaPreviewCardClick(fileType(entry), entry.url)'
-        )
 
   // NOTE: should call stopPropagation here to keep showing the PinnedMessages dialog
   //       when user tries to download attachment inside the dialog
@@ -443,7 +443,7 @@ export default {
       }
     },
     getAttachmentId (attachment) {
-      return attachment.downloadData?.manifestCid || attachment.name.replace(/\s+/g, '_')
+      return attachment.downloadData?.manifestCid || attachment.url || attachment.name.replace(/\s+/g, '_')
     },
     getAttachmentListForEditing () {
       return this.attachmentList.map(attachment => {
@@ -457,6 +457,11 @@ export default {
           url: attachment.url || urlList?.[index] || ''
         }
       })
+    },
+    shouldUseMediaCard (attachment) {
+      // Determine if the attachment should be displayed as a media card in the text area gallery.
+      // Media attachments without an object URL (e.g. video/audio that are not yet downloaded) are displayed as a default card UI.
+      return this.fileType(attachment) !== CHATROOM_ATTACHMENT_TYPES.NON_MEDIA && attachment.url
     }
   },
   watch: {
