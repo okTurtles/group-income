@@ -4,7 +4,7 @@ import sinon from 'sinon'
 import { connectionStatus } from '../../../test/unit-helpers/connectionStatus.js'
 import { deferred, fakeTimers, settle, silenceConsole } from '../../../test/unit-helpers/utils.js'
 import { OFFLINE, ONLINE, RECONNECTING, RECONNECTION_FAILED } from '../../utils/events.js'
-import { isContractDeletedError } from '../actions/namespaceCacheList.js'
+import { isContractDeletedError } from '../actions/namespaceCacheList.ts'
 import {
   CONNECTION_DEGRADED_GRACE,
   CONNECTION_MAX_DEGRADED_HEALS,
@@ -12,7 +12,7 @@ import {
   createConnectionMonitor,
   createMissingContractsCheck,
   createPubsubHandlers
-} from './connectionMonitor.js'
+} from './connectionMonitor.ts'
 
 // The pubsub client fields that `chelonia/pubsub/status` reads (through
 // `client.getStatus()` in `@chelonia/lib` 2.2.0). `since` is set by the
