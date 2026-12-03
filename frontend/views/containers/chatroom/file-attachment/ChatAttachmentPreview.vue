@@ -62,7 +62,7 @@
           v-if='shouldUseMediaCard(entry)'
           :key='getAttachmentId(entry)'
           :attachment='entry'
-          @remove='$emit("remove", entry.url)'
+          @remove='$emit("remove", entry)'
           @click='onMediaPreviewCardClick(fileType(entry), entry.url)'
         )
 
@@ -82,7 +82,7 @@
           button.c-attachment-remove-btn(
             type='button'
             :aria-label='L("Remove attachment")'
-            @click.stop='$emit("remove", entry.url)'
+            @click.stop='$emit("remove", entry)'
           )
             i.icon-times
 

@@ -36,9 +36,9 @@
         )
 
         send-area.c-edit-send-area(
-          v-if='isEditing && text'
+          v-if='showEditSendArea'
           :isEditing='true'
-          :defaultText='swapMentionIDForDisplayname(text)'
+          :defaultText='swapMentionIDForDisplayname(text || "")'
           :defaultAttachments='getAttachmentListForEditing()'
           :isSavingEdit='isSavingEdit'
           @send='onMessageEdited'
@@ -250,6 +250,10 @@ export default {
     showAttachments () {
       return this.hasAttachments && !this.isFailed && !this.isPending
     },
+    showEditSendArea () {
+      // A message can be edited if it has text, attachments, or both (e.g. attachment-only messages).
+      return this.isEditing && Boolean(this.text || this.hasAttachments)
+    },
     hasMediaAttachment () {
       return Array.isArray(this.attachments) &&
         this.attachments.some(attachment => ['image', 'video'].includes(getFileType(attachment.mimeType)))
@@ -302,7 +306,8 @@ export default {
       this.$emit('message-is-editing', true)
     },
     onMessageEdited (newMessage) {
-      if (this.text !== newMessage) {
+      // An attachment-only message has no text, so compare against '' to avoid saving an unchanged empty text.
+      if ((this.text || '') !== newMessage) {
         this.$emit('message-edited', newMessage)
       } else {
         this.$emit('message-is-editing', false)

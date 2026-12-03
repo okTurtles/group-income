@@ -1298,15 +1298,14 @@ export default {
         // In the main composer, every attachment's object URL is created by this component.
         : attachments.map(attachment => attachment.url)
     },
-    removeAttachment (targetUrl) {
-      // when a URL is no longer needed, it needs to be released from the memory.
-      // (reference: https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL_static#memory_management)
-      const targetIndex = this.ephemeral.attachments.findIndex(entry => targetUrl === entry.url)
+    removeAttachment (targetAttachment) {
+      // Look up the entry itself rather than its url: in edit mode, existing non-media attachments all have an empty url.
+      const targetIndex = this.ephemeral.attachments.indexOf(targetAttachment)
 
       if (targetIndex >= 0) {
-        if (this.getObjectURLstoRevoke([this.ephemeral.attachments[targetIndex]]).length) {
-          URL.revokeObjectURL(targetUrl)
-        }
+        // when a URL is no longer needed, it needs to be released from the memory.
+        // (reference: https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL_static#memory_management)
+        this.getObjectURLstoRevoke([targetAttachment]).forEach(url => URL.revokeObjectURL(url))
         this.ephemeral.attachments.splice(targetIndex, 1)
       }
 
