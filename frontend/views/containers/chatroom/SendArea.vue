@@ -453,7 +453,7 @@ export default {
     // so start any pending writes now, and revoke the URLs only once every draft write has finished.
     const objectURLs = [
       ...this.ephemeral.staleObjectURLs,
-      ...this.ephemeral.attachments.map(attachment => attachment.url)
+      ...this.getObjectURLstoRevoke(this.ephemeral.attachments)
     ]
     Object.keys(this.pendingDraftWrites).forEach(draftKey => this.flushPendingDraftWrite(draftKey))
     Promise.all(Object.values(this.draftWrites)).then(() => {
@@ -1284,9 +1284,19 @@ export default {
     },
     clearAllAttachments () {
       if (this.ephemeral.attachments.length) {
-        this.ephemeral.staleObjectURLs.push(...this.ephemeral.attachments.map(({ url }) => url))
+        this.ephemeral.staleObjectURLs.push(...this.getObjectURLstoRevoke(this.ephemeral.attachments))
         this.ephemeral.attachments = []
       }
+    },
+    getObjectURLstoRevoke (attachments) {
+      // Returns the object URLs this component created, which are the ones it is responsible for revoking.
+      return this.isEditing
+        // In edit mode, the message's existing attachments (which have downloadData) reuse the object URLs owned by
+        // the message's ChatAttachmentPreview, so revoking them here would break that preview.
+        // Only the newly added attachments' URLs are owned by this component.
+        ? attachments.filter(attachment => !attachment.downloadData && attachment.url).map(attachment => attachment.url)
+        // In the main composer, every attachment's object URL is created by this component.
+        : attachments.map(attachment => attachment.url)
     },
     removeAttachment (targetUrl) {
       // when a URL is no longer needed, it needs to be released from the memory.
@@ -1294,7 +1304,9 @@ export default {
       const targetIndex = this.ephemeral.attachments.findIndex(entry => targetUrl === entry.url)
 
       if (targetIndex >= 0) {
-        URL.revokeObjectURL(targetUrl)
+        if (this.getObjectURLstoRevoke([this.ephemeral.attachments[targetIndex]]).length) {
+          URL.revokeObjectURL(targetUrl)
+        }
         this.ephemeral.attachments.splice(targetIndex, 1)
       }
 
