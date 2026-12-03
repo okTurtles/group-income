@@ -66,16 +66,15 @@
           @click='onMediaPreviewCardClick(fileType(entry), entry.url)'
         )
 
-        .c-attachment-preview(
+        .c-default-attachment-preview(
           v-else
           :key='getAttachmentId(entry)'
-          :class='"is-" + fileType(entry)'
         )
-          .c-preview-non-media(@click.stop='')
-            .c-non-media-icon
+          .c-default-preview-inner(@click.stop='')
+            .c-default-icon
               i.icon-file
 
-            .c-non-media-file-info
+            .c-default-preview-file-info
               .c-file-name.has-ellipsis {{ entry.name }}
               .c-file-ext {{ fileExt(entry) }}
 
@@ -354,7 +353,7 @@ export default {
       // NOTE: 320px = 20rem of max-height (.loading-box), 224px = 14rem on mobile
       const maxHeight = this.chatMainConfig.isPhone ? 224 : 320
       // NOTE: 16px = 2 * 0.5rem of padding (.c-preview-img)
-      //       2px = 2 * 1px of border width (.c-attachment-preview)
+      //       2px = 2 * 1px of border width (.c-default-attachment-preview)
       const maxWidth = this.$refs.container.clientWidth - 16 - 2
       const zoomRatio = Math.min(maxWidth / width, maxHeight / height, 1)
       const widthInPixel = zoomRatio * width
@@ -537,21 +536,18 @@ export default {
   }
 }
 
-.c-attachment-preview {
+.c-default-attachment-preview {
   position: relative;
   display: inline-block;
   border: 1px solid $general_0;
   box-shadow: 0 0 4px rgba(29, 28, 29, 0.13);
   border-radius: 0.25rem;
   flex-shrink: 0;
+  max-width: 17.25rem;
+  min-width: 14rem;
+  min-height: 3.5rem;
 
-  &.is-non-media {
-    max-width: 17.25rem;
-    min-width: 14rem;
-    min-height: 3.5rem;
-  }
-
-  .c-preview-non-media {
+  .c-default-preview-inner {
     position: relative;
     width: 100%;
     height: 100%;
@@ -565,7 +561,7 @@ export default {
     padding: 0.5rem;
     gap: 0.5rem;
 
-    .c-non-media-icon {
+    .c-default-icon {
       grid-area: preview-icon;
       display: inline-flex;
       align-items: center;
@@ -578,7 +574,7 @@ export default {
       background-color: $primary_2;
     }
 
-    .c-non-media-file-info {
+    .c-default-preview-file-info {
       grid-area: preview-info;
       position: relative;
       display: block;

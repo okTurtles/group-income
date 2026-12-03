@@ -18,49 +18,54 @@ Save is disabled if the result would be empty; attachment-only changes show "(ed
 still recommends routing drops to the edit box. This plan follows the decision instead and leaves drag & drop
 unchanged.
 
-## Phase 1: Step 1, display existing attachments in the edit box (one commit)
+## Phase 1: Step 1, display existing attachments in the edit box (done)
 
-1. **Shared helper:** new `frontend/views/containers/chatroom/file-attachment/attachment-utils.js`
-   - `loadAttachmentObjectURL(attachment, { allowNetwork })`: `gi.db/filesCache/temporary/load`. If that misses and
-     `allowNetwork` is set, call `chelonia/fileDownload` (wrapped in `Secret`) and save the result to the cache.
-     Returns an object URL, or `''` on a miss or error.
-   - Move the logic out of `ChatAttachmentPreview.getAttachmentObjectURL` (`ChatAttachmentPreview.vue:263`) and
-     have that method call the helper (`allowNetwork: true`) so behavior there is unchanged.
-2. **`MessageBase.vue`**
-   - Edit box condition: `isEditing && (text || hasAttachments)`. Use `swapMentionIDForDisplayname(text || '')`.
-   - Pass `:defaultAttachments='attachments'` to `send-area`.
-   - Download cards: `.c-attachments-wrapper(v-else-if='showAttachments && !isEditing')`.
-3. **`SendArea.vue`**
-   - Prop `defaultAttachments: { type: Array, default: null }`.
-   - `initializeTextArea()` (line ~1093): branch on `isEditing`, not `defaultText`. In edit mode, never call
-     `loadMessageDraft()`. Build `ephemeral.existingAttachments` from `defaultAttachments`:
-     `{ id: manifestCid, name, mimeType, size, dimension, downloadData, isExisting: true, url: '', isLoadingPreview }`.
-   - Resolve preview URLs asynchronously. Images use `allowNetwork: true`. Video and audio use `allowNetwork: false`
-     (cache only). Other files don't need one. Ignore results that arrive after destroy (revoke them right away).
-   - Computed `previewAttachments = [...existingAttachments, ...ephemeral.attachments]` passed to
-     `chat-attachment-preview`. Give new entries `id = url`.
-   - Revoke resolved existing-preview URLs in `beforeDestroy`, with the existing object-URL cleanup.
-4. **`ChatAttachmentPreview.vue`** (non-download branch, lines 57–87)
-   - `:key='entry.id || entry.url'`.
-   - File card when `NON_MEDIA`, or `entry.isExisting && !entry.isLoadingPreview && !entry.url`. Otherwise
-     `media-preview-in-text-area`.
-   - Hide the remove button for `entry.isExisting` (step 1 only). Pass a `canRemove` prop to `MediaPreviewInTextArea`.
-   - Clicking a card already opens the viewers through `entry.url` (`onMediaPreviewCardClick`), so no change is needed.
-5. **`MediaPreviewInTextArea.vue`**
-   - `canRemove` prop (default `true`) that hides `.c-attachment-remove-btn`.
-   - Loading state while `!attachment.url`. Don't render `img` with an empty `src` or an `audio-player-card` with no
-     `src`.
-   - `watch: 'attachment.url'`: when it changes to a value for a video, call `generateVideoThumbnail()` (today it
-     runs only in `created()`).
+Implemented in `6e9a89eb8`, `49659ab4a` and `a7df44c96`, plus a final CSS class cleanup in `ChatAttachmentPreview.vue`.
+The implementation differs from the original draft: instead of loading preview URLs in the edit box, it reuses the
+object URLs the message's own `ChatAttachmentPreview` already created. No new helper, loading states or network
+requests were needed.
+
+1. **`MessageBase.vue`**
+   - Computed `showEditSendArea`: `isEditing && Boolean(text || hasAttachments)`, so attachment-only messages open the
+     edit box. `defaultText` is `swapMentionIDForDisplayname(text || '')`.
+   - The download cards (`chat-attachment-preview(ref='messageAttachmentPreview')`) stay mounted while editing and are
+     only hidden with the global `.is-hidden` class, so their object URLs stay alive for the edit box to reuse.
+     Pinned styling is also hidden while editing.
+   - `getAttachmentListForEditing()`: takes the list from the hidden preview's `getAttachmentListForEditing()` and
+     sorts it with `sortAttachmentsByType(list, true)`. Passed to `send-area` as `:defaultAttachments`.
+   - `onMessageEdited`: compares against `(this.text || '')`, so saving an unchanged attachment-only message doesn't
+     mark it edited.
+2. **`ChatAttachmentPreview.vue`**
+   - `getAttachmentListForEditing()`: returns copies of the message's attachments with `url` set to the matching
+     entry in `mediaObjectURLList` (looked up by index in `sortedAttachments[fileType]`), or `''` if none is loaded.
+   - Non-download gallery: `media-preview-in-text-area` when `shouldUseMediaCard(entry)` (media with a `url`);
+     otherwise a default file card. This covers non-media files and media whose URL wasn't loaded (e.g. a video or
+     audio that was never played). Keys come from `getAttachmentId` (`downloadData.manifestCid`, then `url`, then name).
+   - Both remove buttons emit `remove` with the entry object, not its `url` (existing non-media entries all have `url: ''`).
+3. **`file-attachment/file-attachment-utils.ts`** (new): `sortAttachmentsByType(list, deprioritizeMediaWithoutURL)`.
+   Order is video → image → audio → non-media; with the flag set, media without a `url` goes last. Also used by the
+   composer's `fileAttachmentHandler`.
+4. **`SendArea.vue`**
+   - Edit-mode props grouped: `isEditing`, `defaultText`, `defaultAttachments`.
+   - `initializeTextArea()` branches on `isEditing`. Edit mode never loads the composer draft. It shallow-copies
+     `defaultAttachments` into `ephemeral.attachments`, so removing an entry doesn't mutate the message's attachments.
+   - `getObjectURLstoRevoke(attachments)`: in edit mode, only entries without `downloadData` (newly added files) are
+     revoked, since existing entries' URLs belong to the message's preview. In the main composer, all URLs are
+     revoked as before. Used by `removeAttachment`, `clearAllAttachments` and `beforeDestroy`.
+   - `removeAttachment(entry)`: finds the entry with `indexOf` instead of matching by `url`.
+   - Computed `shouldEnableEditSaveBtn`: Save is enabled only when the edit box is non-empty (`isActive`) and the text
+     or the attachment list (compared by `manifestCid`, then `url`, in order) differs from the original.
+   - Remove buttons already show on existing entries. Per the step-1 rule, removing one only changes the gallery and
+     the Save button state; nothing is saved until Phase 3.
 
 ## Phase 2: Step 2, contract support (one commit, together with Phase 3 or just before it)
 
-6. **`frontend/model/contracts/shared/types.js`:** extract the attachment item validator from `messageType` (lines
+6. **`frontend/model/contracts/shared/types.ts`:** extract the attachment item validator from `messageType` (lines
    67–80) into an exported `attachmentType`, and use it in `messageType`.
-7. **New pure module `frontend/model/contracts/shared/attachments.js`** (bundled into the pinned contract, unit-testable):
+7. **New pure module `frontend/model/contracts/shared/attachments.ts`** (bundled into the pinned contract, unit-testable):
    - `getRemovedAttachmentCids(oldAttachments, newAttachments)`
    - `hasDuplicateAttachmentCids(attachments)`
-8. **`frontend/model/contracts/chatroom.js`, `gi.contracts/chatroom/editMessage`** (line 412):
+8. **`frontend/model/contracts/chatroom.ts`, `gi.contracts/chatroom/editMessage`** (line 412):
    - `validate`: switch to the function form (as `deleteMessage` does), with `attachments: optional(arrayOf(attachmentType))`.
      Reject duplicate CIDs. Reject a result that would be empty: `text.trim()` is empty and the final attachments
      (`data.attachments` ?? the current message's attachments) are empty.
@@ -68,7 +73,7 @@ unchanged.
      set or delete `message.attachments` in both `state.messages` and `state.pinnedMessages`. If any were removed
      and `!state.renderingContext`, call
      `sbp('gi.contracts/chatroom/pushSideEffect', contractID, ['gi.contracts/chatroom/deleteEditedAttachments', removedCids, innerSigningContractID])`.
-     This is the same pattern as `gi.contracts/chatroom/delete` (line 325).
+     This is the same pattern as `gi.contracts/chatroom/delete` (line 315).
    - `sideEffect`: unchanged.
    - New entry in `methods` (line 743): `'gi.contracts/chatroom/deleteEditedAttachments'` calls the existing
      `deleteEncryptedFiles` (line 55) with `{ shouldDeleteFile: me === signer, shouldDeleteToken: me === signer }`
@@ -77,38 +82,33 @@ unchanged.
 ## Phase 3: Step 2, UI for adding and removing (same commit as Phase 2)
 
 9. **`SendArea.vue`**
-   - Edit toolbar (`.addons-editing`): add the **Attach file** tooltip, button and hidden `input` with
-     `ref='fileAttachmentInputEl'`, copied from the composer toolbar (lines 252–268). Only one toolbar renders at a
-     time, so the ref name can be shared.
-   - `handlePaste` (line 843): drop the `!this.isEditing` guard. **Already done in `3a84433cf`** (along with the
-     edit-toolbar attach button), ahead of this phase. Until the edit flow below lands, files pasted or attached in
-     edit mode show in the preview but aren't saved.
-   - `removeAttachment(id)`: an existing entry is removed from `existingAttachments` (keep it in
-     `removedAttachmentIds`) and its preview URL is revoked. A new entry is handled as today.
-   - `isActive`: text, or any remaining existing or new attachment.
-   - Show the remove button on existing entries (drop the step-1 restriction).
-   - `sendMessage()` in edit mode emits
-     `('send', text, { keptAttachments, newAttachments, attachmentsChanged })`. The composer emit is unchanged.
+   - Edit toolbar attach button and `handlePaste` without the `!this.isEditing` guard: **already done in
+     `3a84433cf`**, ahead of this phase. Until the save flow below lands, files pasted or attached in edit mode show
+     in the gallery but aren't saved.
+   - Already covered by Phase 1: removal of existing entries (staged in `ephemeral.attachments`), `isActive`
+     (text or any attachment), `shouldEnableEditSaveBtn`, and URL ownership via `getObjectURLstoRevoke`.
+   - `sendMessage()` in edit mode emits `('send', text, { keptAttachments, newAttachments, attachmentsChanged })`:
+     kept = entries with `downloadData`, new = entries without. The composer emit is unchanged.
    - Edit mode stays draft-free: `saveOrDeleteMessageDraft` already returns early.
-10. **`MessageBase.vue`:** `onMessageEdited(newText, changes)` emits `message-edited` when the text changed or
-    `changes?.attachmentsChanged`. **`Message.vue`:** forward the second argument.
+10. **`MessageBase.vue`:** `onMessageEdited(newText, changes)` emits `message-edited` when the text changed
+    (compared against `this.text || ''`) or `changes?.attachmentsChanged`. **`Message.vue`:** forward the second argument.
 11. **`ChatMain.vue`, `editMessage(message, newText, changes = {})`** (line 1287). Reuse `checkAndCompressImages`
     (line 1065), `gi.actions/identity/uploadFiles`, `gi.actions/identity/removeFiles`, `revokeAttachmentURLs`
     (line 192), `updateContractMessage` (line 867) and `findMessageIdx`.
     - Upload new files first. On failure: toast (`L('Couldn\'t upload your attachments. Please try again.')`), keep
       edit open, don't revoke anything.
     - Build `attachments` from the latest message state at save time (kept entries still on the message, with the
-      UI-only keys `id`, `url`, `isExisting` and `isLoadingPreview` removed, then the uploaded ones). Send
+      UI-only `url` key removed, then the uploaded ones). Send
       `attachments` only if `attachmentsChanged`.
     - If the edit action fails after a successful upload: best-effort `removeFiles` on the uploaded CIDs, then the
       existing toast, and edit stays open.
     - On success: patch `attachments` as well as `text` in `updateContractMessage` / `forEachMessageList`, revoke the
-      uploaded files' object URLs, and close the edit.
+      uploaded files' object URLs (never the kept ones, which belong to the message's preview), and close the edit.
 
 ## Phase 4: Tests and versioning
 
-12. **Unit:** `frontend/model/contracts/shared/attachments.test.js` (picked up by the existing `*.test.js` glob in
-    `Gruntfile.js:389`). Covers `getRemovedAttachmentCids` (add, remove, add+remove, no change) and duplicate
+12. **Unit:** `frontend/model/contracts/shared/attachments.test.ts` (picked up by the existing `.test.js`/`.test.ts`
+    glob in `Gruntfile.js`). Covers `getRemovedAttachmentCids` (add, remove, add+remove, no change) and duplicate
     detection. There's no harness for contract unit tests today, so the contract logic is kept in these pure
     functions.
 13. **Cypress (`test/cypress/integration/group-chat-message.spec.js`):**
@@ -127,8 +127,9 @@ unchanged.
 
 ## Verification
 
-Cheap checks after each phase: `npm run lint`, `npm run flow`, and the new unit test on its own:
-`node node_modules/mocha/bin/mocha --require ./scripts/mocha-helper.js --exit frontend/model/contracts/shared/attachments.test.js`.
+Cheap checks after each phase: `npx eslint <files>`, `./node_modules/.bin/pug-lint-vue <files>`, `npm run typecheck`
+(note: it doesn't check `.vue` files), and the new unit test on its own:
+`node node_modules/mocha/bin/mocha --require ./scripts/mocha-helper.js --exit frontend/model/contracts/shared/attachments.test.ts`.
 
 Manual check (`grunt dev`, two users, ask first):
 - Run through the spec's §2.5 and §3.7 criteria: gallery vs download cards, cached video/audio previews vs file
