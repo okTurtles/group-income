@@ -41,6 +41,20 @@ export const chatRoomAttributesType = objectOf({
   privacyLevel: unionOf(...Object.values(CHATROOM_PRIVACY_LEVEL).map(v => literalOf(v)))
 })
 
+export const attachmentType = objectOf({
+  name: string,
+  mimeType: string,
+  size: numberRange(1, Number.MAX_SAFE_INTEGER),
+  dimension: optional(objectOf({
+    width: number,
+    height: number
+  })),
+  downloadData: objectOf({
+    manifestCid: string,
+    downloadParams: optional(object)
+  })
+})
+
 export const messageType = objectMaybeOf({
   type: unionOf(...Object.values(MESSAGE_TYPES).map(v => literalOf(v))),
   text: string,
@@ -64,21 +78,7 @@ export const messageType = objectMaybeOf({
     type: unionOf(...Object.values(MESSAGE_NOTIFICATIONS).map(v => literalOf(v))),
     params: mapOf(string, string) // { username }
   }),
-  attachments: optional(
-    arrayOf(objectOf({
-      name: string,
-      mimeType: string,
-      size: numberRange(1, Number.MAX_SAFE_INTEGER),
-      dimension: optional(objectOf({
-        width: number,
-        height: number
-      })),
-      downloadData: objectOf({
-        manifestCid: string,
-        downloadParams: optional(object)
-      })
-    }))
-  ),
+  attachments: optional(arrayOf(attachmentType)),
   replyingMessage: objectOf({
     hash: string, // scroll to the original message and highlight
     text: string // display text(if too long, truncate)

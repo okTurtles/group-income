@@ -62,7 +62,7 @@ requests were needed.
 
 6. **`frontend/model/contracts/shared/types.ts`:** extract the attachment item validator from `messageType` (lines
    67–80) into an exported `attachmentType`, and use it in `messageType`.
-7. **New pure module `frontend/model/contracts/shared/attachments.ts`** (bundled into the pinned contract, unit-testable):
+7. **New pure module `frontend/model/contracts/shared/attachments.ts`** (bundled into the pinned contract):
    - `getRemovedAttachmentCids(oldAttachments, newAttachments)`
    - `hasDuplicateAttachmentCids(attachments)`
 8. **`frontend/model/contracts/chatroom.ts`, `gi.contracts/chatroom/editMessage`** (line 412):
@@ -107,11 +107,7 @@ requests were needed.
 
 ## Phase 4: Tests and versioning
 
-12. **Unit:** `frontend/model/contracts/shared/attachments.test.ts` (picked up by the existing `.test.js`/`.test.ts`
-    glob in `Gruntfile.js`). Covers `getRemovedAttachmentCids` (add, remove, add+remove, no change) and duplicate
-    detection. There's no harness for contract unit tests today, so the contract logic is kept in these pure
-    functions.
-13. **Cypress (`test/cypress/integration/group-chat-message.spec.js`):**
+12. **Cypress (`test/cypress/integration/group-chat-message.spec.js`):**
     - **Rewrite** `'user1 pastes a file while editing a message, and it is ignored'` (line 676). It asserts the old
       behavior. The pasted file should now appear in the edit gallery, and Cancel should discard it.
       **This test fails as of `3a84433cf`**, which removed the paste guard early, so its
@@ -122,14 +118,14 @@ requests were needed.
     - Add: Edit → `attachFile` (existing `cypress-file-upload` usage, line 413) → Save → visible to user2.
       Edit → remove → Cancel keeps it. Edit → remove → Save removes it for both users.
     - Add `data-test` hooks as needed (edit-gallery remove buttons, edit attach input).
-14. **Version and pin:** bump `package.json` (2.9.2 → next), then `NODE_ENV=production grunt pin:chatroom`, which
+13. **Version and pin:** bump `package.json` (2.9.3 → next), then `NODE_ENV=production grunt pin:chatroom`, which
     updates `chelonia.json` and creates `contracts/chatroom/<ver>/`. Confirm the version number with the user first.
 
 ## Verification
 
-Cheap checks after each phase: `npx eslint <files>`, `./node_modules/.bin/pug-lint-vue <files>`, `npm run typecheck`
-(note: it doesn't check `.vue` files), and the new unit test on its own:
-`node node_modules/mocha/bin/mocha --require ./scripts/mocha-helper.js --exit frontend/model/contracts/shared/attachments.test.ts`.
+Cheap checks after each phase: `npx eslint <files>`, `./node_modules/.bin/pug-lint-vue <files>`, and `npm run typecheck`
+(note: it doesn't check `.vue` files). No unit test for `shared/attachments.ts`, to keep the codebase lean; the
+contract logic is covered by the Cypress tests in item 12.
 
 Manual check (`grunt dev`, two users, ask first):
 - Run through the spec's §2.5 and §3.7 criteria: gallery vs download cards, cached video/audio previews vs file
