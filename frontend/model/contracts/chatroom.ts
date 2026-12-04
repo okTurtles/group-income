@@ -34,7 +34,8 @@ import {
 } from './shared/functions.ts'
 import chatroomGetters from './shared/getters/chatroom.ts'
 import { cloneDeep, merge } from 'turtledash'
-import { chatRoomAttributesType, messageType } from './shared/types.ts'
+import { attachmentType, chatRoomAttributesType, messageType } from './shared/types.ts'
+import { hasDuplicateAttachmentCids } from './shared/attachments.ts'
 
 export const GIChatroomAlreadyMemberError = ChelErrorGenerator('GIChatroomAlreadyMemberError')
 export const GIChatroomNotMemberError = ChelErrorGenerator('GIChatroomNotMemberError')
@@ -410,17 +411,36 @@ sbp('chelonia/defineContract', {
       }
     },
     'gi.contracts/chatroom/editMessage': {
-      validate: actionRequireInnerSignature(objectOf({
-        hash: stringMax(MAX_HASH_LEN, 'hash'),
-        createdHeight: number,
-        text: stringMax(CHATROOM_MAX_MESSAGE_LEN, 'text')
-      })),
+      validate: actionRequireInnerSignature((data) => {
+        objectOf({
+          hash: stringMax(MAX_HASH_LEN, 'hash'),
+          createdHeight: number,
+          text: stringMax(CHATROOM_MAX_MESSAGE_LEN, 'text'),
+          attachments: optional(arrayOf(attachmentType)),
+          // NOTE: manifestCids of the attachments removed by the edit, which should be deleted from the server.
+          //       Sent by the client (as in 'deleteMessage') because the contract state only keeps the latest
+          //       messages, so the message being edited may not be in it.
+          removedManifestCids: optional(arrayOf(stringMax(MAX_HASH_LEN, 'removedManifestCids')))
+        })(data)
+
+        if (data.attachments && hasDuplicateAttachmentCids(data.attachments)) {
+          throw new TypeError(L('A message can\'t contain the same attachment more than once.'))
+        }
+      }),
       process ({ data, meta }, { state }) {
         if (!state.messages) return
-        const { hash, text } = data
+        const { hash, text, attachments } = data
         const fnEditMessage = (message) => {
           message['text'] = text
           message['updatedDate'] = meta.createdDate
+
+          if (attachments) {
+            if (attachments.length) {
+              message['attachments'] = cloneDeep(attachments)
+            } else {
+              delete message['attachments']
+            }
+          }
 
           if (state.renderingContext && message.pending) {
             // NOTE: 'pending' message attribute is not the original message attribute
@@ -438,6 +458,18 @@ sbp('chelonia/defineContract', {
       },
       sideEffect ({ contractID, hash, meta, data, innerSigningContractID }, { state, getters }) {
         const me = sbp('state/vuex/state').loggedIn.identityContractID
+
+        if (data.removedManifestCids?.length) {
+          // Only the editor (who is the message sender) can delete the removed attachments.
+          const option = {
+            shouldDeleteFile: me === innerSigningContractID,
+            shouldDeleteToken: me === innerSigningContractID
+          }
+          deleteEncryptedFiles(data.removedManifestCids, option).catch(e => {
+            console.error(`[gi.contracts/chatroom/editMessage/sideEffect] (${contractID}):`, e)
+          })
+        }
+
         if (me === innerSigningContractID || getters.chatRoomAttributes.type === CHATROOM_TYPES.DIRECT_MESSAGE) {
           return
         }

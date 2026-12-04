@@ -63,21 +63,20 @@ requests were needed.
 6. **`frontend/model/contracts/shared/types.ts`:** extract the attachment item validator from `messageType` (lines
    67–80) into an exported `attachmentType`, and use it in `messageType`.
 7. **New pure module `frontend/model/contracts/shared/attachments.ts`** (bundled into the pinned contract):
-   - `getRemovedAttachmentCids(oldAttachments, newAttachments)`
-   - `hasDuplicateAttachmentCids(attachments)`
+   - `getRemovedAttachmentCids(oldAttachments, newAttachments)`: used by `ChatMain.editMessage` (item 11) to build
+     `removedManifestCids`.
+   - `hasDuplicateAttachmentCids(attachments)`: used by `editMessage`'s `validate`.
 8. **`frontend/model/contracts/chatroom.ts`, `gi.contracts/chatroom/editMessage`** (line 412):
-   - `validate`: switch to the function form (as `deleteMessage` does), with `attachments: optional(arrayOf(attachmentType))`.
-     Reject duplicate CIDs. Reject a result that would be empty: `text.trim()` is empty and the final attachments
-     (`data.attachments` ?? the current message's attachments) are empty.
-   - `process`: when `data.attachments` is present, compute the removed CIDs once (from the first copy found),
-     set or delete `message.attachments` in both `state.messages` and `state.pinnedMessages`. If any were removed
-     and `!state.renderingContext`, call
-     `sbp('gi.contracts/chatroom/pushSideEffect', contractID, ['gi.contracts/chatroom/deleteEditedAttachments', removedCids, innerSigningContractID])`.
-     This is the same pattern as `gi.contracts/chatroom/delete` (line 315).
-   - `sideEffect`: unchanged.
-   - New entry in `methods` (line 743): `'gi.contracts/chatroom/deleteEditedAttachments'` calls the existing
-     `deleteEncryptedFiles` (line 55) with `{ shouldDeleteFile: me === signer, shouldDeleteToken: me === signer }`
-     and logs errors.
+   - Changed from the original draft: the client sends the removed CIDs, as `deleteMessage` does. The contract state
+     only keeps the latest `CHATROOM_MAX_MESSAGES` (20) messages, so `process` can't reliably compare the old and
+     new attachment lists for an older message.
+   - `validate` (function form): `attachments: optional(arrayOf(attachmentType))` (the full list after the edit,
+     only sent when it changed) and `removedManifestCids: optional(arrayOf(stringMax(MAX_HASH_LEN)))`. It rejects
+     duplicate CIDs. No empty-result check: as before, that is UI-only (`isActive` disables Save).
+   - `process`: when `data.attachments` is present, set it (`cloneDeep` per copy) or delete `message.attachments`
+     in both `state.messages` and `state.pinnedMessages`.
+   - `sideEffect`: before the existing early return, delete `data.removedManifestCids` with `deleteEncryptedFiles`
+     (`shouldDeleteFile` and `shouldDeleteToken` both `me === innerSigningContractID`), logging errors.
 
 ## Phase 3: Step 2, UI for adding and removing (same commit as Phase 2)
 
@@ -98,8 +97,8 @@ requests were needed.
     - Upload new files first. On failure: toast (`L('Couldn\'t upload your attachments. Please try again.')`), keep
       edit open, don't revoke anything.
     - Build `attachments` from the latest message state at save time (kept entries still on the message, with the
-      UI-only `url` key removed, then the uploaded ones). Send
-      `attachments` only if `attachmentsChanged`.
+      UI-only `url` key removed, then the uploaded ones). Send `attachments` only if `attachmentsChanged`, with
+      `removedManifestCids = getRemovedAttachmentCids(latest.attachments, keptAttachments)`.
     - If the edit action fails after a successful upload: best-effort `removeFiles` on the uploaded CIDs, then the
       existing toast, and edit stays open.
     - On success: patch `attachments` as well as `text` in `updateContractMessage` / `forEachMessageList`, revoke the
