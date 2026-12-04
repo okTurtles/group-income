@@ -563,6 +563,18 @@ export default {
         triggerElementSelector: 'button.is-icon'
       }
     },
+    isAttachmentListEdited () {
+      // Whether the attachments in edit mode differ from the original message's attachments.
+      if (!this.isEditing) { return false }
+
+      // Existing attachments are identified by their manifestCid, newly added ones by their object URL.
+      const attachmentKey = attachment => attachment.downloadData?.manifestCid || attachment.url
+      const originalKeys = (this.defaultAttachments || []).map(attachmentKey)
+      const currentKeys = this.ephemeral.attachments.map(attachmentKey)
+
+      return currentKeys.length !== originalKeys.length ||
+        currentKeys.some((key, index) => key !== originalKeys[index])
+    },
     shouldEnableEditSaveBtn () {
       // Enabled only when the edit result is non-empty and differs from the original message.
       if (!this.isEditing || !this.isActive) { return false }
@@ -570,14 +582,7 @@ export default {
       // defaultText and the textarea both use display names for mentions, so they can be compared directly.
       const textEdited = this.ephemeral.textWithLines !== (this.defaultText || '')
 
-      // Existing attachments are identified by their manifestCid, newly added ones by their object URL.
-      const attachmentKey = attachment => attachment.downloadData?.manifestCid || attachment.url
-      const originalKeys = (this.defaultAttachments || []).map(attachmentKey)
-      const currentKeys = this.ephemeral.attachments.map(attachmentKey)
-      const attachmentsEdited = currentKeys.length !== originalKeys.length ||
-        currentKeys.some((key, index) => key !== originalKeys[index])
-
-      return textEdited || attachmentsEdited
+      return textEdited || this.isAttachmentListEdited
     }
   },
   methods: {
@@ -990,14 +995,15 @@ export default {
       })
       msgToSend = combineMarkdownSegmentListIntoString(msgSplitByCodeMarkdown)
 
-      this.$emit(
-        'send',
-        msgToSend,
-        this.hasAttachments
-          ? cloneDeep(this.ephemeral.attachments)
-          : null,
-        this.replyingMessage
-      ) // TODO remove first / last empty lines
+      const attachmentsToSend = this.hasAttachments ? cloneDeep(this.ephemeral.attachments) : null
+
+      if (this.isEditing) {
+        // In edit mode, the attachments are the message's full list after the edit: existing ones (with downloadData)
+        // and newly added ones (without). attachmentsChanged tells whether the list differs from the original one.
+        this.$emit('send', msgToSend, attachmentsToSend, this.isAttachmentListEdited)
+      } else {
+        this.$emit('send', msgToSend, attachmentsToSend, this.replyingMessage) // TODO remove first / last empty lines
+      }
 
       if (this.isEditing) {
         this.endSegmentSelection()

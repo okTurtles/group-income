@@ -86,27 +86,36 @@ requests were needed.
      in the gallery but aren't saved.
    - Already covered by Phase 1: removal of existing entries (staged in `ephemeral.attachments`), `isActive`
      (text or any attachment), `shouldEnableEditSaveBtn`, and URL ownership via `getObjectURLstoRevoke`.
-   - `sendMessage()` in edit mode emits `('send', text, { keptAttachments, newAttachments, attachmentsChanged })`:
-     kept = entries with `downloadData`, new = entries without. The composer emit is unchanged.
+   - `sendMessage()` in edit mode emits `('send', text, attachments, attachmentsChanged)`: the full list after the
+     edit (existing entries have `downloadData`, new ones don't) and the `isAttachmentListEdited` computed, which
+     `shouldEnableEditSaveBtn` also uses. The composer emit is unchanged.
    - Edit mode stays draft-free: `saveOrDeleteMessageDraft` already returns early.
-10. **`MessageBase.vue`:** `onMessageEdited(newText, changes)` emits `message-edited` when the text changed
-    (compared against `this.text || ''`) or `changes?.attachmentsChanged`. **`Message.vue`:** forward the second argument.
-11. **`ChatMain.vue`, `editMessage(message, newText, changes = {})`** (line 1287). Reuse `checkAndCompressImages`
-    (line 1065), `gi.actions/identity/uploadFiles`, `gi.actions/identity/removeFiles`, `revokeAttachmentURLs`
-    (line 192), `updateContractMessage` (line 867) and `findMessageIdx`.
+10. **`MessageBase.vue`:** `onMessageEdited(newText, attachments, attachmentsChanged)` emits `message-edited` when the
+    text changed (compared against `this.text || ''`) or `attachmentsChanged`. **`Message.vue`:** forward all three arguments.
+11. **`ChatMain.vue`, `editMessage(message, newText, attachments, attachmentsChanged)`.** Reuses
+    `checkAndCompressImages`, `gi.actions/identity/uploadFiles`, `gi.actions/identity/removeFiles`,
+    `updateContractMessage` and `findMessageIdx`.
+    - Split `attachments` by `downloadData`: kept = entries with it, new = entries without.
     - Upload new files first. On failure: toast (`L('Couldn\'t upload your attachments. Please try again.')`), keep
-      edit open, don't revoke anything.
-    - Build `attachments` from the latest message state at save time (kept entries still on the message, with the
-      UI-only `url` key removed, then the uploaded ones). Send `attachments` only if `attachmentsChanged`, with
-      `removedManifestCids = getRemovedAttachmentCids(latest.attachments, keptAttachments)`.
+      edit open.
+    - Object URLs: the edit box's URLs belong to `SendArea` (revoked in its `beforeDestroy`), so `ChatMain` doesn't
+      revoke them. `checkAndCompressImages(list, { revokeOriginalURLs: false })` keeps the originals alive in case
+      saving fails; only the compressed images' URLs (created by `ChatMain`) are revoked after the upload.
+    - Build `attachments` from the latest message state at save time (kept entries still on the message, so no `url`
+      key and no re-adding an attachment deleted meanwhile, then the uploaded ones). Send `attachments` only if
+      `attachmentsChanged`, with `removedManifestCids = getRemovedAttachmentCids(latest.attachments, keptAttachments)`.
     - If the edit action fails after a successful upload: best-effort `removeFiles` on the uploaded CIDs, then the
       existing toast, and edit stays open.
-    - On success: patch `attachments` as well as `text` in `updateContractMessage` / `forEachMessageList`, revoke the
-      uploaded files' object URLs (never the kept ones, which belong to the message's preview), and close the edit.
+    - On success: patch `attachments` as well as `text` in `updateContractMessage` / `forEachMessageList` (skipped if
+      the list changed meanwhile, e.g. the edit event already arrived), and close the edit.
+12. **`ChatAttachmentPreview.vue` (download mode): handle attachments added by an edit.** Its `sortedAttachments`
+    watcher only handles a media list getting shorter, and `mounted()` only loads URLs if the message had media at
+    mount time. So images/videos/audio added by an edit (for the editor and for other members) get no object URL
+    until the message is re-rendered. Load URLs for the new entries when the list grows or changes.
 
 ## Phase 4: Tests and versioning
 
-12. **Cypress (`test/cypress/integration/group-chat-message.spec.js`):**
+13. **Cypress (`test/cypress/integration/group-chat-message.spec.js`):**
     - **Rewrite** `'user1 pastes a file while editing a message, and it is ignored'` (line 676). It asserts the old
       behavior. The pasted file should now appear in the edit gallery, and Cancel should discard it.
       **This test fails as of `3a84433cf`**, which removed the paste guard early, so its
@@ -117,14 +126,14 @@ requests were needed.
     - Add: Edit → `attachFile` (existing `cypress-file-upload` usage, line 413) → Save → visible to user2.
       Edit → remove → Cancel keeps it. Edit → remove → Save removes it for both users.
     - Add `data-test` hooks as needed (edit-gallery remove buttons, edit attach input).
-13. **Version and pin:** bump `package.json` (2.9.3 → next), then `NODE_ENV=production grunt pin:chatroom`, which
+14. **Version and pin:** bump `package.json` (2.9.3 → next), then `NODE_ENV=production grunt pin:chatroom`, which
     updates `chelonia.json` and creates `contracts/chatroom/<ver>/`. Confirm the version number with the user first.
 
 ## Verification
 
 Cheap checks after each phase: `npx eslint <files>`, `./node_modules/.bin/pug-lint-vue <files>`, and `npm run typecheck`
 (note: it doesn't check `.vue` files). No unit test for `shared/attachments.ts`, to keep the codebase lean; the
-contract logic is covered by the Cypress tests in item 12.
+contract logic is covered by the Cypress tests in item 13.
 
 Manual check (`grunt dev`, two users, ask first):
 - Run through the spec's §2.5 and §3.7 criteria: gallery vs download cards, cached video/audio previews vs file

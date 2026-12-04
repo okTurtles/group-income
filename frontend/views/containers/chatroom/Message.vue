@@ -70,8 +70,8 @@ export default {
     triggerEdit (status) {
       this.$emit('message-is-editing', status)
     },
-    editMessage (newMessage) {
-      this.$emit('edit-message', newMessage)
+    editMessage (newMessage, attachments, attachmentsChanged) {
+      this.$emit('edit-message', newMessage, attachments, attachmentsChanged)
     },
     deleteAttachment (manifestCid) {
       this.$emit('delete-attachment', manifestCid)

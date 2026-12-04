@@ -41,7 +41,7 @@
           :defaultText='swapMentionIDForDisplayname(text || "")'
           :defaultAttachments='getAttachmentListForEditing()'
           :isSavingEdit='isSavingEdit'
-          @send='onMessageEdited'
+          @send='onEditSendAreaSend'
           @cancelEdit='cancelEdit'
         )
         template(v-else-if='text')
@@ -305,10 +305,12 @@ export default {
     editMessage () {
       this.$emit('message-is-editing', true)
     },
-    onMessageEdited (newMessage) {
+    onEditSendAreaSend (newMessage, attachments, attachmentsChanged) {
       // An attachment-only message has no text, so compare against '' to avoid saving an unchanged empty text.
-      if ((this.text || '') !== newMessage) {
-        this.$emit('message-edited', newMessage)
+      const textChanged = (this.text || '') !== newMessage
+
+      if (textChanged || attachmentsChanged) {
+        this.$emit('message-edited', newMessage, attachments, attachmentsChanged)
       } else {
         this.$emit('message-is-editing', false)
       }

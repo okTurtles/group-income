@@ -100,7 +100,7 @@
             @retry='retryMessage(message)'
             @reply='replyToMessage(message)'
             @scroll-to-replying-message='scrollToMessage(message.replyingMessage.hash)'
-            @edit-message='(newMessage) => editMessage(message, newMessage)'
+            @edit-message='(newMessage, attachments, attachmentsChanged) => editMessage(message, newMessage, attachments, attachmentsChanged)'
             @pin-to-channel='pinToChannel(message)'
             @unpin-from-channel='unpinFromChannel(message.hash)'
             @delete-message='deleteMessage(message)'
@@ -167,6 +167,7 @@ import {
   CHATROOM_EVENTS, NEW_CHATROOM_SCROLL_POSITION, DELETE_ATTACHMENT_FEEDBACK
 } from '@utils/events.js'
 import { findMessageIdx } from '@model/contracts/shared/functions.ts'
+import { getRemovedAttachmentCids } from '@model/contracts/shared/attachments.ts'
 import { isUnsentMessage, sortMessages } from './sortMessages.ts'
 import { resyncChatroomIfUnsubscribed } from './chatroomResync.ts'
 import { proximityDate, MINS_MILLIS } from '@model/contracts/shared/time.ts'
@@ -860,6 +861,15 @@ export default {
         if (messages) fn(messages)
       }
     },
+    showErrorToast (message) {
+      sbp('gi.ui/toast', 'chat-main', {
+        message,
+        variant: 'error',
+        position: 'bottom-center',
+        duration: 5000,
+        closeable: true
+      })
+    },
     stopReplying () {
       this.ephemeral.replyingMessage = null
       this.ephemeral.replyingTo = null
@@ -905,13 +915,7 @@ export default {
       // box. Returns whether the message box took it, with its attachments.
       const putBackUnsentMessage = () => {
         if (hasChatroomSwitchedSince()) return false
-        sbp('gi.ui/toast', 'chat-main', {
-          message: L("Your message couldn't be sent. Please try again."),
-          variant: 'error',
-          position: 'bottom-center',
-          duration: 5000,
-          closeable: true
-        })
+        this.showErrorToast(L("Your message couldn't be sent. Please try again."))
         return !!this.$refs.sendArea?.restoreUnsentMessage(swapMentionIDForDisplayname(text), attachments)
       }
 
@@ -1062,7 +1066,7 @@ export default {
         })
       }
     },
-    async checkAndCompressImages (attachments) {
+    async checkAndCompressImages (attachments, { revokeOriginalURLs = true } = {}) {
       const results = await Promise.allSettled(
         attachments.map(async attachment => {
           if (!attachment.needsImageCompression) {
@@ -1102,7 +1106,8 @@ export default {
       const compressedAttachments = results.map(r => r.value)
       compressedAttachments.forEach(attachment => {
         if (attachment._oldUrl) {
-          URL.revokeObjectURL(attachment._oldUrl)
+          // revokeOriginalURLs is false when the original URLs are still in use (e.g. by the edit box in SendArea.vue).
+          if (revokeOriginalURLs) URL.revokeObjectURL(attachment._oldUrl)
           delete attachment._oldUrl
         }
       })
@@ -1284,7 +1289,7 @@ export default {
 
       this.ephemeral.replyingTo = isTypeInteractive ? L('Proposal notification') : this.who(message)
     },
-    editMessage (message, newMessage) {
+    editMessage (message, newMessage, attachments, attachmentsChanged) {
       const messageHash = message.hash
       if (this.ephemeral.savingEdits[messageHash]) return
       const contractID = this.ephemeral.renderingChatRoomId
@@ -1292,33 +1297,112 @@ export default {
       const previousText = message.text
       Vue.set(this.ephemeral.savingEdits, messageHash, true)
 
-      sbp('gi.actions/chatroom/editMessage', {
-        contractID,
-        data: {
-          hash: messageHash,
-          createdHeight: message.height,
-          text: newMessage
-        }
-      }).then(() => {
-        return this.updateContractMessage(hasChatroomSwitchedSince, messageHash, 'showing an edited message', (latest) => {
-          if (latest.text === previousText) latest.text = newMessage
-          this.forEachMessageList((messages) => {
-            const copy = messages[findMessageIdx(messageHash, messages)]
-            if (copy) copy.text = latest.text
+      // 'attachments' is the full list in the edit box: existing ones (with downloadData) and newly added ones (without).
+      // NOTE: the object URLs of these entries are owned by SendArea (see SendArea's getObjectURLstoRevoke()),
+      //       so they must not be revoked here.
+      const newAttachments = attachmentsChanged ? (attachments || []).filter(attachment => !attachment.downloadData) : []
+      const keptManifestCids = new Set(
+        (attachments || []).filter(attachment => attachment.downloadData).map(attachment => attachment.downloadData.manifestCid)
+      )
+      let uploadedAttachments = []
+      // The message's attachments list (the array itself) at the time the edit data was generated.
+      let attachmentsBeforeEdit
+
+      const uploadNewAttachments = async () => {
+        if (!newAttachments.length) return
+
+        const attachmentsToUpload = newAttachments.some(attachment => attachment.needsImageCompression)
+          // Keep the original object URLs: the edit box still shows them if saving fails.
+          ? await this.checkAndCompressImages(newAttachments, { revokeOriginalURLs: false })
+          : newAttachments
+
+        try {
+          uploadedAttachments = await sbp('gi.actions/identity/uploadFiles', {
+            attachments: attachmentsToUpload,
+            billableContractID: contractID
           })
-        }).then(() => {
-          if (!hasChatroomSwitchedSince()) this.triggerEditMessage(messageHash, false)
+        } finally {
+          // Revoke the object URLs created for the compressed images (the blobs are uploaded directly).
+          attachmentsToUpload.forEach(attachment => {
+            if (attachment.compressedBlob) URL.revokeObjectURL(attachment.url)
+          })
+        }
+      }
+      const generateEditData = () => {
+        const data = { hash: messageHash, createdHeight: message.height, text: newMessage }
+
+        if (attachmentsChanged) {
+          // Kept attachments are taken from the latest message state, rather than from the edit box.
+          // This way, the UI-only 'url' key isn't included and an attachment deleted in the meantime isn't re-added.
+          const messages = this.messageState.contract.messages || []
+          const latestMessage = messages[findMessageIdx(messageHash, messages)] || message
+          attachmentsBeforeEdit = latestMessage.attachments
+          const currentAttachments = attachmentsBeforeEdit || []
+
+          const keptAttachments = currentAttachments.filter(
+            attachment => keptManifestCids.has(attachment.downloadData.manifestCid)
+          )
+          const removedManifestCids = getRemovedAttachmentCids(currentAttachments, keptAttachments)
+
+          data.attachments = cloneDeep([...keptAttachments, ...uploadedAttachments])
+          if (removedManifestCids.length) {
+            data.removedManifestCids = removedManifestCids
+          }
+        }
+
+        return data
+      }
+      const removeUploadedAttachments = () => {
+        // The edit failed after the new attachments were uploaded, so they are not referenced by any message.
+        if (!uploadedAttachments.length) return
+
+        sbp('gi.actions/identity/removeFiles', {
+          manifestCids: uploadedAttachments.map(attachment => attachment.downloadData.manifestCid),
+          option: { shouldDeleteFile: true, shouldDeleteToken: true }
+        }).catch(e => {
+          console.error(`Error while removing the uploaded attachments of a failed edit of message(${messageHash})`, e)
+        })
+      }
+
+      uploadNewAttachments().then(() => {
+        const data = generateEditData()
+
+        return sbp('gi.actions/chatroom/editMessage', { contractID, data }).then(() => {
+          return this.updateContractMessage(hasChatroomSwitchedSince, messageHash, 'showing an edited message', (latest) => {
+            if (latest.text === previousText) latest.text = newMessage
+            // If the attachments were updated in the meantime (e.g. the edit was already received), keep them.
+            if (data.attachments && latest.attachments === attachmentsBeforeEdit) {
+              if (data.attachments.length) {
+                Vue.set(latest, 'attachments', data.attachments)
+              } else {
+                Vue.delete(latest, 'attachments')
+              }
+            }
+
+            this.forEachMessageList((messages) => {
+              const copy = messages[findMessageIdx(messageHash, messages)]
+              if (copy) {
+                copy.text = latest.text
+                if (copy !== latest) {
+                  if (latest.attachments) {
+                    Vue.set(copy, 'attachments', cloneDeep(latest.attachments))
+                  } else {
+                    Vue.delete(copy, 'attachments')
+                  }
+                }
+              }
+            })
+          }).then(() => {
+            if (!hasChatroomSwitchedSince()) this.triggerEditMessage(messageHash, false)
+          })
+        }, (e) => {
+          console.error(`Error while editing message(${messageHash}) in chatroom(${contractID})`, e)
+          removeUploadedAttachments()
+          if (!hasChatroomSwitchedSince()) this.showErrorToast(L("Couldn't save your changes. Please try again."))
         })
       }, (e) => {
-        console.error(`Error while editing message(${messageHash}) in chatroom(${contractID})`, e)
-        if (hasChatroomSwitchedSince()) return
-        sbp('gi.ui/toast', 'chat-main', {
-          message: L("Couldn't save your changes. Please try again."),
-          variant: 'error',
-          position: 'bottom-center',
-          duration: 5000,
-          closeable: true
-        })
+        console.error(`Error while uploading the attachments for editing message(${messageHash}) in chatroom(${contractID})`, e)
+        if (!hasChatroomSwitchedSince()) this.showErrorToast(L("Couldn't upload your attachments. Please try again."))
       }).finally(() => {
         if (!hasChatroomSwitchedSince()) Vue.delete(this.ephemeral.savingEdits, messageHash)
       })
