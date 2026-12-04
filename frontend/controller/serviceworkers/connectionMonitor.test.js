@@ -11,7 +11,8 @@ import {
   CONNECTION_TICK_INTERVAL,
   createConnectionMonitor,
   createMissingContractsCheck,
-  createPubsubHandlers
+  createPubsubHandlers,
+  MISSING_CONTRACTS_CHECK_CONCURRENCY
 } from './connectionMonitor.ts'
 
 // The pubsub client fields that `chelonia/pubsub/status` reads (through
@@ -1071,5 +1072,170 @@ describe('missing contracts check', () => {
       assert.equal(warnings().filter(message => message.startsWith(`[connection] Error checking the missing contract ${id} `) && message.includes(error)).length, 1, id)
     }
     assert.equal(warnings().length, 3)
+  })
+
+  describe('limiting how many contracts are checked at a time', () => {
+    // Every request gets its own deferred answer (`env.answers[id]`), so that
+    // a test decides when and how each one settles
+    const queueHarness = ({ onDeleted = () => {}, ...options } = {}) => {
+      const env = { requests: [], answers: {}, deleted: [], loggingOut: false, outstanding: 0, peak: 0 }
+      const check = createMissingContractsCheck({
+        latestHEADInfo: (id) => {
+          env.requests.push(id)
+          env.outstanding++
+          env.peak = Math.max(env.peak, env.outstanding)
+          const answer = deferred()
+          env.answers[id] = answer
+          return answer.promise.finally(() => { env.outstanding-- })
+        },
+        isDeleted: isContractDeletedError,
+        onDeleted: (id, opts) => {
+          env.deleted.push([id, opts])
+          return onDeleted(id)
+        },
+        isLoggingOut: () => env.loggingOut,
+        ...options
+      })
+      // Answers every request made so far, and the ones they let start
+      const answerAll = async (except = []) => {
+        for (let round = 0; round < 20; round++) {
+          for (const [id, answer] of Object.entries(env.answers)) {
+            if (!except.includes(id)) answer.resolve({ HEAD: 'zHead', height: 1 })
+          }
+          await settle()
+        }
+      }
+      return { env, check, answerAll }
+    }
+    const ids = (n) => Array.from({ length: n }, (_, i) => `z${i}`)
+
+    it('checks at most `concurrency` contracts at a time, in order', async () => {
+      const t = queueHarness({ concurrency: 4 })
+      let done = false
+      t.check(ids(10)).then(() => { done = true })
+      assert.deepEqual(t.env.requests, ids(4))
+      t.env.answers.z1.resolve({})
+      await settle()
+      assert.deepEqual(t.env.requests, ids(5))
+      await t.answerAll()
+      assert.deepEqual(t.env.requests, ids(10))
+      assert.equal(t.env.peak, 4)
+      assert.equal(done, true)
+    })
+
+    it('checks at most `MISSING_CONTRACTS_CHECK_CONCURRENCY` contracts at a time by default', () => {
+      const t = queueHarness()
+      t.check(ids(MISSING_CONTRACTS_CHECK_CONCURRENCY + 2))
+      assert.deepEqual(t.env.requests, ids(MISSING_CONTRACTS_CHECK_CONCURRENCY))
+    })
+
+    it("doesn't resolve before all of the call's contracts are checked", async () => {
+      const t = queueHarness({ concurrency: 2 })
+      let done = false
+      t.check(ids(3)).then(() => { done = true })
+      t.env.answers.z0.resolve({})
+      t.env.answers.z1.resolve({})
+      await settle()
+      assert.equal(done, false)
+      t.env.answers.z2.resolve({})
+      await settle()
+      assert.equal(done, true)
+    })
+
+    it('shares the limit between overlapping calls', async () => {
+      const t = queueHarness({ concurrency: 4 })
+      const first = t.check(['a1', 'a2', 'a3', 'a4', 'a5', 'a6'])
+      const second = t.check(['b1', 'b2', 'b3', 'b4', 'b5', 'b6'])
+      assert.equal(t.env.outstanding, 4)
+      await t.answerAll()
+      await Promise.all([first, second])
+      assert.equal(t.env.peak, 4)
+      assert.deepEqual(t.env.requests, ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'])
+    })
+
+    it('checks a contract once while it is queued or being checked, and again later', async () => {
+      const t = queueHarness({ concurrency: 4 })
+      const resolved = []
+      t.check(['a', 'b', 'a']).then(() => { resolved.push('first') })
+      t.check(['b', 'c']).then(() => { resolved.push('second') })
+      assert.deepEqual(t.env.requests, ['a', 'b', 'c'])
+      t.env.answers.a.resolve({})
+      await settle()
+      assert.deepEqual(resolved, [])
+      t.env.answers.b.resolve({})
+      t.env.answers.c.resolve({})
+      await settle()
+      assert.deepEqual(resolved.sort(), ['first', 'second'])
+      t.check(['a'])
+      assert.deepEqual(t.env.requests, ['a', 'b', 'c', 'a'])
+    })
+
+    it('stops checking once a logout starts, and still resolves', async () => {
+      const t = queueHarness({ concurrency: 4 })
+      let done = false
+      t.check(ids(6)).then(() => { done = true })
+      assert.deepEqual(t.env.requests, ids(4))
+      t.env.loggingOut = true
+      // Like `chelonia/reset` aborting the requests in flight, one of them
+      // answered with a 410 first
+      t.env.answers.z0.reject(httpError(410))
+      for (const id of ['z1', 'z2', 'z3']) t.env.answers[id].reject(new DOMException('aborted', 'AbortError'))
+      await settle()
+      assert.deepEqual(t.env.requests, ids(4))
+      assert.deepEqual(t.env.deleted, [])
+      assert.equal(done, true)
+    })
+
+    it('keeps checking the others while a request never answers', async () => {
+      const t = queueHarness({ concurrency: 4 })
+      t.check(ids(10))
+      await t.answerAll(['z0'])
+      assert.deepEqual(t.env.requests, ids(10))
+      assert.equal(t.env.outstanding, 1)
+    })
+
+    it('counts the removal of a deleted contract toward the limit', async () => {
+      const removal = deferred()
+      const t = queueHarness({ concurrency: 1, onDeleted: () => removal.promise })
+      const checked = t.check(['zGone', 'zNext'])
+      t.env.answers.zGone.reject(httpError(410))
+      await settle()
+      assert.deepEqual(t.env.deleted, [['zGone', { confirmed: true }]])
+      assert.deepEqual(t.env.requests, ['zGone'])
+      removal.resolve()
+      await settle()
+      assert.deepEqual(t.env.requests, ['zGone', 'zNext'])
+      t.env.answers.zNext.resolve({})
+      await checked
+    })
+
+    for (const concurrency of [0, -3, NaN, 1.7]) {
+      it(`checks one contract at a time with a concurrency of ${concurrency}`, () => {
+        const t = queueHarness({ concurrency })
+        t.check(ids(3))
+        assert.deepEqual(t.env.requests, ['z0'])
+      })
+    }
+
+    it("drops the queued contracts if it can't tell whether a logout is in progress", async () => {
+      let calls = 0
+      const t = queueHarness({
+        concurrency: 1,
+        // The call itself and the first check can tell; then it throws
+        isLoggingOut: () => {
+          calls++
+          if (calls > 2) throw new Error('no state')
+          return false
+        }
+      })
+      let done = false
+      t.check(['a', 'b', 'c']).then(() => { done = true })
+      assert.deepEqual(t.env.requests, ['a'])
+      t.env.answers.a.resolve({})
+      await settle()
+      assert.deepEqual(t.env.requests, ['a'])
+      assert.equal(done, true)
+      assert.equal(warnings().filter(message => message.startsWith('[connection] Error checking whether a logout is in progress')).length, 1)
+    })
   })
 })

@@ -18,6 +18,13 @@ export const CONNECTION_MAX_HEAL_DELAY = 5 * 60 * 1000
 // a resynchronization that doesn't happen, but it must not hide that updates
 // aren't arriving either.
 export const CONNECTION_MAX_DEGRADED_HEALS = 3
+// How many missing contracts are checked over HTTP at a time
+// (`createMissingContractsCheck`). Below the 6 connections per server that
+// browsers open over HTTP/1.1, which the service worker shares with the
+// pages: a burst of checks on a slow server would otherwise make every other
+// request of the app wait for all of them, and a server that doesn't answer
+// them would stop the app's requests altogether.
+export const MISSING_CONTRACTS_CHECK_CONCURRENCY = 4
 
 export type ConnectionState = 'connecting' | 'open' | 'reconnecting' | 'offline' | 'closed'
 
@@ -440,30 +447,82 @@ export function createConnectionMonitor ({
 //   - `onDeleted(id, { confirmed: true })`: removes a deleted contract.
 //   - `isLoggingOut()`: whether contracts are being removed already (a
 //     logout), in which case nothing is checked or removed.
-// Each contract is checked on its own, and a failure is logged once per
-// contract: the promise returned never rejects.
-export function createMissingContractsCheck ({ latestHEADInfo, isDeleted, onDeleted, isLoggingOut }: {
+// At most `concurrency` contracts are checked at a time, in the order they
+// are passed, in a queue shared by all calls; a contract already queued or
+// being checked isn't checked twice. A removal holds its contract's place
+// until it ends, since it makes requests too. There's no timeout: a request
+// that never answers keeps its place (and its HTTP/1.1 connection) until
+// `chelonia/reset` aborts it, so up to `concurrency` such requests stop the
+// queue, rather than taking every connection the app has to the server.
+// `onDeleted` mustn't wait for a check, which may be queued behind it.
+// A failure is logged once per contract: the promise returned never rejects.
+export function createMissingContractsCheck ({ latestHEADInfo, isDeleted, onDeleted, isLoggingOut, concurrency = MISSING_CONTRACTS_CHECK_CONCURRENCY }: {
   latestHEADInfo: (id: string) => unknown,
   isDeleted: (e: unknown) => boolean,
   onDeleted: (id: string, options: { confirmed: boolean }) => unknown,
-  isLoggingOut: () => boolean
+  isLoggingOut: () => boolean,
+  concurrency?: number
 }): (ids: string[]) => Promise<void> | void {
+  const limit = Math.max(1, Math.floor(concurrency) || 1)
+  const queue: Array<{ id: string, settle: () => void }> = []
+  const checking: Map<string, Promise<void>> = new Map()
+  let active = 0
+
+  const checkOne = (id: string): Promise<void> => {
+    const warn = (e: unknown) => console.warn(`[connection] Error checking the missing contract ${id}`, e)
+    // `latestHEADInfo()` throwing is a rejection
+    return new Promise((resolve) => resolve(latestHEADInfo(id))).then(() => {}, (e) => {
+      if (!isDeleted(e)) {
+        warn(e)
+        return
+      }
+      // A logout may have started while the server answered
+      if (isLoggingOut()) return
+      console.info(`[connection] the missing contract ${id} has been deleted`)
+      return onDeleted(id, { confirmed: true })
+    }).then(() => {}).catch(warn)
+  }
+
+  const pump = () => {
+    if (active >= limit || queue.length === 0) return
+    // Once per run: it can't change while the loop runs. If it can't be
+    // told, the queue is dropped rather than left waiting for good.
+    let loggingOut = true
+    try {
+      loggingOut = isLoggingOut()
+    } catch (e) {
+      console.warn('[connection] Error checking whether a logout is in progress', e)
+    }
+    while (active < limit && queue.length > 0) {
+      const { id, settle } = queue.shift() as { id: string, settle: () => void }
+      if (loggingOut) {
+        checking.delete(id)
+        settle()
+        continue
+      }
+      active++
+      checkOne(id).finally(() => {
+        active--
+        checking.delete(id)
+        settle()
+        pump()
+      })
+    }
+  }
+
   return (ids) => {
     if (isLoggingOut()) return
-    return Promise.all(ids.map((id) => {
-      const warn = (e: unknown) => console.warn(`[connection] Error checking the missing contract ${id}`, e)
-      // `latestHEADInfo()` throwing is a rejection
-      return new Promise((resolve) => resolve(latestHEADInfo(id))).then(() => {}, (e) => {
-        if (!isDeleted(e)) {
-          warn(e)
-          return
-        }
-        // A logout may have started while the server answered
-        if (isLoggingOut()) return
-        console.info(`[connection] the missing contract ${id} has been deleted`)
-        return onDeleted(id, { confirmed: true })
-      }).catch(warn)
-    })).then(() => {})
+    const waits: Promise<void>[] = []
+    for (const id of new Set(ids)) {
+      let wait = checking.get(id)
+      if (!wait) {
+        wait = new Promise((resolve) => { queue.push({ id, settle: resolve }) })
+        checking.set(id, wait)
+      }
+      waits.push(wait)
+    }
+    pump()
+    return Promise.all(waits).then(() => {})
   }
 }
 
