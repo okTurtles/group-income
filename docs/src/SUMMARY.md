@@ -7,4 +7,5 @@
 - [Login Flow](./LOGIN_FLOW.md)
 - [Style Guide](./Style-Guide.md)
 - [Docs Contribute](./Docs-Contribute.md)
+- [Deploying with Docker](./Deploying.md)
 - [Troubleshooting](./Troubleshooting.md)
