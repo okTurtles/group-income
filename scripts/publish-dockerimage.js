@@ -37,6 +37,7 @@ const ROOT = path.resolve(__dirname, '..')
 const PLATFORMS = ['linux/amd64', 'linux/arm64']
 // The build sets this label to GI_VERSION. The publish of the next release reads it from "latest".
 const VERSION_LABEL = 'org.opencontainers.image.version'
+const DOCKER_HUB = 'docker.io'
 
 // Shows the command as you would type it in a shell.
 function show (args) {
@@ -61,12 +62,12 @@ function mustExec (args, quiet) {
   return result.stdout
 }
 
-// Returns the Docker Hub repository of the image, or null if the image is in another registry.
-// Like Docker, a first name part that has "." or ":", or is "localhost", is a registry host.
-function dockerHubRepo (image) {
+// The registry host and the repository of the image. Like Docker, the first part of the name is a
+// registry host only if it has "." or ":", or is "localhost". Else the image is on Docker Hub.
+function splitImage (image) {
   const [first, ...rest] = image.split('/')
-  if (!rest.length || !(/[.:]/.test(first) || first === 'localhost')) return image
-  return first === 'docker.io' ? rest.join('/') : null
+  const hasHost = rest.length > 0 && (/[.:]/.test(first) || first === 'localhost')
+  return hasHost ? { registry: first, repo: rest.join('/') } : { registry: DOCKER_HUB, repo: image }
 }
 
 function imageExists (ref) {
@@ -135,9 +136,10 @@ function main () {
     throw new Error('This needs docker buildx: install OrbStack or Docker Desktop (macOS), or Docker Engine with the buildx plugin (Linux).')
   }
 
-  const hubRepo = dockerHubRepo(opts.image)
-  // Uses the saved credentials, or asks for them.
-  if (hubRepo) run(['docker', 'login'])
+  const { registry, repo } = splitImage(opts.image)
+  // Logs in before the build, so that a missing login stops the script now and not at the push,
+  // minutes later. Uses the saved credentials, or asks for them.
+  run(['docker', 'login', registry])
 
   // Docker Hub lets a push replace a tag, but a published version must not change without a reason.
   // The push comes minutes after this check, so it cannot stop two publishers of the same version
@@ -198,7 +200,7 @@ function main () {
     if (latest.digest !== manifest.digest) throw new Error(`${latestTag} is not the same image as ${versionTag}.`)
   }
   console.log(`Published ${tags.join(' and ')}, digest ${manifest.digest}`)
-  if (hubRepo) console.log(`https://hub.docker.com/r/${hubRepo}/tags`)
+  if (registry === DOCKER_HUB) console.log(`https://hub.docker.com/r/${repo}/tags`)
 }
 
 try {

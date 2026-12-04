@@ -159,7 +159,7 @@ async function main () {
   for (const name of ARG_NAMES) {
     if (newValues[name] === oldValues[name]) continue
     changes.push(`  ${name}: ${oldValues[name]} → ${newValues[name]}`)
-    newDockerfile = newDockerfile.replace(argLine(name, 'm'), `ARG ${name}=${newValues[name]}`)
+    newDockerfile = newDockerfile.replace(argLine(name, 'm'), (line, start) => start + newValues[name])
   }
   if (!changes.length) {
     console.log('The Dockerfile is already up to date.')
