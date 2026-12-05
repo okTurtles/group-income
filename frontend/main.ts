@@ -372,8 +372,9 @@ async function startApp () {
         if (document.visibilityState !== 'visible') return
         // If the connection is down, the service worker starts a new
         // reconnection cycle, with short delays: whoever looks at the tab may
-        // be waiting for it. Sent before the query, which then gets the new
-        // state (`connecting`).
+        // be waiting for it (unless it already started one less than
+        // `CONNECTION_DEGRADED_GRACE` ago, see `reconnectionPolicy.ts`). Sent
+        // before the query, which then gets the new state (`connecting`).
         restartConnectionInBackground('tab-visible')
         connectionBanner.refresh()
       })

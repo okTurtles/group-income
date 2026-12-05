@@ -1,11 +1,13 @@
 'use strict'
 
+import { CONNECTION_DEGRADED_GRACE, CONNECTION_MAX_HEAL_DELAY } from './connectionMonitor.ts'
 import type { ConnectionStatus } from './connectionMonitor.ts'
 
 // What restarts the reconnection cycle: a page opened or refreshed (its
 // `ready` message), a tab becoming visible, and the connection banner's
 // "Retry now" button. Used in the log lines; `page-opened` and `retry-button`
-// also replace an open connection whose subscriptions are refused.
+// also replace an open connection whose subscriptions are refused (limited,
+// see `createReconnectionPolicy()`).
 export type RestartReason = 'page-opened' | 'tab-visible' | 'retry-button'
 
 // What `restart()` did: re-created the pubsub client (also to replace an open
@@ -34,9 +36,15 @@ export type ReconnectionPolicy = {
 //      failed attempt: the connection is retried once first.
 //   2. A restart signal re-creates a client that is waiting out a back-off or
 //      that was destroyed (paused, or given up), so that the new cycle starts
-//      with short delays instead of continuing the long ones. While the
-//      connection is open but degraded, it asks for the missing subscriptions
-//      again instead (pending-only degradation has nothing to ask for).
+//      with short delays instead of continuing the long ones. A tab becoming
+//      visible doesn't re-create one waiting out a back-off less than
+//      `CONNECTION_DEGRADED_GRACE` after the last replacement (for any
+//      reason), the floor the monitor also keeps between requests for
+//      missing subscriptions: otherwise each tab switch would start a new
+//      cycle, with an attempt right away. A destroyed one doesn't retry on
+//      its own, so it's always re-created. While the connection is open but
+//      degraded, it asks for the missing subscriptions again instead
+//      (pending-only degradation has nothing to ask for).
 //   3. While the connection is open but subscriptions stay refused (`refused`
 //      in the connection status), "Retry now" and a page that opens replace
 //      it with a new one, which is subscribed to every wanted contract: a new
@@ -44,9 +52,13 @@ export type ReconnectionPolicy = {
 //      becoming visible, which happens on every tab switch: a replacement
 //      costs a sync of each contract subscribed, a time request, KV slot
 //      reloads, a push re-report, and "Trying to reconnect..." briefly in
-//      tabs already showing a banner. The new client is `connecting`, and
-//      then `refused` stays false for at least the monitor's grace period, so
-//      repeated signals coalesce.
+//      tabs already showing a banner. So a page that opens replaces it once
+//      per refusal, and "Retry now" at most once per
+//      `CONNECTION_MAX_HEAL_DELAY` (the longest the monitor waits before
+//      asking for a refused subscription again). The refusal continues while
+//      a contract that wasn't subscribed at the replacement still isn't, as
+//      seen by a restart while open: `refused` alone is false again for the
+//      monitor's grace period after the new socket opens.
 // The dependencies:
 //   - `getClient()`: the current pubsub client (`PUBSUB_INSTANCE`).
 //   - `reconnect(reason)`: replaces it with a new one that connects right away
@@ -56,6 +68,7 @@ export type ReconnectionPolicy = {
 //     `undefined` without a clients API (a browsing context, which always has
 //     a page).
 //   - `isOffline()`: whether the device is known to be offline.
+//   - `monotonicNow()`: measures the time since the last replacement.
 // None of the methods throw: `restart()` answers the tabs' requests, and
 // `onReconnectionScheduled()` is called from a pubsub event listener.
 export function createReconnectionPolicy ({
@@ -64,14 +77,16 @@ export function createReconnectionPolicy ({
   resetHealBackoff,
   getStatus,
   countPages,
-  isOffline
+  isOffline,
+  monotonicNow = () => performance.now()
 }: {
   getClient: () => unknown,
   reconnect: (reason: RestartReason) => unknown,
   resetHealBackoff: () => unknown,
   getStatus: () => ConnectionStatus,
   countPages?: (() => Promise<number> | number) | null | undefined,
-  isOffline: () => boolean
+  isOffline: () => boolean,
+  monotonicNow?: () => number
 }): ReconnectionPolicy {
   const offline = (): boolean => {
     try {
@@ -83,10 +98,16 @@ export function createReconnectionPolicy ({
     }
   }
 
+  // The contracts not subscribed when an open connection whose subscriptions
+  // are refused was last replaced, and when (`monotonicNow()`)
+  let replacedFor: { ids: string[], at: number } | null = null
+  // When the client was last replaced, for any reason (`monotonicNow()`)
+  let lastReplacedAt: number | null = null
+
   const stateOf = (client: unknown): unknown =>
     client && typeof client === 'object' ? (client as any).state : undefined
 
-  const replaceClient = (reason: RestartReason): RestartResult => {
+  const replaceClient = (reason: RestartReason, at: number): RestartResult => {
     const warn = (e: unknown) => console.warn(`[connection] Error restarting the reconnection cycle (${reason})`, e)
     try {
       const result: any = reconnect(reason)
@@ -95,6 +116,7 @@ export function createReconnectionPolicy ({
       warn(e)
       return 'nothing-to-do'
     }
+    lastReplacedAt = at
     return 'reconnecting'
   }
 
@@ -102,7 +124,12 @@ export function createReconnectionPolicy ({
     restart (reason: RestartReason): RestartResult {
       try {
         const client = getClient()
+        // `@chelonia/lib` updates the state in its event handlers and in
+        // `getStatus()` only, and it can change without an event (e.g., back
+        // online without an `online` event, or a socket that started closing)
+        if (typeof (client as any)?.getStatus === 'function') (client as any).getStatus()
         const state = stateOf(client)
+        const local = (client as any)?.isLocal === true
         // `connecting` (an attempt is running) is left alone: this also
         // coalesces several tabs restored at once and repeated clicks, since
         // the first restart makes the state `connecting`. So are `offline` and
@@ -111,16 +138,35 @@ export function createReconnectionPolicy ({
         // client has none (`destroy()` removes it, and it would ignore the
         // event anyway), so it's re-created even offline: its first attempt
         // fails, which leaves the new client `offline`, with that listener.
-        if (state === 'reconnecting' || state === 'closed') {
-          if (state === 'reconnecting' && offline()) return 'nothing-to-do'
+        // A local server (`isLocal`) is reachable offline, and the client
+        // keeps retrying it, backed off, while its state is `offline`: it's
+        // re-created as if `reconnecting`. Less than
+        // `CONNECTION_DEGRADED_GRACE` after the last replacement, a tab
+        // becoming visible only re-creates a `closed` client (see 2. above).
+        if (state === 'reconnecting' || state === 'closed' || (state === 'offline' && local)) {
+          if (state === 'reconnecting' && offline() && !local) return 'nothing-to-do'
+          const at = monotonicNow()
+          if (
+            reason === 'tab-visible' && state !== 'closed' &&
+            lastReplacedAt !== null && at - lastReplacedAt < CONNECTION_DEGRADED_GRACE
+          ) return 'nothing-to-do'
           console.info(`[connection] ${reason} while ${state}; restarting the reconnection cycle`)
-          return replaceClient(reason)
+          return replaceClient(reason, at)
         }
         if (state === 'open') {
           const status = getStatus()
-          if (status.refused && (reason === 'retry-button' || reason === 'page-opened')) {
+          const unsubscribed = status.missing.concat(status.pending)
+          // Subscribed or no longer wanted: the refusal ended
+          if (replacedFor && !replacedFor.ids.some(id => unsubscribed.includes(id))) replacedFor = null
+          const at = monotonicNow()
+          if (
+            status.refused && (reason === 'retry-button' || reason === 'page-opened') &&
+            (!replacedFor || (reason === 'retry-button' && at - replacedFor.at >= CONNECTION_MAX_HEAL_DELAY))
+          ) {
             console.info(`[connection] ${reason} while subscriptions are refused; replacing the connection`)
-            return replaceClient(reason)
+            const result = replaceClient(reason, at)
+            if (result === 'reconnecting') replacedFor = { ids: unsubscribed, at }
+            return result
           }
           // Degraded by pending subscriptions only (a slow server): the
           // requests are already on their way, and asking again does nothing

@@ -10,6 +10,8 @@ import type { ConnectionStatus } from './serviceworkers/connectionMonitor.ts'
 export const CONNECTION_BANNER = Object.freeze({
   OFFLINE: 'offline',
   RECONNECTING: 'reconnecting',
+  // `reconnecting` while an attempt has been running for a while
+  CONNECTING: 'connecting',
   FAILED: 'failed',
   DEGRADED: 'degraded',
   REFUSED: 'refused'
@@ -24,6 +26,7 @@ export type ConnectionBannerContent = { message: string, icon: string, action?: 
 const CONNECTION_BANNER_TEXTS: { [K in ConnectionBannerKind]?: () => string } = {
   [CONNECTION_BANNER.OFFLINE]: () => L('Your device appears to be offline.'),
   [CONNECTION_BANNER.RECONNECTING]: () => L('Trying to reconnect...'),
+  [CONNECTION_BANNER.CONNECTING]: () => L('Trying to reconnect...'),
   // A refresh restarts the reconnection cycle (see `reconnectionPolicy.ts`)
   [CONNECTION_BANNER.FAILED]: () => L('We could not connect to the server. Please refresh the page.'),
   [CONNECTION_BANNER.DEGRADED]: () => L('Some updates may be delayed. Re-syncing...'),
@@ -37,7 +40,8 @@ const CONNECTION_BANNER_TEXTS: { [K in ConnectionBannerKind]?: () => string } = 
 // offers "Retry now" (`retry`), which restarts the service worker's
 // reconnection cycle (replacing the connection whose subscriptions are
 // refused). Not while offline, where retrying can't help, nor while degraded,
-// which already re-syncs. Nor in legacy mode: the service worker may be older
+// which already re-syncs, nor during a lasting attempt (`connecting`), which
+// it doesn't interrupt. Nor in legacy mode: the service worker may be older
 // than `sw/connection/restart`.
 export function connectionBannerContent (
   kind: ConnectionBannerKind | null,
@@ -57,7 +61,8 @@ export function connectionBannerContent (
 // later. A `connecting` one doesn't show a banner during this time unless a
 // connection banner is already showing, so that a tab opened while the
 // service worker connects for the first time doesn't flash
-// "Trying to reconnect...".
+// "Trying to reconnect...", and is shown without "Retry now" after it, so
+// that a failing attempt doesn't flash the button.
 export const CONNECTION_BANNER_GRACE = 2 * 1000
 // The status is also queried periodically while the tab is visible. The
 // statuses broadcast by the service worker are the main channel; this catches
@@ -95,7 +100,8 @@ export function bannerForStatus (
     case 'reconnecting':
       return CONNECTION_BANNER.RECONNECTING
     case 'connecting':
-      return current === null && inGrace(status, now, graceMs) ? null : CONNECTION_BANNER.RECONNECTING
+      if (!inGrace(status, now, graceMs)) return CONNECTION_BANNER.CONNECTING
+      return current === null ? null : CONNECTION_BANNER.RECONNECTING
     case 'closed':
       // `since` is `null` before the service worker has a pubsub client (the
       // controller shows that like a connection being made, see `apply()`)

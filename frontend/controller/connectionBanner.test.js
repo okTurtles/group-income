@@ -79,7 +79,9 @@ describe('connection banner', () => {
         [at('offline', 0), null, CONNECTION_BANNER.OFFLINE],
         [at('reconnecting', 0), null, CONNECTION_BANNER.RECONNECTING],
         [at('reconnecting', 0), CONNECTION_BANNER.OFFLINE, CONNECTION_BANNER.RECONNECTING],
-        [at('connecting', GRACE), null, CONNECTION_BANNER.RECONNECTING],
+        [at('connecting', GRACE), null, CONNECTION_BANNER.CONNECTING],
+        [at('connecting', GRACE), CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.CONNECTING],
+        [at('connecting', GRACE - 1), CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.RECONNECTING],
         [at('connecting', 0), CONNECTION_BANNER.OFFLINE, CONNECTION_BANNER.RECONNECTING],
         [at('closed', GRACE), null, CONNECTION_BANNER.FAILED],
         [at('closed', GRACE - 1), null, CONNECTION_BANNER.RECONNECTING],
@@ -94,8 +96,8 @@ describe('connection banner', () => {
     it("doesn't show a banner for a connection being made when none is showing", () => {
       assert.equal(bannerForStatus(at('connecting', 0), now), null)
       assert.equal(bannerForStatus(at('connecting', GRACE - 1), now, { current: null }), null)
-      assert.equal(bannerForStatus(at('connecting', GRACE), now, { current: null }), CONNECTION_BANNER.RECONNECTING)
-      assert.equal(bannerForStatus(at('connecting', null), now, { current: null }), CONNECTION_BANNER.RECONNECTING)
+      assert.equal(bannerForStatus(at('connecting', GRACE), now, { current: null }), CONNECTION_BANNER.CONNECTING)
+      assert.equal(bannerForStatus(at('connecting', null), now, { current: null }), CONNECTION_BANNER.CONNECTING)
     })
 
     it('uses the given grace period', () => {
@@ -130,6 +132,7 @@ describe('connection banner', () => {
         [
           [CONNECTION_BANNER.OFFLINE, 'Your device appears to be offline.', 'wifi'],
           [CONNECTION_BANNER.RECONNECTING, 'Trying to reconnect...', 'wifi'],
+          [CONNECTION_BANNER.CONNECTING, 'Trying to reconnect...', 'wifi'],
           [CONNECTION_BANNER.FAILED, 'We could not connect to the server. Please refresh the page.', 'wifi'],
           [CONNECTION_BANNER.DEGRADED, 'Some updates may be delayed. Re-syncing...', 'wifi'],
           [CONNECTION_BANNER.REFUSED, 'Some updates are not arriving. New messages may not show up.', 'wifi']
@@ -148,8 +151,8 @@ describe('connection banner', () => {
       }
     })
 
-    it('offers no action while offline or degraded, nor in legacy mode', () => {
-      for (const kind of [CONNECTION_BANNER.OFFLINE, CONNECTION_BANNER.DEGRADED]) {
+    it('offers no action while offline, connecting or degraded, nor in legacy mode', () => {
+      for (const kind of [CONNECTION_BANNER.OFFLINE, CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.DEGRADED]) {
         assert.equal('action' in (content(kind) ?? {}), false, kind)
       }
       for (const kind of Object.values(CONNECTION_BANNER)) {
@@ -193,8 +196,42 @@ describe('connection banner', () => {
       t.clock.tick(GRACE - 101)
       assert.deepEqual(t.env.changes, [])
       t.clock.tick(1)
-      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING])
       assert.equal(t.env.calls, 1, 're-evaluated without a new query')
+    })
+
+    // "Retry now" doesn't interrupt an attempt, which can last a minute (a
+    // server that never answers)
+    it('hides "Retry now" once an attempt takes longer than the grace period', async () => {
+      const t = harness({ answer: answering('reconnecting') })
+      await t.start()
+      for (let i = 0; i < 2; i++) {
+        t.controller.apply(t.current('connecting'))
+        t.clock.tick(GRACE - 1)
+        assert.equal(t.controller.kind, CONNECTION_BANNER.RECONNECTING)
+        t.clock.tick(1)
+        assert.equal(t.controller.kind, CONNECTION_BANNER.CONNECTING)
+        assert.equal(connectionBannerContent(t.controller.kind, { legacy: false, retry: () => {} })?.action, undefined)
+        t.clock.tick(60e3)
+        t.controller.apply(t.current('reconnecting'))
+      }
+      assert.deepEqual(t.env.changes, [
+        CONNECTION_BANNER.RECONNECTING,
+        CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.RECONNECTING,
+        CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.RECONNECTING
+      ])
+    })
+
+    it('keeps the banner unchanged through attempts that fail quickly', async () => {
+      const t = harness({ answer: answering('reconnecting') })
+      await t.start()
+      for (let i = 0; i < 5; i++) {
+        t.controller.apply(t.current('connecting'))
+        t.clock.tick(5)
+        t.controller.apply(t.current('reconnecting'))
+        t.clock.tick(1000)
+      }
+      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
     })
 
     it('keeps a banner after the browser goes online while the socket is not open', async () => {
@@ -235,7 +272,7 @@ describe('connection banner', () => {
       t.controller.apply(t.current('connecting'))
       assert.equal(t.clock.countTimers(), 2, 'the interval and one grace timer')
       t.clock.tick(GRACE * 2)
-      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.CONNECTING])
     })
 
     describe('a service worker without a pubsub client (closed, no since)', () => {
@@ -248,7 +285,7 @@ describe('connection banner', () => {
         t.clock.tick(GRACE - 1)
         assert.deepEqual(t.env.changes, [])
         t.clock.tick(1)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING])
         assert.equal(t.env.calls, 1, 're-evaluated without a new query')
       })
 
@@ -261,7 +298,7 @@ describe('connection banner', () => {
         }
         assert.deepEqual(t.env.changes, [])
         t.clock.tick(GRACE / 4)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING])
       })
 
       it('shows no banner when the client connects within the grace period, at each service worker restart', async () => {
@@ -282,12 +319,12 @@ describe('connection banner', () => {
         const t = harness({ answer: (now) => Promise.resolve(noClient(now)) })
         await t.start()
         t.clock.tick(GRACE)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING])
         t.controller.apply(t.current('closed'))
         t.clock.tick(GRACE - 1)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.RECONNECTING])
         t.clock.tick(1)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.FAILED])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.FAILED])
       })
 
       it('counts the grace period again after legacy mode', async () => {
