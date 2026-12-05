@@ -5,9 +5,9 @@ import type { ConnectionStatus } from './connectionMonitor.ts'
 
 // What restarts the reconnection cycle: a page opened or refreshed (its
 // `ready` message), a tab becoming visible, and the connection banner's
-// "Retry now" button. Used in the log lines; `page-opened` and `retry-button`
-// also replace an open connection whose subscriptions are refused (limited,
-// see `createReconnectionPolicy()`).
+// "Retry now" button. Used in the log lines; `retry-button` and `page-opened`
+// (limited, see `createReconnectionPolicy()`) also replace an open connection
+// whose subscriptions are refused.
 export type RestartReason = 'page-opened' | 'tab-visible' | 'retry-button'
 
 // What `restart()` did: re-created the pubsub client (also to replace an open
@@ -52,13 +52,11 @@ export type ReconnectionPolicy = {
 //      becoming visible, which happens on every tab switch: a replacement
 //      costs a sync of each contract subscribed, a time request, KV slot
 //      reloads, a push re-report, and "Trying to reconnect..." briefly in
-//      tabs already showing a banner. So a page that opens replaces it once
-//      per refusal, and "Retry now" at most once per
-//      `CONNECTION_MAX_HEAL_DELAY` (the longest the monitor waits before
-//      asking for a refused subscription again). The refusal continues while
-//      a contract that wasn't subscribed at the replacement still isn't, as
-//      seen by a restart while open: `refused` alone is false again for the
-//      monitor's grace period after the new socket opens.
+//      tabs already showing a banner. So a page that opens replaces it only
+//      if neither did in the last `CONNECTION_MAX_HEAL_DELAY` (the longest
+//      the monitor waits before asking for a refused subscription again).
+//      "Retry now" always does: `refused`, and so the button, only comes back
+//      the monitor's grace period after the new socket opens.
 // The dependencies:
 //   - `getClient()`: the current pubsub client (`PUBSUB_INSTANCE`).
 //   - `reconnect(reason)`: replaces it with a new one that connects right away
@@ -98,9 +96,9 @@ export function createReconnectionPolicy ({
     }
   }
 
-  // The contracts not subscribed when an open connection whose subscriptions
-  // are refused was last replaced, and when (`monotonicNow()`)
-  let replacedFor: { ids: string[], at: number } | null = null
+  // When an open connection whose subscriptions are refused was last
+  // replaced (`monotonicNow()`)
+  let lastRefusedReplacedAt: number | null = null
   // When the client was last replaced, for any reason (`monotonicNow()`)
   let lastReplacedAt: number | null = null
 
@@ -155,17 +153,14 @@ export function createReconnectionPolicy ({
         }
         if (state === 'open') {
           const status = getStatus()
-          const unsubscribed = status.missing.concat(status.pending)
-          // Subscribed or no longer wanted: the refusal ended
-          if (replacedFor && !replacedFor.ids.some(id => unsubscribed.includes(id))) replacedFor = null
           const at = monotonicNow()
           if (
-            status.refused && (reason === 'retry-button' || reason === 'page-opened') &&
-            (!replacedFor || (reason === 'retry-button' && at - replacedFor.at >= CONNECTION_MAX_HEAL_DELAY))
+            status.refused && (reason === 'retry-button' || (reason === 'page-opened' &&
+              (lastRefusedReplacedAt === null || at - lastRefusedReplacedAt >= CONNECTION_MAX_HEAL_DELAY)))
           ) {
             console.info(`[connection] ${reason} while subscriptions are refused; replacing the connection`)
             const result = replaceClient(reason, at)
-            if (result === 'reconnecting') replacedFor = { ids: unsubscribed, at }
+            if (result === 'reconnecting') lastRefusedReplacedAt = at
             return result
           }
           // Degraded by pending subscriptions only (a slow server): the

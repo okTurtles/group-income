@@ -458,10 +458,14 @@ export function createConnectionMonitor ({
     },
     // For queries (`sw/connection/status`): no re-subscription, log line or
     // broadcast, which follow the service worker's own tick and pubsub events,
-    // so that they don't depend on how many tabs are open
+    // so that they don't depend on how many tabs are open. A refusal is kept,
+    // so that it lasts while the library requests the contract again.
     getStatus (): ConnectionStatus {
       try {
-        const { status } = compute()
+        const { status, newlyRefused } = compute()
+        if (status.state === 'open') {
+          for (const id of newlyRefused) refusedIds.add(id)
+        }
         computeSucceeded()
         return status
       } catch (e) {
@@ -506,7 +510,8 @@ export function createConnectionMonitor ({
 // The promise returned resolves to the contracts whose check gave no clear
 // answer, for the monitor to check them again: no HTTP status (e.g., offline,
 // aborted), or one a retry may change. A contract skipped because of a logout
-// isn't one: the logout ends its episode.
+// isn't one: the logout ends its episode. One skipped because `isLoggingOut()`
+// threw is one.
 // A failure is logged once per contract: the promise returned never rejects.
 export function createMissingContractsCheck ({ latestHEADInfo, isDeleted, onDeleted, isLoggingOut, concurrency = MISSING_CONTRACTS_CHECK_CONCURRENCY }: {
   latestHEADInfo: (id: string) => unknown,
@@ -548,18 +553,21 @@ export function createMissingContractsCheck ({ latestHEADInfo, isDeleted, onDele
   const pump = () => {
     if (active >= limit || queue.length === 0) return
     // Once per run: it can't change while the loop runs. If it can't be
-    // told, the queue is dropped rather than left waiting for good.
+    // told, the queue is dropped rather than left waiting for good, and its
+    // contracts are reported as unclear.
     let loggingOut = true
+    let cantTell = false
     try {
       loggingOut = isLoggingOut()
     } catch (e) {
+      cantTell = true
       console.warn('[connection] Error checking whether a logout is in progress', e)
     }
     while (active < limit && queue.length > 0) {
       const { id, settle } = queue.shift() as { id: string, settle: (unclear: boolean) => void }
       if (loggingOut) {
         checking.delete(id)
-        settle(false)
+        settle(cantTell)
         continue
       }
       active++
@@ -573,8 +581,13 @@ export function createMissingContractsCheck ({ latestHEADInfo, isDeleted, onDele
   }
 
   return (ids) => {
-    if (isLoggingOut()) return
     const unique = Array.from(new Set(ids))
+    try {
+      if (isLoggingOut()) return
+    } catch (e) {
+      console.warn('[connection] Error checking whether a logout is in progress', e)
+      return Promise.resolve(unique)
+    }
     const waits: Promise<boolean>[] = []
     for (const id of unique) {
       let wait = checking.get(id)

@@ -190,48 +190,54 @@ describe('reconnection policy', () => {
         assert.ok(messages().some(message => message.startsWith('[connection] Error restarting the reconnection cycle (page-opened)') && message.includes('rejected')))
       })
 
-      // The replacement's socket refuses them too: `refused` comes back after
-      // the grace period, which the contract spends pending, then missing
-      it('is replaced once per refusal when a page opens', () => {
-        const t = harness({ client: fakeClient('open'), refused: true, missing: ['zC3'] })
+      // The replacement's socket refuses them too: `refused`, and so the
+      // button, comes back after the grace period
+      it('is replaced on every retry-button', () => {
+        let now = 0
+        const t = harness({ client: fakeClient('open'), refused: true, missing: ['zC3'], monotonicNow: () => now })
         assert.equal(t.policy.restart('page-opened'), 'reconnecting')
-        t.env.client.state = 'open'
-        Object.assign(t.env, { refused: false, missing: [], pending: ['zC3'] })
-        assert.equal(t.policy.restart('page-opened'), 'nothing-to-do')
-        Object.assign(t.env, { refused: true, missing: ['zC3'], pending: [] })
-        assert.equal(t.policy.restart('page-opened'), 'nothing-to-do')
-        assert.deepEqual(t.env.reconnects, ['page-opened'])
+        for (let i = 1; i <= 3; i++) {
+          t.env.client.state = 'open'
+          now = i * (CONNECTION_DEGRADED_GRACE + 1000)
+          assert.equal(t.policy.restart('retry-button'), 'reconnecting')
+        }
+        assert.deepEqual(t.env.reconnects, ['page-opened', 'retry-button', 'retry-button', 'retry-button'])
       })
 
-      it('is replaced again when a page opens once the refused contracts were subscribed or no longer wanted', () => {
-        const t = harness({ client: fakeClient('open'), refused: true, missing: ['zC3'] })
-        assert.equal(t.policy.restart('page-opened'), 'reconnecting')
-        t.env.client.state = 'open'
-        // Another contract is refused, with no restart in between
-        Object.assign(t.env, { missing: ['zD4'] })
-        assert.equal(t.policy.restart('page-opened'), 'reconnecting')
-        t.env.client.state = 'open'
-        // The same one again, after a restart that saw it subscribed
-        Object.assign(t.env, { refused: false, missing: [] })
-        assert.equal(t.policy.restart('tab-visible'), 'nothing-to-do')
-        Object.assign(t.env, { refused: true, missing: ['zD4'] })
-        assert.equal(t.policy.restart('page-opened'), 'reconnecting')
-        assert.deepEqual(t.env.reconnects, ['page-opened', 'page-opened', 'page-opened'])
-      })
-
-      it('is replaced on retry-button at most once per CONNECTION_MAX_HEAL_DELAY during the same refusal', () => {
+      it('is replaced when a page opens at most once per CONNECTION_MAX_HEAL_DELAY, whatever was refused meanwhile', () => {
         let now = 0
         const t = harness({ client: fakeClient('open'), refused: true, missing: ['zC3'], monotonicNow: () => now })
         assert.equal(t.policy.restart('page-opened'), 'reconnecting')
         t.env.client.state = 'open'
+        // Refused again after being subscribed, with no restart to see it
         now = CONNECTION_MAX_HEAL_DELAY - 1
-        assert.equal(t.policy.restart('retry-button'), 'nothing-to-do')
+        assert.equal(t.policy.restart('page-opened'), 'nothing-to-do')
         now = CONNECTION_MAX_HEAL_DELAY
+        assert.equal(t.policy.restart('page-opened'), 'reconnecting')
+        t.env.client.state = 'open'
+        // Another contract is refused
+        now += 60 * 1000
+        Object.assign(t.env, { missing: ['zD4'] })
+        assert.equal(t.policy.restart('page-opened'), 'nothing-to-do')
+        assert.deepEqual(t.env.reconnects, ['page-opened', 'page-opened'])
+      })
+
+      it('counts CONNECTION_MAX_HEAL_DELAY for page-opened from replacements while refused only, including by retry-button', () => {
+        let now = 0
+        const t = harness({ client: fakeClient('reconnecting'), refused: true, missing: ['zC3'], monotonicNow: () => now })
+        assert.equal(t.policy.restart('page-opened'), 'reconnecting')
+        t.env.client.state = 'open'
+        now = 1000
+        assert.equal(t.policy.restart('page-opened'), 'reconnecting')
+        t.env.client.state = 'open'
+        now = 2000
         assert.equal(t.policy.restart('retry-button'), 'reconnecting')
         t.env.client.state = 'open'
-        now = 3 * CONNECTION_MAX_HEAL_DELAY
+        now = 2000 + CONNECTION_MAX_HEAL_DELAY - 1
         assert.equal(t.policy.restart('page-opened'), 'nothing-to-do')
-        assert.deepEqual(t.env.reconnects, ['page-opened', 'retry-button'])
+        now = 2000 + CONNECTION_MAX_HEAL_DELAY
+        assert.equal(t.policy.restart('page-opened'), 'reconnecting')
+        assert.deepEqual(t.env.reconnects, ['page-opened', 'page-opened', 'retry-button', 'page-opened'])
       })
     })
 

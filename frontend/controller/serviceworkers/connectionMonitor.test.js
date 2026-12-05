@@ -632,6 +632,35 @@ describe('connection monitor', () => {
       assert.equal(t.emits.length, 3)
     })
 
+    it('keeps a contract refused once a query reported it, while the library requests it again before the next recompute', () => {
+      // The third request is made between ticks, never seen pending, and
+      // counted as answered a grace period later, before the next tick
+      const t = harness({ client: fakeClient({ subscribed: ['zA1'] }), wanted: ['zA1', 'zC3'] })
+      t.start()
+      const at = (ms) => t.startedAt + ms
+      t.clock.tick(at(33.3e3) - t.clock.now)
+      t.monitor.resetHealBackoff()
+      t.clock.tick(0)
+      assert.deepEqual(t.heals, [at(10e3), at(20e3), at(33.3e3)])
+      t.clock.tick(at(43.3e3) - t.clock.now)
+      const logged = logs.length
+      assert.equal(t.status().refused, true)
+      // Requested again by the library on its own: no recompute
+      subscribeMissing(t)
+      const status = t.status()
+      assert.deepEqual(status.pending, ['zC3'])
+      assert.equal(status.degraded, false)
+      assert.equal(status.refused, true)
+      assert.equal(logs.length, logged)
+      assert.equal(t.emits.at(-1).refused, false)
+      // Logged and broadcast once, by the next recompute
+      t.clock.tick(at(50e3) - t.clock.now)
+      assert.equal(t.status().refused, true)
+      assert.deepEqual(describeEmits(t.emits), [['open', false, false], ['open', true, false], ['open', false, true]])
+      assert.equal(t.emits.at(-1).at, at(45e3))
+      assert.equal(messages().filter(message => message === refusedLine).length, 1)
+    })
+
     it("doesn't report refused before an asynchronous third request is answered", () => {
       // Sent after the recompute that follows `heal()`, and refused a second
       // later; or never pending at all
@@ -1546,7 +1575,7 @@ describe('missing contracts check', () => {
       })
     }
 
-    it("drops the queued contracts if it can't tell whether a logout is in progress", async () => {
+    it("drops the queued contracts and reports them if it can't tell whether a logout is in progress", async () => {
       let calls = 0
       const t = queueHarness({
         concurrency: 1,
@@ -1557,13 +1586,21 @@ describe('missing contracts check', () => {
           return false
         }
       })
-      let done = false
-      t.check(['a', 'b', 'c']).then(() => { done = true })
+      let unclear = null
+      t.check(['a', 'b', 'c']).then((ids) => { unclear = ids })
       assert.deepEqual(t.env.requests, ['a'])
       t.env.answers.a.resolve({})
       await settle()
       assert.deepEqual(t.env.requests, ['a'])
-      assert.equal(done, true)
+      assert.deepEqual(unclear, ['b', 'c'])
+      assert.equal(warnings().filter(message => message.startsWith('[connection] Error checking whether a logout is in progress')).length, 1)
+    })
+
+    it("reports the contracts without asking the server if it can't tell whether a logout is in progress when called", async () => {
+      const t = queueHarness({ isLoggingOut: () => { throw new Error('no state') } })
+      const checked = t.check(['a', 'b', 'a'])
+      assert.deepEqual(t.env.requests, [])
+      assert.deepEqual(await checked, ['a', 'b'])
       assert.equal(warnings().filter(message => message.startsWith('[connection] Error checking whether a logout is in progress')).length, 1)
     })
   })
