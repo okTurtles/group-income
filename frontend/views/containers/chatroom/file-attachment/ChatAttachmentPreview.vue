@@ -141,7 +141,8 @@ export default {
         CHATROOM_ATTACHMENT_TYPES
       },
       ephemeral: {
-        downloadInProgress: [] // array of entry ids that are currently being downloaded to user's device
+        downloadInProgress: [], // array of entry ids that are currently being downloaded to user's device
+        isDestroyed: false // guards async URL loads that resolve after the component is destroyed
       }
     }
   },
@@ -186,17 +187,16 @@ export default {
   mounted () {
     if (this.hasMediaAttachments) {
       this.initMediaObjectURLLists()
-      sbp('okTurtles.events/on', DELETE_ATTACHMENT, this.deleteAttachment)
     }
+    sbp('okTurtles.events/on', DELETE_ATTACHMENT, this.deleteAttachment)
   },
   beforeDestroy () {
-    if (this.hasMediaAttachments) {
-      sbp('okTurtles.events/off', DELETE_ATTACHMENT, this.deleteAttachment)
+    this.ephemeral.isDestroyed = true
+    sbp('okTurtles.events/off', DELETE_ATTACHMENT, this.deleteAttachment)
 
-      if (this.isForDownload) {
-        // make sure to revoke all media object URLs when the component is destroyed
-        this.revokeAllMediaObjectURLs()
-      }
+    if (this.isForDownload) {
+      // make sure to revoke all media object URLs when the component is destroyed
+      this.revokeAllMediaObjectURLs()
     }
   },
   methods: {
@@ -210,29 +210,34 @@ export default {
       for (const mediaType of types) {
         if (this.sortedAttachments[mediaType].length === 0) { continue }
 
-        const promiseToRetrieveURLs = this.sortedAttachments[mediaType]
-          .map(async attachment => {
-            try {
-              if (mediaType === CHATROOM_ATTACHMENT_TYPES.IMAGE) {
-                return this.getAttachmentObjectURL(attachment)
-              } else {
-                if (attachment.url) {
-                  return attachment.url
-                } else if (attachment.downloadData?.manifestCid) {
-                  const cachedArrayBuffer = await sbp('gi.db/filesCache/temporary/load', attachment.downloadData.manifestCid)
-                  return cachedArrayBuffer ? URL.createObjectURL(new Blob([cachedArrayBuffer])) : ''
-                }
-                return ''
-              }
-            } catch (err) {
-              console.error('[ChatAttachmentPreview/initMediaObjectURLList] Error:', err)
-              return ''
-            }
-          })
+        const attachmentList = this.sortedAttachments[mediaType]
 
-        Promise.all(promiseToRetrieveURLs).then(urls => {
+        Promise.all(attachmentList.map(attachment => this.retrieveMediaObjectURL(attachment, mediaType))).then(urls => {
+          if (this.ephemeral.isDestroyed || this.sortedAttachments[mediaType] !== attachmentList) {
+            // The component is gone, or the list changed while loading (the sortedAttachments watcher reloads the URLs then).
+            urls.forEach(url => url && URL.revokeObjectURL(url))
+            return
+          }
           this.mediaObjectURLList[mediaType] = urls
         })
+      }
+    },
+    async retrieveMediaObjectURL (attachment, mediaType) {
+      // Images are downloaded right away. Videos and audio only use the local cache, and get '' if not cached yet
+      // (they are downloaded when the user plays them; see loadMediaObjectURL()).
+      try {
+        if (mediaType === CHATROOM_ATTACHMENT_TYPES.IMAGE) {
+          return (await this.getAttachmentObjectURL(attachment)) || ''
+        } else if (attachment.url) {
+          return attachment.url
+        } else if (attachment.downloadData?.manifestCid) {
+          const cachedArrayBuffer = await sbp('gi.db/filesCache/temporary/load', attachment.downloadData.manifestCid)
+          return cachedArrayBuffer ? URL.createObjectURL(new Blob([cachedArrayBuffer])) : ''
+        }
+        return ''
+      } catch (err) {
+        console.error('[ChatAttachmentPreview/retrieveMediaObjectURL] Error:', err)
+        return ''
       }
     },
     hasAttachmentType (type) {
@@ -465,39 +470,48 @@ export default {
   },
   watch: {
     sortedAttachments (to, from) {
+      // Keeps mediaObjectURLList in sync when attachments are removed (deleteAttachment) or added/removed (editMessage).
       if (!this.isForDownload) { return }
 
       const mediaTypes = [CHATROOM_ATTACHMENT_TYPES.IMAGE, CHATROOM_ATTACHMENT_TYPES.VIDEO, CHATROOM_ATTACHMENT_TYPES.AUDIO]
       for (const mediaType of mediaTypes) {
-        const fromList = from[mediaType]
+        const fromIds = from[mediaType].map(this.getAttachmentId)
         const toList = to[mediaType]
-        const currentObjectURLList = this.mediaObjectURLList[mediaType].slice()
+        const toIds = toList.map(this.getAttachmentId)
+        const currentObjectURLList = this.mediaObjectURLList[mediaType]
+        // If the URL list doesn't match the previous attachment list, its URLs are still being loaded by
+        // initMediaObjectURLLists() (which discards them once the list changes), so all URLs are loaded again here.
+        const isURLListInSync = currentObjectURLList.length === fromIds.length
 
-        if (fromList.length > toList.length) {
-          if (fromList.length === currentObjectURLList.length) {
-            const oldObjectURLMapping = {}
+        if (isURLListInSync && fromIds.length === toIds.length && fromIds.every((id, i) => id === toIds[i])) { continue }
 
-            fromList.forEach((attachment, index) => {
-              if (attachment.downloadData) {
-                oldObjectURLMapping[attachment.downloadData.manifestCid] = currentObjectURLList[index]
-              }
-            })
-            this.mediaObjectURLList[mediaType] = toList.map(
-              attachment => attachment.downloadData ? oldObjectURLMapping[attachment.downloadData.manifestCid] : null
-            ).filter(Boolean)
+        // Keep the URLs of the attachments that are still in the list, and revoke the ones of the removed attachments.
+        const urlById = new Map(isURLListInSync ? fromIds.map((id, i) => [id, currentObjectURLList[i]]) : [])
+        const newObjectURLList = toIds.map(id => urlById.get(id) || '')
+        currentObjectURLList
+          .filter(url => url && !newObjectURLList.includes(url))
+          .forEach(url => URL.revokeObjectURL(url))
+        this.mediaObjectURLList[mediaType] = newObjectURLList
 
-            // revoke object URLs that are no longer needed
-            currentObjectURLList.filter(url => url && !this.mediaObjectURLList[mediaType].includes(url)).forEach(url => {
+        // Load the URLs of the newly added attachments.
+        toList.forEach((attachment, index) => {
+          const id = toIds[index]
+          if (urlById.has(id)) { return }
+
+          this.retrieveMediaObjectURL(attachment, mediaType).then(url => {
+            if (!url) { return }
+
+            // The list may have changed while loading, so look the attachment up again.
+            const currentIndex = this.ephemeral.isDestroyed
+              ? -1
+              : this.sortedAttachments[mediaType].findIndex(entry => this.getAttachmentId(entry) === id)
+            if (currentIndex < 0 || this.mediaObjectURLList[mediaType][currentIndex]) {
               URL.revokeObjectURL(url)
-            })
-          } else {
-            currentObjectURLList.forEach(url => URL.revokeObjectURL(url))
-
-            Promise.all(toList.map(attachment => this.getAttachmentObjectURL(attachment))).then(urls => {
-              this.mediaObjectURLList[mediaType] = urls
-            })
-          }
-        }
+              return
+            }
+            this.mediaObjectURLList[mediaType].splice(currentIndex, 1, url)
+          })
+        })
       }
     }
   },

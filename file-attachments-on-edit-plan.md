@@ -109,9 +109,14 @@ requests were needed.
     - On success: patch `attachments` as well as `text` in `updateContractMessage` / `forEachMessageList` (skipped if
       the list changed meanwhile, e.g. the edit event already arrived), and close the edit.
 12. **`ChatAttachmentPreview.vue` (download mode): handle attachments added by an edit.** Its `sortedAttachments`
-    watcher only handles a media list getting shorter, and `mounted()` only loads URLs if the message had media at
-    mount time. So images/videos/audio added by an edit (for the editor and for other members) get no object URL
-    until the message is re-rendered. Load URLs for the new entries when the list grows or changes.
+    watcher only handled a media list getting shorter, so media added by an edit stayed on the loading placeholder
+    (confirmed manually). Fix:
+    - The watcher matches URLs to attachments by `getAttachmentId`: keeps the URLs of remaining entries, revokes the
+      removed ones' URLs, and loads URLs only for new entries (re-checking the entry's index once loaded).
+    - The per-attachment loading moved from `initMediaObjectURLLists` into `retrieveMediaObjectURL` (shared by both).
+      `initMediaObjectURLLists` discards its results if the list changed while loading.
+    - The `DELETE_ATTACHMENT` listener is registered regardless of `hasMediaAttachments`, since a message can gain
+      its first media through an edit.
 
 ## Phase 4: Tests and versioning
 
