@@ -21,50 +21,41 @@ Target package: `@videojs/html` (latest `10.8.0` at time of writing). Note that 
 
 No Cypress spec touches the players, so the e2e suite won't catch regressions. Testing will be manual (see Step 7).
 
-## 2. Feasibility: yes, with known risks
+## 2. Feasibility: yes, confirmed by the Step 0 spike
 
 The two components are small and wrapped behind a stable Vue API (props, events, and methods
-used through `$refs`), so callers barely change. The real work is **UI parity**. Video.js v10
-skins render inside a **shadow root**, so our global `.plyr__*` overrides can't reach them.
-Everything we now do with CSS selectors has to move to documented CSS custom properties,
-attributes, or ejected skin source.
+used through `$refs`), so callers barely change. The real work is **UI parity**. The Step 0 spike
+answered every open question; nothing blocks the migration. See **Step 0 findings** below for
+the evidence and the details later steps rely on.
 
-Risks and open questions to settle in Step 0:
+Risks and their status:
 
 1. **Tag-name collision. ✅ Resolved.** The Vue component `VideoPlayer` was used as
    `video-player` in pug, and video.js registers a `<video-player>` custom element, so inside the
    component the tag would resolve back to the component itself and recurse. `AudioPlayer` /
-   `audio-player` risked the same clash with the audio preset. Both are now renamed:
-   `GiVideoPlayer.vue` (`gi-video-player`) and `GiAudioPlayer.vue` (`gi-audio-player`). Video.js
-   will never ship a `gi-*` element. Don't give our own components `video-*`, `audio-*`, `media-*`
-   or `*-video` tag names.
-2. **Vue 2 + custom elements.** `video-player`, `video-*-skin`, `audio-*-skin`, `media-*` need
-   `Vue.config.ignoredElements` (or Vue will warn "Unknown custom element"). Check whether the
-   lit-style reactive properties need `.prop` bindings instead of attributes.
-3. **Firefox duration workaround (#3150).** Plyr let us inject `config.duration`. Video.js reads
-   duration from the media element's state. We need a new mechanism: check whether the player
-   store/time feature allows a duration override; otherwise fall back to a custom time display,
-   or keep the decodeAudioData duration and render the time ourselves. **This could block the
-   audio part. Prototype it first.**
-4. **Styling parity / shadow DOM.** Needed: hide the built-in play button (AudioPlayerCard has
-   its own), a minimal send-area variant without volume, disabled progress while unplayable,
-   hiding speed/PiP on narrow phones, and theme colors from our CSS variables. The preset skins
-   probably can't do all of this. Expect to **eject skin source** (`npx shadcn@latest add @videojs/audio`
-   / `@videojs/video`) into the repo, or to compose a custom layout from `media-*` UI components.
-   Decide which (see Step 0).
-5. **i18n.** Every user-facing label must go through `L()`. Feed translated strings through
-   `registerI18n('en', { buttons: {...}, menu: {...} })` (or via `<media-i18n>`), built from `L()`
-   at runtime and re-registered when the app locale changes.
-6. **Events/methods mapping.** Native media events stay on `<video>`/`<audio>`. Use
-   `player.store` (`play()`, `pause()`, `seek()`, `paused`, …) after
-   `customElements.whenDefined('video-player')`. Plyr's `enterfullscreen/exitfullscreen` become
-   the `fullscreenchange` DOM event. `togglePlay`/`stop` need small helpers.
-7. **Bundling/CSP.** Make sure esbuild bundles `@videojs/html` ESM entry points cleanly. Check
-   for injected `<style>`/constructable stylesheets or inline workers against our CSP. Compare
-   bundle size before and after.
-8. **Accessibility (WCAG AA).** Check keyboard control, focus rings (`--media-focus-ring-color`),
-   and ARIA labels in the new skins. Keep the fullscreen-button blur behaviour, or drop it if
-   it's no longer needed.
+   `audio-player` had the same clash: the spike confirmed `<audio-player>` is a real video.js
+   element. Both are now renamed: `GiVideoPlayer.vue` (`gi-video-player`) and `GiAudioPlayer.vue`
+   (`gi-audio-player`). Video.js will never ship a `gi-*` element. Don't give our own components
+   `video-*`, `audio-*`, `media-*` or `*-video` tag names.
+2. **Vue 2 + custom elements. ✅ Resolved.** `Vue.config.ignoredElements` with an exact tag
+   list gives zero Vue warnings. Bindings that should land on the element as JS properties use
+   `.prop` (`:label.prop`, `:disabled.prop`), and they stay reactive. Changing `src` on
+   `<video>`/`<audio>` updates the player store (duration and size) without a remount.
+3. **Firefox duration workaround (#3150). ✅ Mechanism found.** No store setter exists, but the
+   time feature re-reads `media.duration` on every `durationchange`. Defining an own `duration`
+   getter on the element instance and dispatching `durationchange` works in Chrome and
+   Firefox 162. The real header-less recording bug still needs a manual check (Step 7).
+4. **Styling parity. ✅ Decided: custom layout from `media-*` UI components** (not packaged
+   skins, not shadcn-ejected skin source). The UI components render in light DOM, so our pug
+   templates, scoped SCSS, icon font and `L()` text apply directly. Packaged skins are
+   shadow-DOM, accept only CSS custom properties, and are 4× bigger.
+5. **i18n. ✅ Resolved.** `registerI18n('en', {...})` built from `L()` relabels every control
+   live, with no `<media-i18n>` wrapper needed. Per-control `:label.prop` also works.
+6. **Events/methods mapping. ✅ Confirmed.** See the store API in the findings.
+7. **Bundling/CSP/size. ✅ Resolved.** esbuild 0.27 bundles it with no warnings or config. The
+   repo sets no CSP. The custom layout is about the same size as Plyr.
+8. **Accessibility (WCAG AA).** Components add roles, `tabindex` and `aria-*` themselves. We
+   still own focus styles and contrast (Step 5) and a keyboard pass (Step 7).
 9. **Known gaps (from the guide).** The controls auto-hide delay can't be configured, there is no
    full-window fullscreen fallback, and native `controls` must be removed from the media
    (#1160). None of these is a blocker for us.
@@ -73,65 +64,177 @@ Risks and open questions to settle in Step 0:
 
 Each step should be its own commit and leave the app working.
 
-### Step 0: Spike / decisions (no commit, or a throwaway branch)
-- `npm i @videojs/html@10.8.0`, render a bare `<video-player><video-neutral-skin><video src>` and an
-  audio equivalent in a scratch page inside the app (Vue 2 + esbuild), and confirm:
-  - esbuild bundles it; nothing breaks under CSP; record the bundle-size delta.
-  - `Vue.config.ignoredElements` silences the warnings; reactivity of `src` swaps works.
-  - **Firefox duration override (risk 3)** is possible. If not, design the fallback.
-- Decide **preset skin + CSS vars** vs **ejected skin source** vs **custom `media-*` layout**
-  for (a) the chat audio player, (b) the simple video card, (c) the video modal.
-- Add a short findings section to this file before moving on.
+### Step 0: Spike / decisions ✅ Done (2026-12-07)
+
+Run outside the repo: `@videojs/html@10.8.0` installed in a scratch folder, bundled with the
+project's own esbuild 0.27.3 + Vue 2.6.14 (`vue.esm.js`), and run in headless Chrome and headless
+Firefox Developer Edition 162 against ffmpeg-generated test media. All checks passed in both
+browsers, except that headless Firefox blocked `play()` (autoplay policy, unrelated to video.js).
+**Not tested in the spike: Safari/WebKit.** Cover it in Step 7.
+
+#### Step 0 findings
+
+**Package**
+- Install only `@videojs/html` (pin `10.8.0`). It pulls in `@videojs/{core,element,media,
+  native-hls-video,spf,store,utils}` and the `video.js` 10 stub package (redirects, no player).
+  The long `peerDependencies` list (hls/dash/youtube/mux/…) is optional; none of it is needed.
+- The package ships its full docs in `node_modules/@videojs/html/docs/` (guides + reference).
+  Read those, not the website: they match the installed version exactly.
+- Entry points: `@videojs/html/video/player`, `@videojs/html/audio/player`,
+  `@videojs/html/ui/<name>` (one per control, e.g. `ui/play-button`, `ui/time-slider`),
+  `@videojs/html/i18n` (`registerI18n`).
+
+**Bundle size** (esbuild, minified, production; Plyr figure is JS only, its CSS is extra)
+
+| What | min | gzip |
+|---|---|---|
+| Plyr 3.8 (current) | 109 KiB | 33 KiB |
+| video.js custom layout (both players + the controls we use) | 102 KiB | 31 KiB |
+| video.js packaged skins (video + audio) | 428 KiB | 92 KiB |
+
+**Custom layout skeleton** (light DOM, no shadow root, verified):
+```pug
+audio-player(ref='player')
+  media-container
+    audio(ref='audioEl' :src='src' @loadedmetadata='…')
+    media-controls
+      media-play-button(:label.prop='…') //- children = our icons
+      media-time-slider(:disabled.prop='isUnplayable')
+        media-slider-track
+          media-slider-fill
+        media-slider-thumb
+      media-time(type='current')
+      media-time(type='duration')
+      media-mute-button
+      media-volume-slider
+        //- same track/fill/thumb children
+```
+- Video: `video-player` › `media-container` › `video(playsinline)` + `media-controls`, plus
+  `media-playback-rate-button` and `media-fullscreen-button`. `media-container` is what goes
+  fullscreen.
+- The components style nothing; we style them. Useful hooks: `media-play-button[data-paused]`,
+  `[data-ended]`, `[data-started]`; slider CSS vars `--media-slider-fill`,
+  `--media-slider-buffer`, `--media-slider-pointer` (percent strings); `[data-disabled]` on the
+  slider; `media-mute-button[data-volume-level]`; `media-controls[data-visible]`;
+  `[data-availability]` on optional controls.
+- ARIA is automatic: the container is `role=group` "Media player"; buttons are `role=button`
+  with a `tabindex`; the slider thumb is `role=slider` with `aria-valuemax`/`aria-valuetext`
+  ("0 seconds of 15 seconds"). Note: the ARIA lives on `media-slider-thumb`, not on
+  `media-time-slider`.
+- Keyboard shortcuts are not automatic: add `media-hotkey(keys='Space' action='togglePaused')`
+  etc. if we want them (see `docs/guides/keyboard-shortcuts.md`).
+
+**Vue 2 setup**
+- `Vue.config.ignoredElements` = exact list of the tags we use (the docs advise against
+  prefix regexes). Spike list: `video-player`, `audio-player`, `media-container`,
+  `media-controls`, `media-play-button`, `media-time-slider`, `media-slider-track`,
+  `media-slider-buffer`, `media-slider-fill`, `media-slider-thumb`, `media-time`,
+  `media-mute-button`, `media-volume-slider`, `media-fullscreen-button`,
+  `media-playback-rate-button` (+ `media-hotkey` if used). Result: 0 Vue warnings.
+- Use `.prop` for anything non-string or that must be a property (`label`, `disabled`). The
+  docs say a plain binding can become an attribute if Vue runs before the element is defined.
+
+**Player store** (`this.$refs.player.store`, available once mounted)
+- State: `paused`, `ended`, `started`, `waiting`, `currentTime`, `duration`, `seeking`,
+  `volume`, `muted`, `playbackRate`, `playbackRates`, `isFullscreen`, `error`, …
+- Actions: `play()` (returns a promise; can reject with `NotAllowedError`), `pause()`,
+  `seek(t)` (promise resolving to the actual position; waits for metadata itself),
+  `setVolume`, `setMuted`, `setPlaybackRate`, `requestFullscreen`, `exitFullscreen`.
+- Subscribe with `store.subscribe(fn)` (returns an unsubscribe function); unsubscribe in
+  `beforeDestroy`.
+- Mapping for our wrapper APIs: `togglePlay` → `store.paused ? play() : pause()`;
+  `reset` (was Plyr `stop`) → `pause()` + `seek(0)`; `isPlaying` → `!store.paused`;
+  `getCurrentTime` → `store.currentTime`.
+- Events: keep listening to native events on `<audio>`/`<video>` (`play`, `pause`, `playing`,
+  `ended`, `loadedmetadata`, `error`). Fullscreen: listen for `fullscreenchange` on `document`
+  and read `store.isFullscreen`.
+
+**Firefox #3150 duration fix** (verified in Chrome + Firefox 162):
+```js
+Object.defineProperty(audioEl, 'duration', { configurable: true, get: () => measuredDuration })
+audioEl.dispatchEvent(new Event('durationchange'))
+// store.duration -> measuredDuration; media-time(type='duration') shows it; seek() clamps to it
+```
+Why it works: `core/dist/default/core/store/features/time.js` reads `media.duration` in
+`resolveDuration()` on `durationchange`/`loadedmetadata`/`seeking`/`seeked`/`emptied`, and
+`seek()` clamps with `media.duration`. If a video.js upgrade changes that file, re-check this.
+Couldn't reproduce the bug itself: ffmpeg `-live 1` WebM got a correct estimate in Firefox 162.
+Check with a real Firefox voice recording in Step 7.
+
+**i18n**
+- Default labels are English: "Play"/"Pause", "Mute"/"Unmute", "Seek", "Volume",
+  "Current time", "Duration", "Enter fullscreen", "Playback rate, 1", "Media player", and
+  aria-valuetext like "0 seconds of 15 seconds". Full key list:
+  `docs/reference/api/translation-phrases.md` (~80 keys; we only need the ones our controls use).
+- `registerI18n('en', { buttons: { play: L('Play') }, slider: { seek: L('Seek') }, … })`
+  with no `<media-i18n>` wrapper updates already-mounted players live (verified). Our app
+  locale is fixed after `translations/init`, so registering once at startup (after init) is
+  enough.
+- ⚠️ Placeholder clash: video.js phrases use `{seconds}`, `{duration}` etc. Our `L()`/`template()`
+  replaces any unknown `{x}` with an empty string. Write those strings with the escape
+  `L('Seek forward {{seconds}} seconds')`, which `template()` turns back into `{seconds}`.
+
+**CSP**: the repo sets no Content-Security-Policy (nothing in the frontend, `chelonia.json` or
+Gruntfile). For reference, video.js needs `style-src 'unsafe-inline'`, plus `blob:` only for
+HLS/DASH, which we don't use.
 
 ### Step 1: Dependency + global setup
-- Add `@videojs/html` (exact pin, as with other deps). Keep `plyr` for now.
-- Register `Vue.config.ignoredElements` for `video-player`, `audio-player`(if any),
-  `/^video-.*-skin$/`, `/^audio-.*-skin$/`, `/^media-/`.
-- Add a small i18n bridge (e.g. `frontend/views/utils/videojsI18n.ts`) that calls
-  `registerI18n` with `L()` strings and re-runs on locale change.
+- Add `@videojs/html` pinned to `10.8.0`. Keep `plyr` for now.
+- Register `Vue.config.ignoredElements` in `frontend/main.ts` (next to
+  `Vue.config.errorHandler`) with the exact tag list from the findings, trimmed to what Steps 2
+  and 4 actually use.
+- Add an i18n bridge (e.g. `frontend/views/utils/videojsI18n.ts`) that calls
+  `registerI18n('en', …)` with `L()` strings for the keys our controls use. Call it after
+  `translations/init`. Mind the `{{placeholder}}` escape.
 - Gates: `npm run eslint`, `npm run typecheck`.
 
 ### Step 2: Migrate `GiVideoPlayer.vue`
-- Template: `video-player` → chosen skin → `video(playsinline)` (no `controls`) with
-  `source(:src :type)`. Map modes:
-  - `default`: play-large, play, progress, time, mute/volume, speed menu, fullscreen.
-  - `simple`: play, progress, mute/volume (no settings, no fullscreen).
-- Keep the public API the same: `getCurrentTime()` / `play()` / `pause()` / `togglePlay()` /
-  `isPlaying()` over `player.store`; `initialTime` → `store.seek()` on `loadedmetadata`; emit
-  `play/pause/ended/load/error`; emit `enterfullscreen`/`exitfullscreen` from `fullscreenchange`.
-- Keep `isTallerThanWider` handling. Use `aspect-ratio` on the skin in place of `.plyr` rules.
-- Drop or replace the `options` prop. No caller passes it, so remove it.
-- Add a `beforeDestroy` cleanup (the current component never destroys its Plyr instance).
+- Template: `video-player(ref='player')` › `media-container` › `video(ref='videoEl' playsinline)`
+  (no `controls`) with `source(:src :type)`, plus `media-controls` built per mode:
+  - `default`: big play overlay (our own button calling `togglePlay`), play, time slider,
+    current time, mute + volume, playback rate, fullscreen.
+  - `simple`: play, time slider, mute + volume (no rate, no fullscreen).
+- Keep the public API the same, implemented over `player.store` (see the mapping in the findings);
+  `initialTime` → `store.seek()` on `loadedmetadata`; emit `play/pause/ended/load/error`; emit
+  `enterfullscreen`/`exitfullscreen` from `fullscreenchange` + `store.isFullscreen`.
+- Keep `isTallerThanWider` handling. Use `aspect-ratio` on `media-container` in place of the `.plyr` rules.
+- Remove the `options` prop (no caller passes it).
+- Add a `beforeDestroy` cleanup (store unsubscribe; the current component never destroys its
+  Plyr instance).
 
 ### Step 3: Update `VideoViewerModal.vue`
-- Replace the `[data-plyr="fullscreen"]` blur with the new skin's fullscreen button (if it can be
-  reached through the shadow root), or drop it if focus behaves fine now.
-- Re-check the Space-key handler and the CTA hide/show logic on play/pause and mouse leave.
+- `[data-plyr="fullscreen"]` blur → `media-fullscreen-button` is light DOM, so
+  `matches('media-fullscreen-button')` works. Or drop the blur if focus behaves fine now.
+- Re-check the Space-key handler (don't double-toggle if we add a `media-hotkey` for Space) and
+  the CTA hide/show logic on play/pause and mouse leave.
 
 ### Step 4: Migrate `GiAudioPlayer.vue` (+ `AudioPlayerCard.vue`)
-- Template: audio skin or custom layout with play (hidden via `hideDefaultPlayButton`),
-  progress, current time, mute, volume. Minimal mode drops volume and shrinks the time label.
-- Port the Firefox #3150 duration fix using the mechanism chosen in Step 0.
-- Keep the API: `play/pause/togglePlay/reset` (reset = pause + `seek(0)`); relay
-  `play/pause/playing/ended`; `audio-metadata-loaded`/`audio-load-failed`.
+- Template: the custom audio layout from the findings. `hideDefaultPlayButton` →
+  `v-if` on `media-play-button`. Minimal mode → `v-if` off the mute/volume controls, plus
+  smaller time text.
+- `is-unplayable` → `:disabled.prop` on `media-time-slider` and `v-if` on the time display.
+- Port the Firefox #3150 fix with the `defineProperty` + `durationchange` snippet. Keep the
+  existing guard for "destroyed while measuring".
+- Keep the API: `play/pause/togglePlay/reset`; relay `play/pause/playing/ended` from native
+  `<audio>` events; `audio-metadata-loaded`/`audio-load-failed`.
 - `autoPlay` prop → `autoplay` attribute on `<audio>`.
 - Replace `::v-deep .plyr--audio` in `AudioPlayerCard.vue`.
-- Make sure `is-unplayable` (disabled / measuring) still blocks seeking and hides the time.
 
 ### Step 5: Theming
-- Map our variables onto `--media-accent-color: var(--primary_0)`, `--media-border-radius`,
-  `--media-border-color`, `--media-focus-ring-color`, `--media-font-family: inherit`,
-  `--media-scale-unit: 1rem`, and so on. Check both light and dark themes (audio skins follow
-  `color-scheme`, so make sure ours is set correctly).
-- Move responsive control hiding (narrow phones) into skin source or attributes.
-- New styles go in a new file `frontend/assets/style/components/_media_player.scss` (or into the
-  components' scoped styles).
+- No packaged skin, so no `--media-*` theme variables. We style the `media-*` elements
+  directly with our own variables (`--primary_0`, `--general_*`, `--text_*`), in the components'
+  scoped SCSS (light DOM, so scoped styles reach them). Port the visual rules from
+  `_plyr_override.scss` (audio pill with border/radius, focus styles, narrow-phone hiding of
+  the rate control).
+- Use our icon font (`icon-play`, `icon-pause`, volume icons) inside the buttons, toggled with
+  `[data-paused]` / `[data-volume-level]`.
+- Check light and dark themes, focus visibility, and contrast (WCAG AA).
 
 ### Step 6: Remove Plyr
 - Delete `frontend/assets/style/components/plyr/` and its `@use` in `main.scss`.
 - `npm uninstall plyr`; grep to confirm `plyr` appears nowhere in `frontend/`.
 - Run a production build (`NODE_ENV=production grunt build`) to check that clean-css doesn't
-  break any new selectors (see past `:has()` issue) and that skin styles survive minification.
+  break any new selectors (see past `:has()` issue) and that the new `media-*` styles survive minification.
 
 ### Step 7: Verification (manual matrix)
 Chrome, Firefox, Safari (desktop) + iOS Safari, Android Chrome:
