@@ -29,7 +29,7 @@
     .loading-box(v-else :style='ephemeral.imgLoadingBoxStyles')
 
   .c-video-card(v-else-if='isVideo')
-    video-player.c-video-player(
+    gi-video-player.c-video-player(
       ref='videoPlayer'
       v-if='isVideoReady'
       :src='mediaObjectURL'
@@ -112,7 +112,7 @@
 import { getFileExtension, getFileType, formatBytesDecimal, checkBrowserVideoMimeTypeSupport } from '@view-utils/filters.ts'
 import { MESSAGE_VARIANTS, CHATROOM_ATTACHMENT_TYPES } from '@model/contracts/shared/constants.js'
 import { L } from '@common/common.js'
-import VideoPlayer from '../video-viewer/VideoPlayer.vue'
+import GiVideoPlayer from '../video-viewer/GiVideoPlayer.vue'
 import AudioPlayerCard from '../audio-player/AudioPlayerCard.vue'
 import Tooltip from '@components/Tooltip.vue'
 
@@ -121,7 +121,7 @@ export default {
   components: {
     Tooltip,
     AudioPlayerCard,
-    VideoPlayer
+    GiVideoPlayer
   },
   inject: ['attachmentUtils'],
   props: {

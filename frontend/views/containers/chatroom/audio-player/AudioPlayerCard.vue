@@ -14,7 +14,7 @@
     .c-file-name.has-ellipsis(v-if='attachment.name' :title='attachment.name') {{ attachment.name }}
     .c-file-size(v-if='size') {{ size }}
 
-  audio-player.c-audio-player-controls(
+  gi-audio-player.c-audio-player-controls(
     ref='audioPlayer'
     :key='src || "audio-player"'
     :hideDefaultPlayButton='true'
@@ -35,14 +35,14 @@
 </template>
 
 <script>
-import AudioPlayer from '@components/AudioPlayer.vue'
+import GiAudioPlayer from '@components/GiAudioPlayer.vue'
 import { CHATROOM_ATTACHMENT_TYPES } from '@model/contracts/shared/constants.js'
 import { getMimeTypeEssence } from '@containers/chatroom/voice-recording/voice-recording-utils.ts'
 
 export default {
   name: 'AudioPlayerCard',
   components: {
-    AudioPlayer
+    GiAudioPlayer
   },
   inject: ['attachmentUtils'],
   props: {

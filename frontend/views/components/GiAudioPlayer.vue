@@ -10,7 +10,7 @@ import { measureAudioDuration } from '@containers/chatroom/voice-recording/voice
 import { isFirefox } from '@view-utils/filters.ts'
 
 export default {
-  name: 'AudioPlayer',
+  name: 'GiAudioPlayer',
   props: {
     src: {
       type: String,
@@ -90,10 +90,10 @@ export default {
       this.$emit('audio-metadata-loaded')
     },
     onAudioError (e) {
-      // AudioPlayer.vue can still be used in the UI when src prop isn't passed yet.
+      // GiAudioPlayer.vue can still be used in the UI when src prop isn't passed yet.
       // If the error is caused by this missing src, just ignore it.
       if (!this.src) { return }
-      console.error('AudioPlayer.vue caught error:', e.target?.error || e)
+      console.error('GiAudioPlayer.vue caught error:', e.target?.error || e)
       this.$emit('audio-load-failed', e)
     },
     initPlayer () {

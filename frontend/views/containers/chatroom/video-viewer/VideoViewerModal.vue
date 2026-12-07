@@ -32,7 +32,7 @@
             i.icon-exclamation-triangle
             i18n This video format is not supported by your browser. Please use a different browser to view it.
 
-        video-player.c-video-player.for-video-modal(
+        gi-video-player.c-video-player.for-video-modal(
           v-else
           ref='videoPlayer'
           :key='currentVideo.videoUrl'
@@ -69,7 +69,7 @@ import { mapGetters } from 'vuex'
 import sbp from '@sbp/sbp'
 import { CLOSE_MODAL } from '@utils/events.js'
 import AvatarUser from '@components/AvatarUser.vue'
-import VideoPlayer from '@containers/chatroom/video-viewer/VideoPlayer.vue'
+import GiVideoPlayer from '@containers/chatroom/video-viewer/GiVideoPlayer.vue'
 import trapFocus from '@utils/trapFocus.ts'
 import { formatBytesDecimal, checkBrowserVideoMimeTypeSupport } from '@view-utils/filters.ts'
 
@@ -78,7 +78,7 @@ export default {
   mixins: [trapFocus],
   components: {
     AvatarUser,
-    VideoPlayer
+    GiVideoPlayer
   },
   props: {
     videos: Array,

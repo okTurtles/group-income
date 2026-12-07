@@ -17,7 +17,7 @@
 import Plyr from 'plyr'
 
 export default {
-  name: 'VideoPlayer',
+  name: 'GiVideoPlayer',
   props: {
     src: {
       type: String,
