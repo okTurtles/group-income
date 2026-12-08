@@ -159,6 +159,7 @@
     "@sbp/okturtles.eventqueue": "1.2.1",
     "@sbp/okturtles.events": "1.0.1",
     "@sbp/sbp": "2.4.1",
+    "@videojs/html": "10.6.0",
     "babel-plugin-module-resolver": "5.0.0",
     "babel-plugin-root-import": "6.6.0",
     "bottleneck": "2.19.5",

@@ -1,7 +1,7 @@
 # Migrate Plyr → Video.js v10 (#3207)
 
 Reference: https://videojs.org/docs/framework/html/guides/migrate-from-plyr
-Target package: `@videojs/html` (latest `10.8.0` at time of writing). Note that the old
+Target package: `@videojs/html`, pinned to `10.6.0` (see Step 1 for why not the latest, `10.8.0`). Note that the old
 `video.js` npm package is **not** the new player. Do not install it.
 
 ## 1. Current Plyr footprint
@@ -66,7 +66,7 @@ Each step should be its own commit and leave the app working.
 
 ### Step 0: Spike / decisions ✅ Done (2026-12-07)
 
-Run outside the repo: `@videojs/html@10.8.0` installed in a scratch folder, bundled with the
+Run outside the repo: `@videojs/html@10.8.0` (then re-run on `10.6.0`, same results) installed in a scratch folder, bundled with the
 project's own esbuild 0.27.3 + Vue 2.6.14 (`vue.esm.js`), and run in headless Chrome and headless
 Firefox Developer Edition 162 against ffmpeg-generated test media. All checks passed in both
 browsers, except that headless Firefox blocked `play()` (autoplay policy, unrelated to video.js).
@@ -75,7 +75,7 @@ browsers, except that headless Firefox blocked `play()` (autoplay policy, unrela
 #### Step 0 findings
 
 **Package**
-- Install only `@videojs/html` (pin `10.8.0`). It pulls in `@videojs/{core,element,media,
+- Install only `@videojs/html`. It pulls in `@videojs/{core,element,media,
   native-hls-video,spf,store,utils}` and the `video.js` 10 stub package (redirects, no player).
   The long `peerDependencies` list (hls/dash/youtube/mux/…) is optional; none of it is needed.
 - The package ships its full docs in `node_modules/@videojs/html/docs/` (guides + reference).
@@ -90,7 +90,7 @@ browsers, except that headless Firefox blocked `play()` (autoplay policy, unrela
 |---|---|---|
 | Plyr 3.8 (current) | 109 KiB | 33 KiB |
 | video.js custom layout (both players + the controls we use) | 102 KiB | 31 KiB |
-| video.js packaged skins (video + audio) | 428 KiB | 92 KiB |
+| video.js packaged skins (video + audio) | 428 KiB (646 KiB on 10.6.0) | 92 KiB (138 KiB on 10.6.0) |
 
 **Custom layout skeleton** (light DOM, no shadow root, verified):
 ```pug
@@ -178,15 +178,35 @@ Check with a real Firefox voice recording in Step 7.
 Gruntfile). For reference, video.js needs `style-src 'unsafe-inline'`, plus `blob:` only for
 HLS/DASH, which we don't use.
 
-### Step 1: Dependency + global setup
-- Add `@videojs/html` pinned to `10.8.0`. Keep `plyr` for now.
-- Register `Vue.config.ignoredElements` in `frontend/main.ts` (next to
-  `Vue.config.errorHandler`) with the exact tag list from the findings, trimmed to what Steps 2
-  and 4 actually use.
-- Add an i18n bridge (e.g. `frontend/views/utils/videojsI18n.ts`) that calls
-  `registerI18n('en', …)` with `L()` strings for the keys our controls use. Call it after
-  `translations/init`. Mind the `{{placeholder}}` escape.
-- Gates: `npm run eslint`, `npm run typecheck`.
+### Step 1: Dependency + global setup ✅ Done (2026-12-07)
+- Added `@videojs/html` **`10.6.0`** (exact pin via `.npmrc` `save-exact`). Not `10.8.0`: the
+  repo's `.npmrc` sets `min-release-age=14` days and 10.8.0 came out on 2026-12-05. 10.6.0
+  (2026-11-20) was the newest allowed version. All Step 0 checks were re-run on 10.6.0 in Chrome
+  and Firefox with identical results, and `time.js` (the duration fix) is unchanged.
+  **Follow-up:** bump to the latest allowed version before the PR merges (10.8.0 is allowed
+  from 2026-12-19), then re-check the duration fix.
+- Lockfile adds only `@videojs/*`, `video.js` (v10 stub), `@lit/*`, `@lit-labs/ssr-dom-shim`,
+  `@svta/cml-*`, `signal-polyfill`. `npm audit` reports nothing new for these packages.
+- Plyr is kept until Step 6.
+- New `frontend/views/utils/videojs.ts`:
+  - `VIDEOJS_ELEMENTS`: the exact tag list. **Add a tag there whenever a template starts
+    using a new `media-*` element**, or Vue will warn.
+  - `registerVideojsTranslations()`: `registerI18n('en', …)` with `L()` strings for the
+    keys of those controls, using `{{placeholder}}` escapes (verified against `stringTemplate.ts`).
+- `frontend/main.ts`: `Vue.config.ignoredElements = VIDEOJS_ELEMENTS` before
+  `Vue.config.errorHandler`; `registerVideojsTranslations()` right after the
+  `translations/init` try/catch (outside it, so a label problem can't trigger the "Fatal error"
+  alert).
+- Browser support: Video.js 10 needs Safari / iOS 16.4+ (`docs/guides/browser-support.md`),
+  because it ships ES2022 syntax (e.g. class static blocks) that our esbuild config doesn't
+  lower. Since `main.ts` imports it, the whole app needs Safari / iOS 16.4+. A lazy-loading
+  variant with a native-controls fallback was tried on 2026-12-08 and reverted in favour of
+  this simpler setup.
+- The new `L()` strings reach `strings/*.json` at release time, like any other new string.
+- Known limitation: spoken durations in `aria-valuetext` ("15 seconds") are formatted by
+  video.js for the `en` locale and stay English. That's acceptable; revisit only if needed.
+- Gates passed: `npx eslint` on the changed files, `npm run typecheck`. Not run yet in the app:
+  nothing renders a video.js element until Step 2.
 
 ### Step 2: Migrate `GiVideoPlayer.vue`
 - Template: `video-player(ref='player')` › `media-container` › `video(ref='videoEl' playsinline)`
