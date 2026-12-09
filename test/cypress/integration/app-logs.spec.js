@@ -81,6 +81,7 @@ describe('Application logs export', () => {
         expect(file.connection).not.to.have.property('error')
         expect(file.connection.state).to.be.oneOf(['connecting', 'open', 'reconnecting', 'offline', 'closed'])
         expect(file.connection.degraded).to.be.a('boolean')
+        expect(file.connection.refused).to.be.a('boolean')
         expect(file.connection.wanted).to.be.above(0)
         // With journals, the contract IDs are kept.
         expect(file.connection.missing).to.be.an('array')
@@ -125,6 +126,7 @@ describe('Application logs export', () => {
       // counted.
       expect(connection.missing).to.be.a('number')
       expect(connection.pending).to.be.a('number')
+      expect(connection.refused).to.be.a('boolean')
     })
     cy.getByDT('appLogsMsg').should('not.exist')
   })
