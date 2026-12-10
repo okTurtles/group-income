@@ -1,6 +1,6 @@
 <template lang="pug">
 .c-gi-video-player(
-  :class='{ "is-taller-than-wider": ephemeral.isTallerThanWider }'
+  :class='rootClasses'
   @click.stop=''
 )
   //- Video.js (@videojs/html) custom elements. Every tag used here must be listed in
@@ -76,6 +76,10 @@ export default {
     initialTime: {
       type: Number, // Floating point number in seconds
       required: false
+    },
+    isForVideoModal: {
+      type: Boolean,
+      default: false
     }
   },
   data () {
@@ -84,13 +88,20 @@ export default {
         unsubscribeStore: null
       },
       ephemeral: {
-        isTallerThanWider: false
+        isTallerThanWider: false,
+        isFullscreen: false
       }
     }
   },
   computed: {
     isDefaultMode () {
       return this.mode === 'default'
+    },
+    rootClasses () {
+      return {
+        'is-taller-than-wider': this.ephemeral.isTallerThanWider,
+        'for-video-modal': this.isForVideoModal
+      }
     }
   },
   methods: {
@@ -129,21 +140,25 @@ export default {
       const store = this.getStore()
       return Boolean(store) && !store.paused
     },
-    subscribeToStore () {
+    initStoreSubscription () {
       const store = this.getStore()
       if (!store) { return }
 
-      let wasFullscreen = store.isFullscreen
-      this.config.unsubscribeStore = store.subscribe(() => {
-        if (store.isFullscreen !== wasFullscreen) {
-          wasFullscreen = store.isFullscreen
-          this.$emit(wasFullscreen ? 'enterfullscreen' : 'exitfullscreen')
-        }
-      })
+      this.ephemeral.isFullscreen = store.isFullscreen
+      this.config.unsubscribeStore = store.subscribe(this.onStoreChange)
+    },
+    onStoreChange () {
+      const store = this.getStore()
+
+      // Check if the fullscreen mode is entered or exited.
+      if (store.isFullscreen !== this.ephemeral.isFullscreen) {
+        this.$emit(store.isFullscreen ? 'enterfullscreen' : 'exitfullscreen')
+        this.ephemeral.isFullscreen = store.isFullscreen
+      }
     }
   },
   mounted () {
-    this.subscribeToStore()
+    this.initStoreSubscription()
   },
   beforeDestroy () {
     this.config.unsubscribeStore?.()
@@ -157,11 +172,13 @@ export default {
 
 $phone_narrow: 430px;
 $controls-color: #fff;
+$slider-track-height: 0.3125rem;
+$slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
 
 // Video.js UI components bring no styles of their own. They expose their state as data-* attributes
 // (e.g. [data-paused], [data-muted], [data-fullscreen], [data-visible]) and the slider progress as
 // CSS custom properties (--media-slider-fill, --media-slider-buffer).
-// (Reference: node_modules/@videojs/html/docs/guides/build-your-own-skin.md)
+// (Reference: https://videojs.org/docs/framework/html/guides/build-your-own-skin)
 
 .c-gi-video-player {
   position: relative;
@@ -197,7 +214,7 @@ $controls-color: #fff;
   object-fit: contain;
 }
 
-// Controls hidden by Video.js because the feature isn't available (e.g. volume on iOS) get the 'hidden' attribute.
+// Video.js hides some controls by itself when the feature isn't available on the device, using the 'hidden' attribute (e.g. volume on iOS).
 // Make sure our display rules below don't override it.
 [hidden] {
   display: none !important;
@@ -321,20 +338,22 @@ $controls-color: #fff;
 }
 
 .c-volume-slider {
-  flex-shrink: 0;
-  width: 4.5rem;
-  margin-right: 0.25rem;
+  flex: 0 1 5.625rem;
+  min-width: 3.75rem;
+  max-width: 5.625rem;
+  margin: 0 0.3125rem;
 
   @include phone {
-    width: 3.75rem;
+    min-width: 0;
+    max-width: 3.75rem;
   }
 }
 
 .c-slider-track {
   position: relative;
   width: 100%;
-  height: 0.3125rem;
-  border-radius: 9999px;
+  height: $slider-track-height;
+  border-radius: calc(#{$slider-track-height} / 2);
   background-color: rgba(255, 255, 255, 0.25);
 }
 
@@ -349,7 +368,7 @@ $controls-color: #fff;
 
 .c-slider-buffer {
   width: var(--media-slider-buffer);
-  background-color: rgba(255, 255, 255, 0.4);
+  background-color: rgba(255, 255, 255, 0.25);
 }
 
 .c-slider-fill {
@@ -364,7 +383,7 @@ $controls-color: #fff;
   height: 0.8125rem;
   border-radius: 50%;
   background-color: $controls-color;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
+  box-shadow: $slider-thumb-shadow;
   transform: translateX(-50%);
 
   &:focus-visible {

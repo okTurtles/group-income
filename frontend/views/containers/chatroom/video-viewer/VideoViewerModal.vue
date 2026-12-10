@@ -32,13 +32,14 @@
             i.icon-exclamation-triangle
             i18n This video format is not supported by your browser. Please use a different browser to view it.
 
-        gi-video-player.c-video-player.for-video-modal(
+        gi-video-player.c-video-player(
           v-else
           ref='videoPlayer'
           :key='currentVideo.videoUrl'
           :src='currentVideo.videoUrl'
           :mimeType='currentVideo.mimeType'
           :initialTime='ephemeral.currentIndex === initialIndex ? initialTime : undefined'
+          :isForVideoModal='true'
           @play='onVideoPlay'
           @pause='onVideoPause'
           @enterfullscreen='onVideoFullscreenChange'
