@@ -119,3 +119,12 @@ $cta-zindex: 3;
     box-shadow: 0 0 0 2px var(--viewer-cta-box-shadow-color);
   }
 }
+
+// Theme for Video.js video player UI components.
+@mixin gi-video-player-theme {
+  --player-container-bg-color: #000;
+  --player-controls-text-color: #fff;
+  --player-feature-color: var(--primary_0);
+  --player-slider-track-bg-color: rgba(255, 255, 255, 0.25);
+  --player-controls-bg: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
+}

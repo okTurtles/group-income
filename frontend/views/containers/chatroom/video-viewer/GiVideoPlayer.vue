@@ -170,9 +170,9 @@ export default {
 
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";
+@import "@assets/style/components/_media-viewer_utils.scss";
 
 $phone_narrow: 430px;
-$controls-color: #fff;
 $slider-track-height: 0.3125rem;
 
 // Video.js UI components bring no styles of their own. They expose their state as data-* attributes
@@ -181,6 +181,7 @@ $slider-track-height: 0.3125rem;
 // (Reference: https://videojs.org/docs/framework/html/guides/build-your-own-skin)
 
 .c-gi-video-player {
+  @include gi-video-player-theme;
   position: relative;
   aspect-ratio: 16/9;
 
@@ -204,7 +205,7 @@ $slider-track-height: 0.3125rem;
   max-height: 100%;
   overflow: hidden;
   border-radius: inherit;
-  background-color: #000;
+  background-color: var(--player-container-bg-color);
 }
 
 .c-video-el {
@@ -220,16 +221,6 @@ $slider-track-height: 0.3125rem;
   display: none !important;
 }
 
-// Icons inside the buttons, shown per state.
-.c-play-btn:not([data-paused]) .c-when-paused,
-.c-play-btn[data-paused] .c-when-playing,
-.c-mute-btn:not([data-muted]) .c-when-muted,
-.c-mute-btn[data-muted] .c-when-unmuted,
-.c-fullscreen-btn:not([data-fullscreen]) .c-when-fullscreen,
-.c-fullscreen-btn[data-fullscreen] .c-when-not-fullscreen {
-  display: none;
-}
-
 .c-play-large {
   position: absolute;
   top: 50%;
@@ -242,8 +233,8 @@ $slider-track-height: 0.3125rem;
   height: 4rem;
   padding-left: 0.25rem; // optical centering of the play icon
   border-radius: 50%;
-  background-color: $primary_0;
-  color: $controls-color;
+  background-color: var(--player-feature-color);
+  color: var(--player-controls-text-color);
   font-size: 1.25rem;
   cursor: pointer;
   transform: translate(-50%, -50%);
@@ -253,7 +244,7 @@ $slider-track-height: 0.3125rem;
   }
 
   &:focus-visible {
-    outline: 2px solid $controls-color;
+    outline: 2px solid var(--player-controls-text-color);
     outline-offset: 2px;
   }
 }
@@ -268,8 +259,8 @@ $slider-track-height: 0.3125rem;
   align-items: center;
   column-gap: 0.25rem;
   padding: 1.5rem 0.5rem 0.5rem;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
-  color: $controls-color;
+  background: var(--player-controls-bg);
+  color: var(--player-controls-text-color);
   transition: opacity 250ms ease-in-out;
 
   // Hide the controls while the user is idle, but keep them while one of them has focus.
@@ -292,11 +283,11 @@ $slider-track-height: 0.3125rem;
 
   &:hover,
   &:focus-visible {
-    background-color: $primary_0;
+    background-color: var(--player-feature-color);
   }
 
   &:focus-visible {
-    outline: 2px solid $controls-color;
+    outline: 2px solid var(--player-controls-text-color);
     outline-offset: -2px;
   }
 }
@@ -354,7 +345,7 @@ $slider-track-height: 0.3125rem;
   width: 100%;
   height: $slider-track-height;
   border-radius: calc(#{$slider-track-height} / 2);
-  background-color: rgba(255, 255, 255, 0.25);
+  background-color: var(--player-slider-track-bg-color);
 }
 
 .c-slider-buffer,
@@ -368,12 +359,12 @@ $slider-track-height: 0.3125rem;
 
 .c-slider-buffer {
   width: var(--media-slider-buffer);
-  background-color: rgba(255, 255, 255, 0.25);
+  background-color: var(--player-slider-track-bg-color);
 }
 
 .c-slider-fill {
   width: var(--media-slider-fill);
-  background-color: $primary_0;
+  background-color: var(--player-feature-color);
 }
 
 .c-slider-thumb {
@@ -382,13 +373,23 @@ $slider-track-height: 0.3125rem;
   width: 0.8125rem;
   height: 0.8125rem;
   border-radius: 50%;
-  background-color: $controls-color;
+  background-color: var(--player-controls-text-color);
   box-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
   transform: translateX(-50%);
 
   &:focus-visible {
-    outline: 2px solid $primary_0;
+    outline: 2px solid var(--player-feature-color);
     outline-offset: 2px;
   }
+}
+
+// Icons inside the buttons are toggled by the data-* attributes (e.g. [data-paused]) which are internally set by Video.js.
+.c-play-btn:not([data-paused]) .c-when-paused,
+.c-play-btn[data-paused] .c-when-playing,
+.c-mute-btn:not([data-muted]) .c-when-muted,
+.c-mute-btn[data-muted] .c-when-unmuted,
+.c-fullscreen-btn:not([data-fullscreen]) .c-when-fullscreen,
+.c-fullscreen-btn[data-fullscreen] .c-when-not-fullscreen {
+  display: none;
 }
 </style>
