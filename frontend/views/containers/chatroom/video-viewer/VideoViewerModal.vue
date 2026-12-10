@@ -2,8 +2,6 @@
 .c-video-viewer-modal
   .c-video-viewer-content(
     :class='{ "nav-buttons-hidden": ephemeral.hideCtas.navButtons }'
-    @mouseenter='onMouseEnter'
-    @mouseleave='onMouseLeave'
   )
     header.c-modal-header(:class='{ "is-hidden": ephemeral.hideCtas.header }')
       template(v-if='currentVideo')
@@ -44,6 +42,7 @@
           @pause='onVideoPause'
           @enterfullscreen='onVideoFullscreenChange'
           @exitfullscreen='onVideoFullscreenChange'
+          @controls-visibility-change='onControlsVisibilityChange'
         )
 
       button.is-icon.c-video-nav-btn.is-prev(
@@ -161,30 +160,13 @@ export default {
       }
       this.matchMedia.isDesktop = this.matchMedia.handler.matches
     },
-    onMouseEnter () {
-      this.ephemeral.hideCtas.header = false
-      this.ephemeral.hideCtas.navButtons = false
-    },
     onVideoPlay () {
-      if (this.matchMedia.isDesktop) {
-        this.ephemeral.hideCtas.header = true
-      }
       this.ephemeral.hideCtas.navButtons = true
-    },
-    onVideoPause () {
-      this.ephemeral.hideCtas.header = false
-      this.ephemeral.hideCtas.navButtons = false
     },
     onVideoFullscreenChange () {
       const currentActiveElement = document.activeElement
       if (currentActiveElement && currentActiveElement.matches('[data-plyr="fullscreen"]')) {
         currentActiveElement.blur()
-      }
-    },
-    onMouseLeave () {
-      if (this.matchMedia.isDesktop && this.$refs.videoPlayer.isPlaying()) {
-        this.ephemeral.hideCtas.header = true
-        this.ephemeral.hideCtas.navButtons = true
       }
     },
     selectNextVideo () {
@@ -201,6 +183,10 @@ export default {
       if (e.code === 'Space') {
         this.$refs.videoPlayer.togglePlay()
       }
+    },
+    onControlsVisibilityChange (isVisible) {
+      this.ephemeral.hideCtas.header = !isVisible
+      this.ephemeral.hideCtas.navButtons = !isVisible
     }
   },
   created () {

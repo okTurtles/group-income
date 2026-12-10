@@ -89,7 +89,8 @@ export default {
       },
       ephemeral: {
         isTallerThanWider: false,
-        isFullscreen: false
+        isFullscreen: false,
+        isControlsVisible: false
       }
     }
   },
@@ -145,6 +146,8 @@ export default {
       if (!store) { return }
 
       this.ephemeral.isFullscreen = store.isFullscreen
+      this.ephemeral.isControlsVisible = store.controlsVisible
+
       this.config.unsubscribeStore = store.subscribe(this.onStoreChange)
     },
     onStoreChange () {
@@ -154,6 +157,12 @@ export default {
       if (store.isFullscreen !== this.ephemeral.isFullscreen) {
         this.$emit(store.isFullscreen ? 'enterfullscreen' : 'exitfullscreen')
         this.ephemeral.isFullscreen = store.isFullscreen
+      }
+
+      if (store.controlsVisible !== this.ephemeral.isControlsVisible) {
+        this.$emit('controls-visibility-change', store.controlsVisible)
+        console.log('!@# controls-visibility-change', store.controlsVisible)
+        this.ephemeral.isControlsVisible = store.controlsVisible
       }
     }
   },
@@ -173,7 +182,6 @@ export default {
 $phone_narrow: 430px;
 $controls-color: #fff;
 $slider-track-height: 0.3125rem;
-$slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
 
 // Video.js UI components bring no styles of their own. They expose their state as data-* attributes
 // (e.g. [data-paused], [data-muted], [data-fullscreen], [data-visible]) and the slider progress as
@@ -242,7 +250,7 @@ $slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 4
   height: 4rem;
   padding-left: 0.25rem; // optical centering of the play icon
   border-radius: 50%;
-  background-color: var(--primary_0);
+  background-color: $primary_0;
   color: $controls-color;
   font-size: 1.25rem;
   cursor: pointer;
@@ -292,7 +300,7 @@ $slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 4
 
   &:hover,
   &:focus-visible {
-    background-color: var(--primary_0);
+    background-color: $primary_0;
   }
 
   &:focus-visible {
@@ -373,7 +381,7 @@ $slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 4
 
 .c-slider-fill {
   width: var(--media-slider-fill);
-  background-color: var(--primary_0);
+  background-color: $primary_0;
 }
 
 .c-slider-thumb {
@@ -383,11 +391,11 @@ $slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 4
   height: 0.8125rem;
   border-radius: 50%;
   background-color: $controls-color;
-  box-shadow: $slider-thumb-shadow;
+  box-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
   transform: translateX(-50%);
 
   &:focus-visible {
-    outline: 2px solid var(--primary_0);
+    outline: 2px solid $primary_0;
     outline-offset: 2px;
   }
 }
