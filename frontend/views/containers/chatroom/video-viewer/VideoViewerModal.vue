@@ -2,6 +2,8 @@
 .c-video-viewer-modal
   .c-video-viewer-content(
     :class='{ "nav-buttons-hidden": ephemeral.hideCtas.navButtons }'
+    @mouseenter='onMouseEnter'
+    @mouseleave='onMouseLeave'
   )
     header.c-modal-header(:class='{ "is-hidden": ephemeral.hideCtas.header }')
       template(v-if='currentVideo')
@@ -39,9 +41,9 @@
           :initialTime='ephemeral.currentIndex === initialIndex ? initialTime : undefined'
           :isForVideoModal='true'
           @play='onVideoPlay'
+          @pause='onVideoPause'
           @enterfullscreen='onVideoFullscreenChange'
           @exitfullscreen='onVideoFullscreenChange'
-          @controls-visibility-change='onControlsVisibilityChange'
         )
 
       button.is-icon.c-video-nav-btn.is-prev(
@@ -109,6 +111,10 @@ export default {
           navButtons: false
         },
         hideCta: false
+      },
+      matchMedia: {
+        handler: null,
+        isDesktop: false
       }
     }
   },
@@ -148,13 +154,37 @@ export default {
     close () {
       sbp('okTurtles.events/emit', CLOSE_MODAL, 'VideoViewerModal')
     },
+    initMatchMedia () {
+      this.matchMedia.handler = window.matchMedia('(min-width: 769px) and (hover: hover) and (pointer: fine)')
+      this.matchMedia.handler.onchange = (e) => {
+        this.matchMedia.isDesktop = e.matches
+      }
+      this.matchMedia.isDesktop = this.matchMedia.handler.matches
+    },
+    onMouseEnter () {
+      this.ephemeral.hideCtas.header = false
+      this.ephemeral.hideCtas.navButtons = false
+    },
     onVideoPlay () {
+      if (this.matchMedia.isDesktop) {
+        this.ephemeral.hideCtas.header = true
+      }
       this.ephemeral.hideCtas.navButtons = true
+    },
+    onVideoPause () {
+      this.ephemeral.hideCtas.header = false
+      this.ephemeral.hideCtas.navButtons = false
     },
     onVideoFullscreenChange () {
       const currentActiveElement = document.activeElement
       if (currentActiveElement && currentActiveElement.matches('[data-plyr="fullscreen"]')) {
         currentActiveElement.blur()
+      }
+    },
+    onMouseLeave () {
+      if (this.matchMedia.isDesktop && this.$refs.videoPlayer.isPlaying()) {
+        this.ephemeral.hideCtas.header = true
+        this.ephemeral.hideCtas.navButtons = true
       }
     },
     selectNextVideo () {
@@ -171,10 +201,6 @@ export default {
       if (e.code === 'Space') {
         this.$refs.videoPlayer.togglePlay()
       }
-    },
-    onControlsVisibilityChange (isVisible) {
-      this.ephemeral.hideCtas.header = !isVisible
-      this.ephemeral.hideCtas.navButtons = !isVisible
     }
   },
   created () {
@@ -183,12 +209,17 @@ export default {
     } else {
       this.ephemeral.currentIndex = this.initialIndex || 0
       this.ephemeral.videosToShow = this.videos
+
+      this.initMatchMedia()
     }
   },
   mounted () {
     window.addEventListener('keyup', this.keyUpHandler)
   },
   beforeDestroy () {
+    if (this.matchMedia.handler) {
+      this.matchMedia.handler.onchange = null
+    }
     window.removeEventListener('keyup', this.keyUpHandler)
   }
 }
@@ -242,7 +273,7 @@ export default {
     height: 120%;
   }
 
-  .is-hidden {
+  &.is-hidden {
     transform: translateY(-200%);
   }
 }

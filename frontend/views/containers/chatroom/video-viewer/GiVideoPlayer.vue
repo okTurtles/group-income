@@ -89,8 +89,7 @@ export default {
       },
       ephemeral: {
         isTallerThanWider: false,
-        isFullscreen: false,
-        isControlsVisible: false
+        isFullscreen: false
       }
     }
   },
@@ -146,7 +145,6 @@ export default {
       if (!store) { return }
 
       this.ephemeral.isFullscreen = store.isFullscreen
-      this.ephemeral.isControlsVisible = store.controlsVisible
 
       this.config.unsubscribeStore = store.subscribe(this.onStoreChange)
     },
@@ -157,11 +155,6 @@ export default {
       if (store.isFullscreen !== this.ephemeral.isFullscreen) {
         this.$emit(store.isFullscreen ? 'enterfullscreen' : 'exitfullscreen')
         this.ephemeral.isFullscreen = store.isFullscreen
-      }
-
-      if (store.controlsVisible !== this.ephemeral.isControlsVisible) {
-        this.$emit('controls-visibility-change', store.controlsVisible)
-        this.ephemeral.isControlsVisible = store.controlsVisible
       }
     }
   },
