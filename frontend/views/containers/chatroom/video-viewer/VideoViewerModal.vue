@@ -39,7 +39,6 @@
           :initialTime='ephemeral.currentIndex === initialIndex ? initialTime : undefined'
           :isForVideoModal='true'
           @play='onVideoPlay'
-          @pause='onVideoPause'
           @enterfullscreen='onVideoFullscreenChange'
           @exitfullscreen='onVideoFullscreenChange'
           @controls-visibility-change='onControlsVisibilityChange'
@@ -110,10 +109,6 @@ export default {
           navButtons: false
         },
         hideCta: false
-      },
-      matchMedia: {
-        handler: null,
-        isDesktop: false
       }
     }
   },
@@ -153,13 +148,6 @@ export default {
     close () {
       sbp('okTurtles.events/emit', CLOSE_MODAL, 'VideoViewerModal')
     },
-    initMatchMedia () {
-      this.matchMedia.handler = window.matchMedia('(min-width: 769px) and (hover: hover) and (pointer: fine)')
-      this.matchMedia.handler.onchange = (e) => {
-        this.matchMedia.isDesktop = e.matches
-      }
-      this.matchMedia.isDesktop = this.matchMedia.handler.matches
-    },
     onVideoPlay () {
       this.ephemeral.hideCtas.navButtons = true
     },
@@ -195,17 +183,12 @@ export default {
     } else {
       this.ephemeral.currentIndex = this.initialIndex || 0
       this.ephemeral.videosToShow = this.videos
-
-      this.initMatchMedia()
     }
   },
   mounted () {
     window.addEventListener('keyup', this.keyUpHandler)
   },
   beforeDestroy () {
-    if (this.matchMedia.handler) {
-      this.matchMedia.handler.onchange = null
-    }
     window.removeEventListener('keyup', this.keyUpHandler)
   }
 }

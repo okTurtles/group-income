@@ -161,7 +161,6 @@ export default {
 
       if (store.controlsVisible !== this.ephemeral.isControlsVisible) {
         this.$emit('controls-visibility-change', store.controlsVisible)
-        console.log('!@# controls-visibility-change', store.controlsVisible)
         this.ephemeral.isControlsVisible = store.controlsVisible
       }
     }
