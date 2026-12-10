@@ -247,10 +247,6 @@ export default {
     .c-audio-player-controls {
       max-width: 100%;
       min-width: 0;
-
-      ::v-deep .plyr--audio {
-        min-width: 0;
-      }
     }
 
     .c-error {

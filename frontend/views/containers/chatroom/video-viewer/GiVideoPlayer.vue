@@ -3,8 +3,6 @@
   :class='rootClasses'
   @click.stop=''
 )
-  //- Video.js (@videojs/html) custom elements. Every tag used here must be listed in
-  //- VIDEOJS_ELEMENTS (@view-utils/videojs.ts). Docs: node_modules/@videojs/html/docs/
   video-player.c-player(ref='player')
     media-container.c-container
       video.c-video-el(
@@ -353,6 +351,10 @@ $slider-track-height: 0.3125rem;
     outline: 2px solid var(--player-feature-color);
     outline-offset: 2px;
   }
+}
+
+.c-mute-btn i {
+  font-size: 1.2em;
 }
 
 // Icons inside the buttons are toggled by the data-* attributes (e.g. [data-paused]) which are internally set by Video.js.

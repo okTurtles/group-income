@@ -19,6 +19,7 @@ export const VIDEOJS_ELEMENTS: string[] = [
   'media-slider-buffer',
   'media-slider-fill',
   'media-slider-thumb',
+  'media-slider-value',
   'media-time',
   'media-mute-button',
   'media-volume-slider',
