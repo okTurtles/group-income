@@ -84,12 +84,8 @@ export default {
   },
   data () {
     return {
-      config: {
-        unsubscribeStore: null
-      },
       ephemeral: {
-        isTallerThanWider: false,
-        isFullscreen: false
+        isTallerThanWider: false
       }
     }
   },
@@ -139,31 +135,7 @@ export default {
     isPlaying () {
       const store = this.getStore()
       return Boolean(store) && !store.paused
-    },
-    initStoreSubscription () {
-      const store = this.getStore()
-      if (!store) { return }
-
-      this.ephemeral.isFullscreen = store.isFullscreen
-
-      this.config.unsubscribeStore = store.subscribe(this.onStoreChange)
-    },
-    onStoreChange () {
-      const store = this.getStore()
-
-      // Check if the fullscreen mode is entered or exited.
-      if (store.isFullscreen !== this.ephemeral.isFullscreen) {
-        this.$emit(store.isFullscreen ? 'enterfullscreen' : 'exitfullscreen')
-        this.ephemeral.isFullscreen = store.isFullscreen
-      }
     }
-  },
-  mounted () {
-    this.initStoreSubscription()
-  },
-  beforeDestroy () {
-    this.config.unsubscribeStore?.()
-    this.config.unsubscribeStore = null
   }
 }
 </script>
