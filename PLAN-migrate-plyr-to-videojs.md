@@ -199,9 +199,11 @@ HLS/DASH, which we don't use.
   alert).
 - Browser support: Video.js 10 needs Safari / iOS 16.4+ (`docs/guides/browser-support.md`),
   because it ships ES2022 syntax (e.g. class static blocks) that our esbuild config doesn't
-  lower. Since `main.ts` imports it, the whole app needs Safari / iOS 16.4+. A lazy-loading
-  variant with a native-controls fallback was tried on 2026-12-08 and reverted in favour of
-  this simpler setup.
+  lower. This doesn't change our browser support: the app already needs Safari / iOS 16.4+
+  because of regex lookbehind (`frontend/views/utils/markdown-utils.ts`, and `eventsAfter` in
+  `@chelonia/lib` in the service worker), and the project decided in #1970 (2024-06) not to
+  support browsers without lookbehind. No action needed. (A lazy-loading variant with a
+  native-controls fallback was tried on 2026-12-08 and reverted.)
 - The new `L()` strings reach `strings/*.json` at release time, like any other new string.
 - Known limitation: spoken durations in `aria-valuetext` ("15 seconds") are formatted by
   video.js for the `en` locale and stay English. That's acceptable; revisit only if needed.
@@ -221,6 +223,36 @@ HLS/DASH, which we don't use.
 - Remove the `options` prop (no caller passes it).
 - Add a `beforeDestroy` cleanup (store unsubscribe; the current component never destroys its
   Plyr instance).
+
+#### Step 2 notes ✅ Done (2026-12-08)
+- Layout follows `docs/guides/build-your-own-skin.md`: `media-controls` › `media-controls-content`
+  (the controls row; it gets `[data-visible]`). The big play overlay is a second
+  `media-play-button` (shown only while `[data-paused]`), not our own button.
+- Added to `VIDEOJS_ELEMENTS`: `media-controls-content`, and `media-gesture`
+  (`type='tap' pointer='mouse' action='togglePaused'`), which keeps Plyr's click-on-video to
+  play/pause. Touch taps show/hide the controls instead.
+- Each element is registered by a side-effect import in `GiVideoPlayer.vue`
+  (`@videojs/html/video/player`, `@videojs/html/ui/<name>`).
+- Fullscreen events come from `store.subscribe()` comparing `store.isFullscreen` (not
+  `fullscreenchange`), so they also cover the video-element fullscreen fallback (iOS).
+- New icons in `_icons.scss`: `compress`, `volume-mute`, `volume-up` (Font Awesome 5, already in
+  our font files).
+- Styles: functional styles in the component's scoped SCSS (control bar over the video, sliders
+  via `--media-slider-fill` / `--media-slider-buffer`, state icons via `[data-paused]`,
+  `[data-muted]`, `[data-fullscreen]`, `[hidden]` respected for unavailable controls). Stylelint
+  rejects custom-element type selectors (`selector-type-no-unknown`), so style them via `c-`
+  classes. Avoid `:has()` (clean-css issue): idle hiding uses `:not([data-visible]):not(:focus-within)`.
+  Polishing is Step 5.
+- The playback-rate control is now a button that cycles rates (shows e.g. "1.5×"), not Plyr's
+  settings menu.
+- Checked in headless Chrome with the component compiled by the project's esbuild Vue plugin:
+  0 Vue warnings, all custom elements defined, `play/pause/togglePlay/isPlaying/getCurrentTime`,
+  `play`/`pause`/`load` events, `initialTime` (4.5 s → 4.50), mouse click on the video, simple
+  mode (no time/rate/fullscreen/overlay), portrait video in the modal, ARIA labels.
+  **Not verified: fullscreen** (headless Chrome refuses it: "not granted"). Check
+  `enterfullscreen`/`exitfullscreen` by hand in Step 7.
+- `VideoViewerModal.vue` still blurs `[data-plyr="fullscreen"]`; it simply never matches now.
+  Fixed in Step 3.
 
 ### Step 3: Update `VideoViewerModal.vue`
 - `[data-plyr="fullscreen"]` blur → `media-fullscreen-button` is light DOM, so
@@ -271,3 +303,23 @@ Chrome, Firefox, Safari (desktop) + iOS Safari, Android Chrome:
 
 ### Step 8: Follow-ups (outside this PR)
 - Same migration in groupincome.org, podcast, okturtles.org (per the issue note).
+- **Firefox: wrong duration for some MP4 videos** (found 2026-12-10, not caused by this migration:
+  prod Plyr shows the same bug).
+  - Symptom: in Firefox, pressing play makes the time slider jump to the end. `video.duration`
+    grows together with `currentTime` (e.g. 1.13 → 6.55), while `media-time` looks correct.
+  - Sample file: `.claude/migrate-to-videojs/dnd-text-issue.mp4` (git-ignored; a screen recording).
+    It's a regular (not fragmented) MP4: video only, `moov` at the end, and a 2-entry edit list
+    (`elst` `[(300, 500), (38800, 1000)]` at timescale 6000). The header length is right
+    (`mvhd` 6.517 s).
+  - Cause (measured in Firefox Developer Edition 163): over a `blob:` URL, which is how the app
+    loads attachments, Firefox takes the duration from the first edit-list entry (0.05 s) and
+    then raises it to match playback. Over a plain HTTP URL it corrects itself to 6.55 s right away.
+    Chrome is fine.
+  - Ruled out: the "seek past the end" workaround (`currentTime = 1e101` / `99999` leaves it at
+    0.05 s), and measuring with `decodeAudioData` like the #3150 audio fix (this video has no
+    audio track).
+  - Possible fix: when Firefox reports a duration shorter than the MP4 header says, read the
+    length from the blob (`moov` → `mvhd` timescale/duration; the blob is already in memory),
+    then give it to the player the same way as the #3150 audio fix: override `duration` on the
+    `<video>` element and fire `durationchange` (see Step 0 findings).
+    Recordings from other sources (WebM, fragmented MP4) may need their own check.
