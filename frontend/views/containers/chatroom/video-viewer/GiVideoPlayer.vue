@@ -13,10 +13,6 @@
         @pause='$emit("pause")'
         @ended='$emit("ended")'
         @error='$emit("error")'
-        @waiting='onMediaWaiting'
-        @canplay='onMediaCanPlay'
-        @seeked='onMediaCanPlay'
-        @playing='onMediaCanPlay'
       )
         source(:src='src' :type='mimeType')
 
@@ -88,8 +84,7 @@ export default {
   data () {
     return {
       ephemeral: {
-        isTallerThanWider: false,
-        isLoading: false
+        isTallerThanWider: false
       }
     }
   },
@@ -100,8 +95,7 @@ export default {
     rootClasses () {
       return {
         'is-taller-than-wider': this.ephemeral.isTallerThanWider,
-        'for-video-modal': this.isForVideoModal,
-        'is-loading': this.ephemeral.isLoading
+        'for-video-modal': this.isForVideoModal
       }
     }
   },
@@ -121,13 +115,6 @@ export default {
       }
 
       this.$emit('load')
-    },
-    onMediaWaiting () {
-      // Playback stopped because the next data isn't available yet. (Shows the loading stripes on the time slider.)
-      this.ephemeral.isLoading = true
-    },
-    onMediaCanPlay () {
-      this.ephemeral.isLoading = false
     },
     getCurrentTime () {
       return this.getStore()?.currentTime || 0

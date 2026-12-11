@@ -13,7 +13,6 @@
 
 $gi-player-slider-track-height: 0.3125rem;
 $gi-player-slider-thumb-size: 0.8125rem;
-$gi-player-loading-stripe-size: 1.5625rem;
 
 // Theme for the video player. (The video is always shown on a black background, so it doesn't follow the light/dark theme.)
 @mixin gi-video-player-theme {
@@ -23,7 +22,6 @@ $gi-player-loading-stripe-size: 1.5625rem;
   --player-slider-track-bg-color: rgba(255, 255, 255, 0.25);
   --player-slider-thumb-bg-color: #fff;
   --player-slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
-  --player-slider-loading-stripe-color: rgba(35, 40, 47, 0.6);
   --player-controls-bg: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
   --player-tooltip-bg-color: #fff;
   --player-tooltip-text-color: #4a5464;
@@ -39,7 +37,6 @@ $gi-player-loading-stripe-size: 1.5625rem;
   --player-slider-track-bg-color: var(--general_0);
   --player-slider-thumb-bg-color: var(--background_0);
   --player-slider-thumb-shadow: 0 0 0 1px var(--general_0);
-  --player-slider-loading-stripe-color: rgba(35, 40, 47, 0.6);
   --player-tooltip-bg-color: var(--text_0);
   --player-tooltip-text-color: var(--background_0);
 }
@@ -149,50 +146,6 @@ $gi-player-loading-stripe-size: 1.5625rem;
     &:focus-visible {
       outline: 2px solid var(--player-feature-color);
       outline-offset: 2px;
-    }
-  }
-
-  // Animated stripes on the time slider while the media is waiting for data.
-  // The player component adds the 'is-loading' class to its root element.
-  .is-loading .c-time-slider .c-slider-track::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    border-radius: inherit;
-    background-image:
-      linear-gradient(
-        -45deg,
-        var(--player-slider-loading-stripe-color) 25%,
-        transparent 25%,
-        transparent 50%,
-        var(--player-slider-loading-stripe-color) 50%,
-        var(--player-slider-loading-stripe-color) 75%,
-        transparent 75%,
-        transparent
-      );
-    background-size: $gi-player-loading-stripe-size $gi-player-loading-stripe-size;
-    animation:
-      gi-player-loading-stripes 1s linear infinite,
-      // The stripes appear only after 250ms so that a short wait (e.g. a quick seek) doesn't make them flicker.
-      gi-player-delayed-appear 1ms linear 250ms both;
-  }
-
-  @keyframes gi-player-loading-stripes {
-    to {
-      background-position: $gi-player-loading-stripe-size 0;
-    }
-  }
-
-  @keyframes gi-player-delayed-appear {
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
     }
   }
 }

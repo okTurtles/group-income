@@ -10,11 +10,8 @@
         @error='onAudioError'
         @play='onAudioPlay'
         @pause='$emit("pause")'
-        @playing='onAudioPlaying'
+        @playing='$emit("playing")'
         @ended='$emit("ended")'
-        @waiting='onMediaWaiting'
-        @canplay='onMediaCanPlay'
-        @seeked='onMediaCanPlay'
       )
         source(:src='src' :type='mimeType' @error='onAudioError')
 
@@ -83,7 +80,6 @@ export default {
     return {
       ephemeral: {
         hasStarted: false,
-        isLoading: false,
         isMeasuringDuration: false,
         isDestroyed: false
       }
@@ -99,7 +95,6 @@ export default {
     rootClasses () {
       return {
         'is-unplayable': this.isUnplayable,
-        'is-loading': this.ephemeral.isLoading,
         'is-minimal': this.isMinimalMode
       }
     }
@@ -150,17 +145,6 @@ export default {
       if (!this.src) { return }
       console.error('GiAudioPlayer.vue caught error:', e.target?.error || e)
       this.$emit('audio-load-failed', e)
-    },
-    onMediaWaiting () {
-      // Playback stopped because the next data isn't available yet. (Shows the loading stripes on the time slider.)
-      this.ephemeral.isLoading = true
-    },
-    onMediaCanPlay () {
-      this.ephemeral.isLoading = false
-    },
-    onAudioPlaying () {
-      this.ephemeral.isLoading = false
-      this.$emit('playing')
     },
     onAudioPlay () {
       this.ephemeral.hasStarted = true
