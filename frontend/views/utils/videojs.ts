@@ -58,6 +58,7 @@ export function registerVideojsTranslations (): void {
     time: {
       current: L('Current time'),
       duration: L('Duration'),
+      remaining: L('Remaining'),
       position: L('{{current}} of {{duration}}'),
       unknown: L('Media not loaded, unknown time.')
     },

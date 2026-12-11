@@ -1,0 +1,242 @@
+// Shared styles for the Video.js media players: GiVideoPlayer.vue and GiAudioPlayer.vue.
+//
+// Video.js UI components bring no styles of their own. They expose their state as data-* attributes
+// (e.g. [data-paused], [data-muted], [data-disabled], [data-pointing]) and the slider positions as
+// CSS custom properties (--media-slider-fill, --media-slider-buffer, --media-slider-pointer).
+// (Reference: https://videojs.org/docs/framework/html/guides/build-your-own-skin)
+//
+// - The theme mixins define the --player-* color variables. Include one in the player's root element.
+// - The other mixins output rules for the class names shared by both players' templates (.c-control-btn, .c-slider etc.).
+//   Include them at the top level of the player component's scoped <style>.
+//
+// NOTE: This file relies on "@assets/style/_variables.scss" being imported before it.
+
+$gi-player-slider-track-height: 0.3125rem;
+$gi-player-slider-thumb-size: 0.8125rem;
+$gi-player-loading-stripe-size: 1.5625rem;
+
+// Theme for the video player. (The video is always shown on a black background, so it doesn't follow the light/dark theme.)
+@mixin gi-video-player-theme {
+  --player-container-bg-color: #000;
+  --player-controls-text-color: #fff;
+  --player-feature-color: var(--primary_0);
+  --player-slider-track-bg-color: rgba(255, 255, 255, 0.25);
+  --player-slider-thumb-bg-color: #fff;
+  --player-slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
+  --player-slider-loading-stripe-color: rgba(35, 40, 47, 0.6);
+  --player-controls-bg: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
+  --player-tooltip-bg-color: #fff;
+  --player-tooltip-text-color: #4a5464;
+}
+
+// Theme for the audio player.
+@mixin gi-audio-player-theme {
+  --player-controls-bg: var(--general_2);
+  --player-controls-text-color: var(--text_0);
+  --player-control-hover-bg-color: var(--text_0);
+  --player-control-hover-text-color: var(--background_0);
+  --player-feature-color: var(--primary_0);
+  --player-slider-track-bg-color: var(--general_0);
+  --player-slider-thumb-bg-color: var(--background_0);
+  --player-slider-thumb-shadow: 0 0 0 1px var(--general_0);
+  --player-slider-loading-stripe-color: rgba(35, 40, 47, 0.6);
+  --player-tooltip-bg-color: var(--text_0);
+  --player-tooltip-text-color: var(--background_0);
+}
+
+// Buttons, time display and the icons inside the buttons.
+@mixin gi-player-common {
+  // Video.js hides some controls by itself when the feature isn't available on the device, using the 'hidden' attribute (e.g. volume on iOS).
+  // Make sure our display rules don't override it.
+  [hidden] {
+    display: none !important;
+  }
+
+  // Base button styles. Each player adds its own hover/focus styles.
+  .c-control-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    border-radius: $radius;
+    font-size: $size_5;
+    cursor: pointer;
+  }
+
+  .c-mute-btn i {
+    font-size: 1.2em;
+  }
+
+  .c-time {
+    flex-shrink: 0;
+    padding: 0 0.25rem;
+    font-size: $size_5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Icons inside the buttons are toggled by the data-* attributes (e.g. [data-paused]) which are internally set by Video.js.
+  .c-play-btn:not([data-paused]) .c-when-paused,
+  .c-play-btn[data-paused] .c-when-playing,
+  .c-mute-btn:not([data-muted]) .c-when-muted,
+  .c-mute-btn[data-muted] .c-when-unmuted,
+  .c-fullscreen-btn:not([data-fullscreen]) .c-when-fullscreen,
+  .c-fullscreen-btn[data-fullscreen] .c-when-not-fullscreen {
+    display: none;
+  }
+}
+
+// Time slider + volume slider. (Each player sizes .c-volume-slider itself.)
+@mixin gi-player-slider {
+  .c-slider {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 1.25rem;
+    cursor: pointer;
+    touch-action: none;
+
+    &[data-disabled] {
+      cursor: default;
+      pointer-events: none;
+    }
+  }
+
+  .c-time-slider {
+    flex-grow: 1;
+    min-width: 0;
+    margin: 0 0.5rem;
+  }
+
+  .c-slider-track {
+    position: relative;
+    width: 100%;
+    height: $gi-player-slider-track-height;
+    border-radius: calc(#{$gi-player-slider-track-height} / 2);
+    background-color: var(--player-slider-track-bg-color);
+  }
+
+  .c-slider-buffer,
+  .c-slider-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: inherit;
+  }
+
+  .c-slider-buffer {
+    width: var(--media-slider-buffer);
+    background-color: var(--player-slider-track-bg-color);
+  }
+
+  .c-slider-fill {
+    width: var(--media-slider-fill);
+    background-color: var(--player-feature-color);
+  }
+
+  .c-slider-thumb {
+    position: absolute;
+    left: var(--media-slider-fill);
+    width: $gi-player-slider-thumb-size;
+    height: $gi-player-slider-thumb-size;
+    border-radius: 50%;
+    background-color: var(--player-slider-thumb-bg-color);
+    box-shadow: var(--player-slider-thumb-shadow);
+    transform: translateX(-50%);
+
+    &:focus-visible {
+      outline: 2px solid var(--player-feature-color);
+      outline-offset: 2px;
+    }
+  }
+
+  // Animated stripes on the time slider while the media is waiting for data.
+  // The player component adds the 'is-loading' class to its root element.
+  .is-loading .c-time-slider .c-slider-track::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: inherit;
+    background-image:
+      linear-gradient(
+        -45deg,
+        var(--player-slider-loading-stripe-color) 25%,
+        transparent 25%,
+        transparent 50%,
+        var(--player-slider-loading-stripe-color) 50%,
+        var(--player-slider-loading-stripe-color) 75%,
+        transparent 75%,
+        transparent
+      );
+    background-size: $gi-player-loading-stripe-size $gi-player-loading-stripe-size;
+    animation:
+      gi-player-loading-stripes 1s linear infinite,
+      // The stripes appear only after 250ms so that a short wait (e.g. a quick seek) doesn't make them flicker.
+      gi-player-delayed-appear 1ms linear 250ms both;
+  }
+
+  @keyframes gi-player-loading-stripes {
+    to {
+      background-position: $gi-player-loading-stripe-size 0;
+    }
+  }
+
+  @keyframes gi-player-delayed-appear {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+// Tooltip above the time slider that shows the time at the mouse position
+// Template: media-slider-value.c-slider-value(type='pointer') inside media-time-slider.
+// --media-slider-pointer is the mouse position on the slider in %, and [data-pointing] is set while the mouse is over the slider. (both set by Video.js)
+@mixin gi-player-slider-tooltip {
+  .c-slider-value {
+    position: absolute;
+    bottom: 100%;
+    left: var(--media-slider-pointer);
+    z-index: 3;
+    margin-bottom: 0.625rem;
+    padding: 0.3125rem 0.5rem;
+    border-radius: $radius-large;
+    background-color: var(--player-tooltip-bg-color);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    color: var(--player-tooltip-text-color);
+    font-size: $size_5;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 0.625rem) scale(0.8);
+    transform-origin: 50% 100%;
+    transition: transform 200ms ease 100ms, opacity 200ms ease 100ms;
+
+    // Tooltip arrow
+    &::before {
+      content: "";
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      border-top: 4px solid var(--player-tooltip-bg-color);
+      border-right: 4px solid transparent;
+      border-left: 4px solid transparent;
+      transform: translateX(-50%);
+    }
+
+    .c-time-slider[data-pointing] &,
+    .c-time-slider[data-dragging] & {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+  }
+}

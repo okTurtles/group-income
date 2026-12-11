@@ -119,28 +119,3 @@ $cta-zindex: 3;
     box-shadow: 0 0 0 2px var(--viewer-cta-box-shadow-color);
   }
 }
-
-// Theme for Video.js video player UI components.
-@mixin gi-video-player-theme {
-  --player-container-bg-color: #000;
-  --player-controls-text-color: #fff;
-  --player-feature-color: var(--primary_0);
-  --player-slider-track-bg-color: rgba(255, 255, 255, 0.25);
-  --player-controls-bg: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
-  --player-tooltip-bg-color: #fff;
-  --player-tooltip-text-color: #4a5464;
-}
-
-// Theme for Video.js audio player UI components.
-@mixin gi-audio-player-theme {
-  --player-controls-bg: var(--general_2);
-  --player-controls-text-color: var(--text_0);
-  --player-control-hover-bg-color: var(--text_0);
-  --player-control-hover-text-color: var(--background_0);
-  --player-feature-color: var(--primary_0);
-  --player-slider-track-bg-color: var(--general_0);
-  --player-slider-thumb-bg-color: var(--background_0);
-  --player-slider-thumb-shadow: 0 0 0 1px var(--general_0);
-  --player-tooltip-bg-color: var(--text_0);
-  --player-tooltip-text-color: var(--background_0);
-}

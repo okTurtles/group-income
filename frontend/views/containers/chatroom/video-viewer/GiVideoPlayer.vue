@@ -13,6 +13,10 @@
         @pause='$emit("pause")'
         @ended='$emit("ended")'
         @error='$emit("error")'
+        @waiting='onMediaWaiting'
+        @canplay='onMediaCanPlay'
+        @seeked='onMediaCanPlay'
+        @playing='onMediaCanPlay'
       )
         source(:src='src' :type='mimeType')
 
@@ -33,6 +37,7 @@
               media-slider-buffer.c-slider-buffer
               media-slider-fill.c-slider-fill
             media-slider-thumb.c-slider-thumb
+            media-slider-value.c-slider-value(type='pointer')
 
           media-time.c-time(v-if='isDefaultMode' type='current')
 
@@ -83,7 +88,8 @@ export default {
   data () {
     return {
       ephemeral: {
-        isTallerThanWider: false
+        isTallerThanWider: false,
+        isLoading: false
       }
     }
   },
@@ -94,7 +100,8 @@ export default {
     rootClasses () {
       return {
         'is-taller-than-wider': this.ephemeral.isTallerThanWider,
-        'for-video-modal': this.isForVideoModal
+        'for-video-modal': this.isForVideoModal,
+        'is-loading': this.ephemeral.isLoading
       }
     }
   },
@@ -114,6 +121,13 @@ export default {
       }
 
       this.$emit('load')
+    },
+    onMediaWaiting () {
+      // Playback stopped because the next data isn't available yet. (Shows the loading stripes on the time slider.)
+      this.ephemeral.isLoading = true
+    },
+    onMediaCanPlay () {
+      this.ephemeral.isLoading = false
     },
     getCurrentTime () {
       return this.getStore()?.currentTime || 0
@@ -140,15 +154,14 @@ export default {
 
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";
-@import "@assets/style/components/_media-viewer_utils.scss";
+@import "@assets/style/components/_gi-media-player.scss";
 
 $phone_narrow: 430px;
-$slider-track-height: 0.3125rem;
 
-// Video.js UI components bring no styles of their own. They expose their state as data-* attributes
-// (e.g. [data-paused], [data-muted], [data-fullscreen], [data-visible]) and the slider progress as
-// CSS custom properties (--media-slider-fill, --media-slider-buffer).
-// (Reference: https://videojs.org/docs/framework/html/guides/build-your-own-skin)
+// Styles shared with GiAudioPlayer.vue (Reference: @assets/style/components/_gi-media-player.scss)
+@include gi-player-common;
+@include gi-player-slider;
+@include gi-player-slider-tooltip;
 
 .c-gi-video-player {
   @include gi-video-player-theme;
@@ -183,12 +196,6 @@ $slider-track-height: 0.3125rem;
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-// Video.js hides some controls by itself when the feature isn't available on the device, using the 'hidden' attribute (e.g. volume on iOS).
-// Make sure our display rules below don't override it.
-[hidden] {
-  display: none !important;
 }
 
 .c-play-large {
@@ -241,16 +248,6 @@ $slider-track-height: 0.3125rem;
 }
 
 .c-control-btn {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  min-width: 2rem;
-  height: 2rem;
-  border-radius: $radius;
-  font-size: $size_5;
-  cursor: pointer;
-
   &:hover,
   &:focus-visible {
     background-color: var(--player-feature-color);
@@ -275,29 +272,6 @@ $slider-track-height: 0.3125rem;
   }
 }
 
-.c-time {
-  flex-shrink: 0;
-  padding: 0 0.25rem;
-  font-size: $size_5;
-  font-variant-numeric: tabular-nums;
-}
-
-// Time slider + volume slider
-.c-slider {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 1.25rem;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.c-time-slider {
-  flex-grow: 1;
-  min-width: 0;
-  margin: 0 0.5rem;
-}
-
 .c-volume-slider {
   flex: 0 1 5.625rem;
   min-width: 3.75rem;
@@ -308,62 +282,5 @@ $slider-track-height: 0.3125rem;
     min-width: 0;
     max-width: 3.75rem;
   }
-}
-
-.c-slider-track {
-  position: relative;
-  width: 100%;
-  height: $slider-track-height;
-  border-radius: calc(#{$slider-track-height} / 2);
-  background-color: var(--player-slider-track-bg-color);
-}
-
-.c-slider-buffer,
-.c-slider-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: inherit;
-}
-
-.c-slider-buffer {
-  width: var(--media-slider-buffer);
-  background-color: var(--player-slider-track-bg-color);
-}
-
-.c-slider-fill {
-  width: var(--media-slider-fill);
-  background-color: var(--player-feature-color);
-}
-
-.c-slider-thumb {
-  position: absolute;
-  left: var(--media-slider-fill);
-  width: 0.8125rem;
-  height: 0.8125rem;
-  border-radius: 50%;
-  background-color: var(--player-controls-text-color);
-  box-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
-  transform: translateX(-50%);
-
-  &:focus-visible {
-    outline: 2px solid var(--player-feature-color);
-    outline-offset: 2px;
-  }
-}
-
-.c-mute-btn i {
-  font-size: 1.2em;
-}
-
-// Icons inside the buttons are toggled by the data-* attributes (e.g. [data-paused]) which are internally set by Video.js.
-.c-play-btn:not([data-paused]) .c-when-paused,
-.c-play-btn[data-paused] .c-when-playing,
-.c-mute-btn:not([data-muted]) .c-when-muted,
-.c-mute-btn[data-muted] .c-when-unmuted,
-.c-fullscreen-btn:not([data-fullscreen]) .c-when-fullscreen,
-.c-fullscreen-btn[data-fullscreen] .c-when-not-fullscreen {
-  display: none;
 }
 </style>
