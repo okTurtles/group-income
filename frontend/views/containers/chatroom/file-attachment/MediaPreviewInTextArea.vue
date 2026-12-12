@@ -278,5 +278,9 @@ button.c-attachment-remove-btn {
   font-size: 0.75rem;
   background-color: $text_1;
   color: $general_1;
+
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
 }
 </style>

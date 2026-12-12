@@ -1,5 +1,11 @@
 <template lang="pug">
-.c-video-viewer-modal
+//- Focus moves into the modal when it opens (v-focus), so that the focus trap (keydownHandler) can keep it inside.
+.c-video-viewer-modal(
+  role='dialog'
+  tabindex='-1'
+  :aria-label='L("Video viewer")'
+  v-focus=''
+)
   .c-video-viewer-content(
     :class='{ "nav-buttons-hidden": ephemeral.hideCtas.navButtons }'
     @mouseenter='onMouseEnter'
@@ -32,17 +38,16 @@
             i.icon-exclamation-triangle
             i18n This video format is not supported by your browser. Please use a different browser to view it.
 
-        video-player.c-video-player.for-video-modal(
+        gi-video-player.c-video-player(
           v-else
           ref='videoPlayer'
           :key='currentVideo.videoUrl'
           :src='currentVideo.videoUrl'
           :mimeType='currentVideo.mimeType'
           :initialTime='ephemeral.currentIndex === initialIndex ? initialTime : undefined'
+          :isForVideoModal='true'
           @play='onVideoPlay'
           @pause='onVideoPause'
-          @enterfullscreen='onVideoFullscreenChange'
-          @exitfullscreen='onVideoFullscreenChange'
         )
 
       button.is-icon.c-video-nav-btn.is-prev(
@@ -69,7 +74,7 @@ import { mapGetters } from 'vuex'
 import sbp from '@sbp/sbp'
 import { CLOSE_MODAL } from '@utils/events.js'
 import AvatarUser from '@components/AvatarUser.vue'
-import VideoPlayer from '@containers/chatroom/video-viewer/VideoPlayer.vue'
+import GiVideoPlayer from '@containers/chatroom/video-viewer/GiVideoPlayer.vue'
 import trapFocus from '@utils/trapFocus.ts'
 import { formatBytesDecimal, checkBrowserVideoMimeTypeSupport } from '@view-utils/filters.ts'
 
@@ -78,7 +83,7 @@ export default {
   mixins: [trapFocus],
   components: {
     AvatarUser,
-    VideoPlayer
+    GiVideoPlayer
   },
   props: {
     videos: Array,
@@ -174,12 +179,6 @@ export default {
       this.ephemeral.hideCtas.header = false
       this.ephemeral.hideCtas.navButtons = false
     },
-    onVideoFullscreenChange () {
-      const currentActiveElement = document.activeElement
-      if (currentActiveElement && currentActiveElement.matches('[data-plyr="fullscreen"]')) {
-        currentActiveElement.blur()
-      }
-    },
     onMouseLeave () {
       if (this.matchMedia.isDesktop && this.$refs.videoPlayer.isPlaying()) {
         this.ephemeral.hideCtas.header = true
@@ -196,9 +195,17 @@ export default {
         this.ephemeral.currentIndex -= 1
       }
     },
-    keyUpHandler (e) {
-      if (e.code === 'Space') {
-        this.$refs.videoPlayer.togglePlay()
+    keydownHandler (e) {
+      this.trapFocus(e)
+
+      // Pressing Space on a focused button (e.g. the player's own play/mute buttons, or the close button) already activates that button.
+      // So only toggle play/pause when the focus isn't on a button.
+      const isOnButton = Boolean(e.target.closest?.('button, [role="button"]'))
+
+      // e.repeat: ignore the repeated keydown events fired while the key is held down.
+      if (e.code === 'Space' && !e.repeat && !isOnButton) {
+        e.preventDefault()
+        this.$refs.videoPlayer?.togglePlay()
       }
     }
   },
@@ -213,13 +220,13 @@ export default {
     }
   },
   mounted () {
-    window.addEventListener('keyup', this.keyUpHandler)
+    document.addEventListener('keydown', this.keydownHandler)
   },
   beforeDestroy () {
     if (this.matchMedia.handler) {
       this.matchMedia.handler.onchange = null
     }
-    window.removeEventListener('keyup', this.keyUpHandler)
+    document.removeEventListener('keydown', this.keydownHandler)
   }
 }
 </script>
@@ -232,6 +239,11 @@ export default {
   @include media-viewer-modal-container($zindex-media-viewer);
   display: flex;
   flex-direction: column;
+
+  &:focus {
+    // The modal itself receives focus only programmatically (v-focus), so no focus ring is needed on it.
+    outline: none;
+  }
 
   .is-dark-theme & {
     --viewer-bg-color: var(--general_2);
@@ -259,6 +271,10 @@ export default {
     max-width: 68rem;
     border-radius: 0.375rem;
   }
+
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
 }
 
 .c-modal-header {
@@ -272,7 +288,7 @@ export default {
     height: 120%;
   }
 
-  .is-hidden {
+  &.is-hidden {
     transform: translateY(-200%);
   }
 }
