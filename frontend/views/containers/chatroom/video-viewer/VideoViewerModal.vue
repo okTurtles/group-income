@@ -271,6 +271,10 @@ export default {
     max-width: 68rem;
     border-radius: 0.375rem;
   }
+
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
 }
 
 .c-modal-header {

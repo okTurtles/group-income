@@ -270,4 +270,16 @@ $phone_narrow: 430px;
     max-width: 3.75rem;
   }
 }
+
+.c-slider-track {
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
+}
+
+.c-slider-thumb {
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
+}
 </style>

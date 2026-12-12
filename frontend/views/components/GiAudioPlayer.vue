@@ -217,6 +217,11 @@ $minimal-slider-thumb-size: 0.625rem;
   border-radius: $radius-large;
   background: var(--player-controls-bg);
   color: var(--player-controls-text-color);
+
+  @include if-forced-color-mode {
+    margin-top: 0.5rem;
+    padding: 0 0.25rem;
+  }
 }
 
 .c-control-btn {
@@ -257,12 +262,21 @@ $minimal-slider-thumb-size: 0.625rem;
     height: $minimal-slider-track-height;
     border-radius: calc(#{$minimal-slider-track-height} / 2);
   }
+
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
 }
 
 .c-slider-thumb {
   .is-minimal & {
     width: $minimal-slider-thumb-size;
     height: $minimal-slider-thumb-size;
+  }
+
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+    background-color: $text_0;
   }
 }
 </style>
