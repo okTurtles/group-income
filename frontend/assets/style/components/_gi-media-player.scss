@@ -1,3 +1,5 @@
+@use "../variables" as v;
+
 // Shared styles for the Video.js media players: GiVideoPlayer.vue and GiAudioPlayer.vue.
 //
 // Video.js UI components bring no styles of their own. They expose their state as data-* attributes
@@ -112,6 +114,10 @@ $gi-player-slider-thumb-size: 0.8125rem;
     height: $gi-player-slider-track-height;
     border-radius: calc(#{$gi-player-slider-track-height} / 2);
     background-color: var(--player-slider-track-bg-color);
+
+    @include v.if-forced-color-mode {
+      border: 1px solid $text_0;
+    }
   }
 
   .c-slider-buffer,
@@ -146,6 +152,10 @@ $gi-player-slider-thumb-size: 0.8125rem;
     &:focus-visible {
       outline: 2px solid var(--player-feature-color);
       outline-offset: 2px;
+    }
+
+    @include v.if-forced-color-mode {
+      border: 1px solid $text_0;
     }
   }
 }

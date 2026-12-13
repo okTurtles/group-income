@@ -46,9 +46,11 @@
 import './audio-player-utils.ts'
 import { measureAudioDuration } from '@containers/chatroom/voice-recording/voice-recording-utils.ts'
 import { isFirefox } from '@view-utils/filters.ts'
+import mediaPlayerMixin from '@view-utils/mediaPlayerMixin.ts'
 
 export default {
   name: 'GiAudioPlayer',
+  mixins: [mediaPlayerMixin],
   props: {
     src: {
       type: String,
@@ -100,11 +102,6 @@ export default {
     }
   },
   methods: {
-    getStore () {
-      // The player store that holds the playback state and actions:
-      // https://videojs.org/docs/framework/html/reference/api/player-store
-      return this.$refs.player?.store
-    },
     async onAudioSrcLoaded (e) {
       // Resolving a Firefox specific issue #3150 which is:
       // Firefox reports a wrong duration (very small values such as 0.00067s) for audio files it can't measure,
@@ -149,22 +146,6 @@ export default {
     onAudioPlay () {
       this.ephemeral.hasStarted = true
       this.$emit('play')
-    },
-    play () {
-      // store.play() rejects e.g. when the browser blocks playback (NotAllowedError).
-      this.getStore()?.play().catch(e => {
-        console.warn('GiAudioPlayer.vue: failed to play the audio:', e)
-      })
-    },
-    pause () {
-      this.getStore()?.pause()
-    },
-    togglePlay () {
-      this.isPlaying() ? this.pause() : this.play()
-    },
-    isPlaying () {
-      const store = this.getStore()
-      return Boolean(store) && !store.paused
     },
     reset () {
       // Stops the playback and moves the playhead back to the start.
@@ -262,21 +243,12 @@ $minimal-slider-thumb-size: 0.625rem;
     height: $minimal-slider-track-height;
     border-radius: calc(#{$minimal-slider-track-height} / 2);
   }
-
-  @include if-forced-color-mode {
-    border: 1px solid $text_0;
-  }
 }
 
 .c-slider-thumb {
   .is-minimal & {
     width: $minimal-slider-thumb-size;
     height: $minimal-slider-thumb-size;
-  }
-
-  @include if-forced-color-mode {
-    border: 1px solid $text_0;
-    background-color: $text_0;
   }
 }
 </style>

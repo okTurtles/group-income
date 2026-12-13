@@ -55,9 +55,11 @@
 
 <script>
 import './video-player-utils.ts'
+import mediaPlayerMixin from '@view-utils/mediaPlayerMixin.ts'
 
 export default {
   name: 'GiVideoPlayer',
+  mixins: [mediaPlayerMixin],
   props: {
     src: {
       type: String,
@@ -100,11 +102,6 @@ export default {
     }
   },
   methods: {
-    getStore () {
-      // The player store that holds the playback state and actions:
-      // https://videojs.org/docs/framework/html/reference/api/player-store
-      return this.$refs.player?.store
-    },
     onVideoSrcLoaded () {
       const intrinsicWidth = this.$refs.videoEl.videoWidth
       const intrinsicHeight = this.$refs.videoEl.videoHeight
@@ -118,22 +115,6 @@ export default {
     },
     getCurrentTime () {
       return this.getStore()?.currentTime || 0
-    },
-    pause () {
-      this.getStore()?.pause()
-    },
-    play () {
-      // store.play() rejects e.g. when the browser blocks playback (NotAllowedError).
-      this.getStore()?.play().catch(e => {
-        console.warn('GiVideoPlayer.vue: failed to play the video:', e)
-      })
-    },
-    togglePlay () {
-      this.isPlaying() ? this.pause() : this.play()
-    },
-    isPlaying () {
-      const store = this.getStore()
-      return Boolean(store) && !store.paused
     }
   }
 }
@@ -268,18 +249,6 @@ $phone_narrow: 430px;
   @include phone {
     min-width: 0;
     max-width: 3.75rem;
-  }
-}
-
-.c-slider-track {
-  @include if-forced-color-mode {
-    border: 1px solid $text_0;
-  }
-}
-
-.c-slider-thumb {
-  @include if-forced-color-mode {
-    border: 1px solid $text_0;
   }
 }
 </style>

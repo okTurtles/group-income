@@ -35,7 +35,7 @@
 </template>
 
 <script>
-import GiAudioPlayer from '@components/GiAudioPlayer.vue'
+import GiAudioPlayer from './GiAudioPlayer.vue'
 import { CHATROOM_ATTACHMENT_TYPES } from '@model/contracts/shared/constants.js'
 import { getMimeTypeEssence } from '@containers/chatroom/voice-recording/voice-recording-utils.ts'
 
