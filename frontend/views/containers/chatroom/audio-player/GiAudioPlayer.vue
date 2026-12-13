@@ -5,7 +5,6 @@
       audio(
         ref='audioEl'
         playsinline
-        :autoplay='autoPlay'
         @loadedmetadata='onAudioSrcLoaded'
         @error='onAudioError'
         @play='onAudioPlay'
@@ -60,10 +59,6 @@ export default {
       type: String,
       required: false
     },
-    autoPlay: {
-      type: Boolean,
-      default: false
-    },
     mode: {
       type: String,
       validator: v => ['default', 'minimal'].includes(v), // 'minimal' mode is intended for use in send area
@@ -96,7 +91,6 @@ export default {
     },
     rootClasses () {
       return {
-        'is-unplayable': this.isUnplayable,
         'is-minimal': this.isMinimalMode
       }
     }
@@ -126,10 +120,10 @@ export default {
       // Video.js reads audioEl.duration whenever the 'durationchange' event fires (for its displayed duration,
       // the time slider and the seek limit). So override the element's duration with the measured value and fire the event.
       if (measuredDuration) {
-        // NOTE: Why using audioEl.duration instead below doesn't work?:
-        // 'duration' is not a plain field on an element but a read-only getter defined on HTMLMediaElement.prototype and
-        // 'audioEl.duration = 12.3' is simply ignored. Using Object.defineProperty(), we adds 'duration' as an own property of the element.
-        // so that audioEl.duration referenced by video.js store returns the value we measure here.
+        // NOTE: Why doesn't assigning audioEl.duration directly work?
+        // 'duration' is not a plain field on an element but a read-only getter defined on HTMLMediaElement.prototype,
+        // so 'audioEl.duration = 12.3' is simply ignored. Object.defineProperty() adds 'duration' as an own property
+        // of the element, so that audioEl.duration read by the Video.js store returns the value we measured here.
         Object.defineProperty(audioEl, 'duration', { configurable: true, get: () => measuredDuration })
         audioEl.dispatchEvent(new Event('durationchange'))
       }
@@ -146,12 +140,6 @@ export default {
     onAudioPlay () {
       this.ephemeral.hasStarted = true
       this.$emit('play')
-    },
-    reset () {
-      // Stops the playback and moves the playhead back to the start.
-      this.pause()
-      this.getStore()?.seek(0)
-      this.ephemeral.hasStarted = false
     }
   },
   beforeDestroy () {

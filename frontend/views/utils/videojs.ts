@@ -34,9 +34,6 @@ export const VIDEOJS_ELEMENTS: string[] = [
 // Keys: node_modules/@videojs/html/docs/reference/api/translation-phrases.md
 // Only keys of the controls in VIDEOJS_ELEMENTS are listed.
 export function registerVideojsTranslations (): void {
-  // NOTE: Why using 'en' here is correct?
-  // Video.js player looks for lang html attribute (instead of navigator.language), which in our case is always "en".
-  // So updating "en" table here with what L() function returns will present the texts in the app's current language.
   registerI18n('en', {
     container: {
       label: L('Media player')

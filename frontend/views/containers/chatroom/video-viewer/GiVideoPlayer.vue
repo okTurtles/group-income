@@ -86,7 +86,7 @@ export default {
   data () {
     return {
       ephemeral: {
-        isTallerThanWider: false
+        isPortrait: false
       }
     }
   },
@@ -96,7 +96,7 @@ export default {
     },
     rootClasses () {
       return {
-        'is-taller-than-wider': this.ephemeral.isTallerThanWider,
+        'is-portrait': this.ephemeral.isPortrait,
         'for-video-modal': this.isForVideoModal
       }
     }
@@ -105,7 +105,7 @@ export default {
     onVideoSrcLoaded () {
       const intrinsicWidth = this.$refs.videoEl.videoWidth
       const intrinsicHeight = this.$refs.videoEl.videoHeight
-      this.ephemeral.isTallerThanWider = intrinsicHeight > intrinsicWidth
+      this.ephemeral.isPortrait = intrinsicHeight > intrinsicWidth
 
       if (this.initialTime > 0) {
         this.getStore()?.seek(this.initialTime)
@@ -136,7 +136,7 @@ $phone_narrow: 430px;
   position: relative;
   aspect-ratio: 16/9;
 
-  &.for-video-modal.is-taller-than-wider {
+  &.for-video-modal.is-portrait {
     // If the video is taller than wider, no need to squash it into 16/9 ratio container.
     height: 100%;
   }
