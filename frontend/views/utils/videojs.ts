@@ -56,6 +56,9 @@ export function registerVideojsTranslations (): void {
       current: L('Current time'),
       duration: L('Duration'),
       remaining: L('Remaining'),
+      // NOTE: The double braces below are intentional. L() treats '{{x}}' as escaped and outputs '{x}',
+      // the placeholder syntax that Video.js fills in itself. A single-brace '{x}' would be replaced
+      // with an empty string by L(), since no value is passed for it.
       position: L('{{current}} of {{duration}}'),
       unknown: L('Media not loaded, unknown time.')
     },

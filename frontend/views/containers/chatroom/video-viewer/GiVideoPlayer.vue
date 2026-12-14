@@ -128,8 +128,6 @@ $phone_narrow: 430px;
 
 // Styles shared with GiAudioPlayer.vue (Reference: @assets/style/components/_gi-media-player.scss)
 @include gi-player-common;
-@include gi-player-slider;
-@include gi-player-slider-tooltip;
 
 .c-gi-video-player {
   @include gi-video-player-theme;

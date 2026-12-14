@@ -1,6 +1,6 @@
 <template lang="pug">
 .c-gi-audio-player(:class='rootClasses')
-  audio-player.c-player
+  audio-player.c-player(ref='player')
     media-container.c-container
       audio(
         ref='audioEl'
@@ -157,8 +157,6 @@ $minimal-slider-thumb-size: 0.625rem;
 
 // Styles shared with GiVideoPlayer.vue (Reference: @assets/style/components/_gi-media-player.scss)
 @include gi-player-common;
-@include gi-player-slider;
-@include gi-player-slider-tooltip;
 
 .c-gi-audio-player {
   @include gi-audio-player-theme;

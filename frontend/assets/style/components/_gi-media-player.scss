@@ -8,8 +8,8 @@
 // (Reference: https://videojs.org/docs/framework/html/guides/build-your-own-skin)
 //
 // - The theme mixins define the --player-* color variables. Include one in the player's root element.
-// - The other mixins output rules for the class names shared by both players' templates (.c-control-btn, .c-slider etc.).
-//   Include them at the top level of the player component's scoped <style>.
+// - gi-player-common outputs the rules for the class names shared by both players' templates (.c-control-btn, .c-slider etc.).
+//   Include it at the top level of the player component's scoped <style>.
 
 $gi-player-slider-track-height: 0.3125rem;
 $gi-player-slider-thumb-size: 0.8125rem;
@@ -41,8 +41,10 @@ $gi-player-slider-thumb-size: 0.8125rem;
   --player-tooltip-text-color: var(--background_0);
 }
 
-// Buttons, time display and the icons inside the buttons.
+// All the rules shared by both players' controls.
 @mixin gi-player-common {
+  // --- Buttons, time display and the icons inside the buttons ---
+
   // Video.js hides some controls by itself when the feature isn't available on the device, using the 'hidden' attribute (e.g. volume on iOS).
   // Make sure our display rules don't override it.
   [hidden] {
@@ -80,10 +82,9 @@ $gi-player-slider-thumb-size: 0.8125rem;
   .c-mute-btn[data-muted] .c-when-unmuted {
     display: none;
   }
-}
 
-// Time slider + volume slider. (Each player sizes .c-volume-slider itself.)
-@mixin gi-player-slider {
+  // --- Time slider + volume slider (each player sizes .c-volume-slider itself) ---
+
   .c-slider {
     position: relative;
     display: flex;
@@ -154,12 +155,11 @@ $gi-player-slider-thumb-size: 0.8125rem;
       border: 1px solid v.$text_0;
     }
   }
-}
 
-// Tooltip above the time slider that shows the time at the mouse position
-// Template: media-slider-value.c-slider-value(type='pointer') inside media-time-slider.
-// --media-slider-pointer is the mouse position on the slider in %, and [data-pointing] is set while the mouse is over the slider. (both set by Video.js)
-@mixin gi-player-slider-tooltip {
+  // --- Tooltip above the time slider that shows the time at the mouse position ---
+  // Template: media-slider-value.c-slider-value(type='pointer') inside media-time-slider.
+  // --media-slider-pointer is the mouse position on the slider in %, and [data-pointing] is set while the mouse is over the slider. (both set by Video.js)
+
   .c-slider-value {
     position: absolute;
     bottom: 100%;
