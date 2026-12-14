@@ -288,7 +288,7 @@ export default {
     height: 120%;
   }
 
-  &.is-hidden {
+  &.is-hidden:not(:focus-within) {
     transform: translateY(-200%);
   }
 }

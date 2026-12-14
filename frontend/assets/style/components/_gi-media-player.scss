@@ -19,6 +19,7 @@ $gi-player-slider-thumb-size: 0.8125rem;
   --player-container-bg-color: #000;
   --player-controls-text-color: #fff;
   --player-feature-color: var(--primary_0);
+  --player-slider-buffer-bg-color: rgba(255, 255, 255, 0.25);
   --player-slider-track-bg-color: rgba(255, 255, 255, 0.25);
   --player-slider-thumb-bg-color: #fff;
   --player-slider-thumb-shadow: 0 1px 1px rgba(35, 40, 47, 0.15), 0 0 0 1px rgba(35, 40, 47, 0.2);
@@ -35,6 +36,7 @@ $gi-player-slider-thumb-size: 0.8125rem;
   --player-control-hover-text-color: var(--background_0);
   --player-feature-color: var(--primary_0);
   --player-slider-track-bg-color: var(--general_0);
+  --player-slider-buffer-bg-color: var(--general_1);
   --player-slider-thumb-bg-color: var(--background_0);
   --player-slider-thumb-shadow: 0 0 0 1px var(--general_0);
   --player-tooltip-bg-color: var(--text_0);
@@ -128,7 +130,7 @@ $gi-player-slider-thumb-size: 0.8125rem;
 
   .c-slider-buffer {
     width: var(--media-slider-buffer);
-    background-color: var(--player-slider-track-bg-color);
+    background-color: var(--player-slider-buffer-bg-color);
   }
 
   .c-slider-fill {

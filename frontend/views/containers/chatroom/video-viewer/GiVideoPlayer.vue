@@ -144,6 +144,7 @@ $phone_narrow: 430px;
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
 }
 
 .c-container {
@@ -206,8 +207,9 @@ $phone_narrow: 430px;
   color: var(--player-controls-text-color);
   transition: opacity 250ms ease-in-out;
 
-  // Hide the controls while the user is idle, but keep them while one of them has focus.
-  &:not([data-visible]):not(:focus-within) {
+  // Hide the controls while the user is idle, but keep them while one of them has keyboard focus.
+  // (:focus-visible, unlike :focus-within, doesn't match the focus a mouse click leaves on a control.)
+  &:not([data-visible]):not(:has(:focus-visible)) {
     opacity: 0;
     pointer-events: none;
   }

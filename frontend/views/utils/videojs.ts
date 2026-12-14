@@ -34,42 +34,46 @@ export const VIDEOJS_ELEMENTS: string[] = [
 // Keys: node_modules/@videojs/html/docs/reference/api/translation-phrases.md
 // Only keys of the controls in VIDEOJS_ELEMENTS are listed.
 export function registerVideojsTranslations (): void {
-  registerI18n('en', {
-    container: {
-      label: L('Media player')
-    },
-    buttons: {
-      play: L('Play'),
-      pause: L('Pause'),
-      replay: L('Replay'),
-      mute: L('Mute'),
-      unmute: L('Unmute')
-    },
-    fullscreen: {
-      enter: L('Enter fullscreen'),
-      exit: L('Exit fullscreen')
-    },
-    slider: {
-      seek: L('Seek')
-    },
-    time: {
-      current: L('Current time'),
-      duration: L('Duration'),
-      remaining: L('Remaining'),
-      // NOTE: The double braces below are intentional. L() treats '{{x}}' as escaped and outputs '{x}',
-      // the placeholder syntax that Video.js fills in itself. A single-brace '{x}' would be replaced
-      // with an empty string by L(), since no value is passed for it.
-      position: L('{{current}} of {{duration}}'),
-      unknown: L('Media not loaded, unknown time.')
-    },
-    playback: {
-      rate: L('Playback rate {{rate}}')
-    },
-    volume: {
-      label: L('Volume'),
-      value: L('Volume {{value}}'),
-      muted: L('Muted'),
-      mutedValue: L('{{percent}}, muted')
-    }
-  })
+  // Failing to translate the players' screen-reader labels shouldn't stop the app from starting
+  // (this runs inside the fatal-error try block in main.ts). The players just keep their English labels.
+  try {
+    registerI18n('en', {
+      container: {
+        label: L('Media player')
+      },
+      buttons: {
+        play: L('Play'),
+        pause: L('Pause'),
+        replay: L('Replay'),
+        mute: L('Mute'),
+        unmute: L('Unmute')
+      },
+      fullscreen: {
+        enter: L('Enter fullscreen'),
+        exit: L('Exit fullscreen')
+      },
+      slider: {
+        seek: L('Seek')
+      },
+      time: {
+        current: L('Current time'),
+        duration: L('Duration'),
+        remaining: L('Remaining'),
+        // NOTE: The double braces below are intentional. L() treats '{{x}}' as escaped and outputs '{x}',
+        // the placeholder syntax that Video.js fills in itself. A single-brace '{x}' would be replaced
+        // with an empty string by L(), since no value is passed for it.
+        position: L('{{current}} of {{duration}}'),
+        unknown: L('Media not loaded, unknown time.')
+      },
+      playback: {
+        rate: L('Playback rate {{rate}}')
+      },
+      volume: {
+        label: L('Volume'),
+        mutedValue: L('{{percent}}, muted')
+      }
+    })
+  } catch (e) {
+    console.error('registerVideojsTranslations: failed to register the Video.js translations:', e)
+  }
 }
