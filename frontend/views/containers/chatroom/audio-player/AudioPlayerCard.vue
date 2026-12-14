@@ -90,6 +90,7 @@ export default {
       this.ephemeral.isPlaying = true
     },
     onPaused () {
+      console.log('!@# onPaused')
       this.ephemeral.isPlaying = false
     },
     async loadAudio () {

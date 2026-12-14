@@ -36,7 +36,7 @@ $gi-player-slider-thumb-size: 0.8125rem;
   --player-control-hover-text-color: var(--background_0);
   --player-feature-color: var(--primary_0);
   --player-slider-track-bg-color: var(--general_0);
-  --player-slider-buffer-bg-color: var(--general_1);
+  --player-slider-buffer-bg-color: var(--general_0);
   --player-slider-thumb-bg-color: var(--background_0);
   --player-slider-thumb-shadow: 0 0 0 1px var(--general_0);
   --player-tooltip-bg-color: var(--text_0);
@@ -64,6 +64,12 @@ $gi-player-slider-thumb-size: 0.8125rem;
     border-radius: v.$radius;
     font-size: v.$size_5;
     cursor: pointer;
+
+    @include v.if-forced-color-mode {
+      &:focus {
+        border: 1px solid v.$text_0;
+      }
+    }
   }
 
   .c-mute-btn i {
