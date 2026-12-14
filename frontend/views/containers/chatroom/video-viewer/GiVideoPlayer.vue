@@ -14,7 +14,7 @@
         @ended='$emit("ended")'
         @error='$emit("error")'
       )
-        source(:src='src' :type='mimeType')
+        source(:src='src' :type='mimeType' @error='$emit("error")')
 
       //- Mouse click on the video toggles play/pause. (On touch devices, a tap shows/hides the controls instead.)
       media-gesture(type='tap' pointer='mouse' action='togglePaused')
@@ -250,5 +250,10 @@ $phone_narrow: 430px;
     min-width: 0;
     max-width: 3.75rem;
   }
+}
+
+.c-fullscreen-btn:not([data-fullscreen]) .c-when-fullscreen,
+.c-fullscreen-btn[data-fullscreen] .c-when-not-fullscreen {
+  display: none;
 }
 </style>

@@ -1,6 +1,6 @@
 <template lang="pug">
 .c-gi-audio-player(:class='rootClasses')
-  audio-player.c-player(ref='player')
+  audio-player.c-player
     media-container.c-container
       audio(
         ref='audioEl'

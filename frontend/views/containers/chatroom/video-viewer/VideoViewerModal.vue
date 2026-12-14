@@ -180,7 +180,7 @@ export default {
       this.ephemeral.hideCtas.navButtons = false
     },
     onMouseLeave () {
-      if (this.matchMedia.isDesktop && this.$refs.videoPlayer.isPlaying()) {
+      if (this.matchMedia.isDesktop && this.$refs.videoPlayer?.isPlaying()) {
         this.ephemeral.hideCtas.header = true
         this.ephemeral.hideCtas.navButtons = true
       }
