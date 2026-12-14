@@ -3,7 +3,6 @@
   audio-player.c-player(ref='player')
     media-container.c-container
       audio(
-        ref='audioEl'
         playsinline
         @loadedmetadata='onAudioSrcLoaded'
         @error='onAudioError'
@@ -15,10 +14,6 @@
         source(:src='src' :type='mimeType' @error='onAudioError')
 
       .c-controls
-        media-play-button.c-control-btn.c-play-btn(v-if='!hideDefaultPlayButton')
-          i.icon-play.c-when-paused
-          i.icon-pause.c-when-playing
-
         media-time-slider.c-slider.c-time-slider(:disabled.prop='isUnplayable')
           media-slider-track.c-slider-track
             media-slider-buffer.c-slider-buffer
@@ -42,7 +37,7 @@
 </template>
 
 <script>
-import './audio-player-utils.ts'
+import './audio-player-elements.ts'
 import { measureAudioDuration } from '@containers/chatroom/voice-recording/voice-recording-utils.ts'
 import { isFirefox } from '@view-utils/filters.ts'
 import mediaPlayerMixin from '@view-utils/mediaPlayerMixin.ts'
@@ -65,10 +60,6 @@ export default {
       default: 'default'
     },
     disabled: {
-      type: Boolean,
-      default: false
-    },
-    hideDefaultPlayButton: {
       type: Boolean,
       default: false
     }

@@ -17,7 +17,6 @@
   gi-audio-player.c-audio-player-controls(
     ref='audioPlayer'
     :key='src || "audio-player"'
-    :hideDefaultPlayButton='true'
     :disabled='!src'
     :src='src'
     :mimeType='mimeTypeEssence'
@@ -246,7 +245,6 @@ export default {
 
     .c-audio-player-controls {
       max-width: 100%;
-      min-width: 0;
     }
 
     .c-error {

@@ -54,7 +54,7 @@
 </template>
 
 <script>
-import './video-player-utils.ts'
+import './video-player-elements.ts'
 import mediaPlayerMixin from '@view-utils/mediaPlayerMixin.ts'
 
 export default {

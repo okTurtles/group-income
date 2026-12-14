@@ -73,9 +73,7 @@ if (process.env.CI) {
 // TODO: After the Vue 3 migration, use compilerOptions.isCustomElement in the build's Vue plugin options
 // (app.config.compilerOptions only works with in-browser template compilation).
 // Reference: https://vuejs.org/guide/extras/web-components#skipping-component-resolution
-Vue.config.ignoredElements = [
-  ...VIDEOJS_ELEMENTS
-]
+Vue.config.ignoredElements = VIDEOJS_ELEMENTS
 
 Vue.config.errorHandler = function (err, vm, info) {
   console.error(`uncaught Vue error in ${info}:`, err)
