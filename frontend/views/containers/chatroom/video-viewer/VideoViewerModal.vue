@@ -1,11 +1,11 @@
 <template lang="pug">
-//- Focus moves into the modal when it opens (v-focus), so that the focus trap (keydownHandler) can keep it inside.
+//- Focus moves into the modal when it opens (v-focus), so that the focus trap (trapFocus) can keep it inside.
 .c-video-viewer-modal(
   role='dialog'
   tabindex='-1'
   :aria-label='L("Video viewer")'
   v-focus=''
-  @click.stop='onModalBackgroundClick'
+  @click.stop.self='close'
 )
   .c-video-viewer-content(
     :class='{ "nav-buttons-hidden": ephemeral.hideCtas.navButtons }'
@@ -195,24 +195,6 @@ export default {
       if (this.ephemeral.currentIndex > 0) {
         this.ephemeral.currentIndex -= 1
       }
-    },
-    keydownHandler (e) {
-      this.trapFocus(e)
-
-      // Pressing Space on a focused button (e.g. the player's own play/mute buttons, or the close button) already activates that button.
-      // So only toggle play/pause when the focus isn't on a button.
-      const isOnButton = Boolean(e.target.closest?.('button, [role="button"]'))
-
-      // e.repeat: ignore the repeated keydown events fired while the key is held down.
-      if (e.code === 'Space' && !e.repeat && !isOnButton) {
-        e.preventDefault()
-        this.$refs.videoPlayer?.togglePlay()
-      }
-    },
-    onModalBackgroundClick (e) {
-      if (!e.target?.closest?.('c-video-viewer-content')) {
-        this.close()
-      }
     }
   },
   created () {
@@ -226,13 +208,13 @@ export default {
     }
   },
   mounted () {
-    document.addEventListener('keydown', this.keydownHandler)
+    document.addEventListener('keydown', this.trapFocus)
   },
   beforeDestroy () {
     if (this.matchMedia.handler) {
       this.matchMedia.handler.onchange = null
     }
-    document.removeEventListener('keydown', this.keydownHandler)
+    document.removeEventListener('keydown', this.trapFocus)
   }
 }
 </script>

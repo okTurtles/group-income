@@ -1,8 +1,9 @@
 <template lang="pug">
 .c-base-audio-player(:class='rootClasses')
   audio-player.c-player(ref='player')
-    media-container.c-container
+    media-container.c-container(tabindex='-1')
       audio(
+        ref='mediaEl'
         playsinline
         @loadedmetadata='onAudioSrcLoaded'
         @error='onAudioError'
@@ -10,6 +11,7 @@
         @pause='$emit("pause")'
         @playing='$emit("playing")'
         @ended='$emit("ended")'
+        @volumechange='saveSettings(["volume", "muted"])'
       )
         source(:src='src' :type='mimeType' @error='onAudioError')
 

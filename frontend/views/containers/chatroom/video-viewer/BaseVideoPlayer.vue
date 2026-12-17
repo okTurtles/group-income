@@ -6,18 +6,30 @@
   video-player.c-player(ref='player')
     media-container.c-container
       video.c-video-el(
-        ref='videoEl'
+        ref='mediaEl'
         playsinline
         @loadedmetadata='onVideoSrcLoaded'
         @play='$emit("play")'
         @pause='$emit("pause")'
         @ended='$emit("ended")'
         @error='$emit("error")'
+        @volumechange='saveSettings(["volume", "muted"])'
+        @ratechange='saveSettings(["playbackRate"])'
       )
         source(:src='src' :type='mimeType' @error='$emit("error")')
 
       //- Mouse click on the video toggles play/pause. (On touch devices, a tap shows/hides the controls instead.)
       media-gesture(type='tap' pointer='mouse' action='togglePaused')
+      media-gesture(v-if='isDefaultMode' type='doubletap' pointer='mouse' action='toggleFullscreen')
+
+      media-hotkey(
+        v-for='hotkey in hotkeys'
+        :key='hotkey.keys'
+        :keys='hotkey.keys'
+        :action='hotkey.action'
+        :value='hotkey.value'
+        :target='isForVideoModal ? "document" : "player"'
+      )
 
       media-play-button.c-play-large(v-if='isDefaultMode')
         i.icon-play
@@ -28,7 +40,7 @@
             i.icon-play.c-when-paused
             i.icon-pause.c-when-playing
 
-          media-time-slider.c-slider.c-time-slider
+          media-time-slider.c-slider.c-time-slider(@keydown.space.prevent='onSliderSpaceKeydown')
             media-slider-track.c-slider-track
               media-slider-buffer.c-slider-buffer
               media-slider-fill.c-slider-fill
@@ -41,7 +53,7 @@
             i.icon-volume-up.c-when-unmuted
             i.icon-volume-mute.c-when-muted
 
-          media-volume-slider.c-slider.c-volume-slider
+          media-volume-slider.c-slider.c-volume-slider(@keydown.space.prevent='onSliderSpaceKeydown')
             media-slider-track.c-slider-track
               media-slider-fill.c-slider-fill
             media-slider-thumb.c-slider-thumb
@@ -118,12 +130,23 @@ export default {
         'is-portrait': this.ephemeral.isPortrait,
         'for-video-modal': this.isForVideoModal
       }
+    },
+    hotkeys () {
+      return [
+        { keys: 'Space', action: 'togglePaused' },
+        { keys: 'm', action: 'toggleMuted' },
+        this.isDefaultMode && { keys: 'f', action: 'toggleFullscreen' },
+        { keys: 'ArrowRight', action: 'seekStep', value: 10 }, // in seconds
+        { keys: 'ArrowLeft', action: 'seekStep', value: -10 },
+        { keys: 'ArrowUp', action: 'volumeStep', value: 0.1 },
+        { keys: 'ArrowDown', action: 'volumeStep', value: -0.1 }
+      ].filter(Boolean)
     }
   },
   methods: {
     onVideoSrcLoaded () {
-      const intrinsicWidth = this.$refs.videoEl.videoWidth
-      const intrinsicHeight = this.$refs.videoEl.videoHeight
+      const intrinsicWidth = this.$refs.mediaEl.videoWidth
+      const intrinsicHeight = this.$refs.mediaEl.videoHeight
       this.ephemeral.isPortrait = intrinsicHeight > intrinsicWidth
 
       if (this.initialTime > 0) {
@@ -135,6 +158,13 @@ export default {
     formatRate (rate) {
       return rate === 1 ? L('Normal') : `${rate}\u00D7` // e.g. "1.5×"
     },
+    onSliderSpaceKeydown (e) {
+      // Video.js ignores the 'Space' hotkey while a slider is focused, and clicking a slider focuses it.
+      // Without this, 'Space' would stop working after e.g. clicking on the time slider.
+      if (!e.repeat) {
+        this.togglePlay()
+      }
+    },
     onRateMenuKeydown (e) {
       // This is a bug-fix for below two:
       // - 'Esc' key closes the menu. But then it goes on to close the modal as well.
@@ -145,6 +175,12 @@ export default {
     },
     getCurrentTime () {
       return this.getStore()?.currentTime || 0
+    }
+  },
+  mounted () {
+    // Only the default mode has the playback-rate menu. Without it, the user couldn't change the restored rate back.
+    if (this.isDefaultMode) {
+      this.restoreSettings(['playbackRate'])
     }
   }
 }
