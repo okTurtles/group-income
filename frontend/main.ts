@@ -46,6 +46,7 @@ import FaviconBadge from './utils/faviconBadge.ts'
 import './utils/init-vue-plugins.js'
 import { showNavMixin } from './views/utils/misc.ts'
 import { getTextSizeAlias } from '@view-utils/textSizes.ts'
+import { VIDEOJS_ELEMENTS, registerVideojsTranslations } from '@view-utils/videojs.ts'
 import './views/utils/vStyle.js'
 
 console.info('APP_VERSION:', process.env.APP_VERSION)
@@ -67,6 +68,12 @@ if (process.env.CI) {
     })
   }
 }
+
+// Make Vue ignore custom elements defined outside of Vue (Reference: https://v2.vuejs.org/v2/api/#ignoredElements)
+// TODO: After the Vue 3 migration, use compilerOptions.isCustomElement in the build's Vue plugin options
+// (app.config.compilerOptions only works with in-browser template compilation).
+// Reference: https://vuejs.org/guide/extras/web-components#skipping-component-resolution
+Vue.config.ignoredElements = VIDEOJS_ELEMENTS
 
 Vue.config.errorHandler = function (err, vm, info) {
   console.error(`uncaught Vue error in ${info}:`, err)
@@ -190,6 +197,7 @@ async function startApp () {
   const initialSyncFn = syncFn.bind(initialSyncs)
   try {
     await sbp('translations/init', navigator.language)
+    registerVideojsTranslations()
   } catch (e) {
     const errMsg = `Fatal error while initializing Group Income: ${e.name} - ${e.message}\n\nPlease report this bug here: ${ALLOWED_URLS.ISSUE_PAGE}`
     console.error(errMsg, e)
@@ -372,8 +380,9 @@ async function startApp () {
         if (document.visibilityState !== 'visible') return
         // If the connection is down, the service worker starts a new
         // reconnection cycle, with short delays: whoever looks at the tab may
-        // be waiting for it. Sent before the query, which then gets the new
-        // state (`connecting`).
+        // be waiting for it (unless it already started one less than
+        // `CONNECTION_DEGRADED_GRACE` ago, see `reconnectionPolicy.ts`). Sent
+        // before the query, which then gets the new state (`connecting`).
         restartConnectionInBackground('tab-visible')
         connectionBanner.refresh()
       })

@@ -27,10 +27,10 @@ const trapFocus = {
         const lastFocusChild = focusableChilds[focusableChilds.length - 1]
 
         if (e.shiftKey) { // Shift + Tab
-          if (document.activeElement === firstFocusChild) {
+          if (document.activeElement === firstFocusChild || document.activeElement === el) {
             // tab backwards, so go back to last element
             e.preventDefault()
-            lastFocusChild.focus()
+            lastFocusChild?.focus()
           }
         } else if (document.activeElement === lastFocusChild) {
           // tab forwards, so go back to first element

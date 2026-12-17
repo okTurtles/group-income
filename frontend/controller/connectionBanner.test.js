@@ -18,8 +18,8 @@ const GRACE = CONNECTION_BANNER_GRACE
 const REFRESH = CONNECTION_BANNER_REFRESH_INTERVAL
 
 // A status from `sw/connection/status` (see `ConnectionStatus`)
-const status = (state, { at, since = at, degraded = false } = {}) =>
-  connectionStatus(state, { at, since, wanted: 2, degraded })
+const status = (state, { at, since = at, degraded = false, refused = false } = {}) =>
+  connectionStatus(state, { at, since, wanted: 2, degraded, refused })
 
 const NOT_REGISTERED = 'SBP: selector not registered: sw/connection/status'
 
@@ -42,8 +42,8 @@ const harness = ({ answer, online = true, ...options } = {}) => {
     await settle()
   }
   // A status as computed by the service worker now
-  const current = (state, { degraded = false } = {}) =>
-    status(state, { at: clock.now, degraded })
+  const current = (state, { degraded = false, refused = false } = {}) =>
+    status(state, { at: clock.now, degraded, refused })
   return { clock, env, controller, start, current }
 }
 
@@ -73,10 +73,15 @@ describe('connection banner', () => {
       const cases = [
         [at('open', 60e3), null, null],
         [at('open', 60e3, { degraded: true }), null, CONNECTION_BANNER.DEGRADED],
+        [at('open', 60e3, { refused: true }), null, CONNECTION_BANNER.REFUSED],
+        [at('open', 60e3, { refused: true, degraded: true }), null, CONNECTION_BANNER.REFUSED],
+        [at('open', 60e3, { refused: true, degraded: true }), CONNECTION_BANNER.DEGRADED, CONNECTION_BANNER.REFUSED],
         [at('offline', 0), null, CONNECTION_BANNER.OFFLINE],
         [at('reconnecting', 0), null, CONNECTION_BANNER.RECONNECTING],
         [at('reconnecting', 0), CONNECTION_BANNER.OFFLINE, CONNECTION_BANNER.RECONNECTING],
-        [at('connecting', GRACE), null, CONNECTION_BANNER.RECONNECTING],
+        [at('connecting', GRACE), null, CONNECTION_BANNER.CONNECTING],
+        [at('connecting', GRACE), CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.CONNECTING],
+        [at('connecting', GRACE - 1), CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.RECONNECTING],
         [at('connecting', 0), CONNECTION_BANNER.OFFLINE, CONNECTION_BANNER.RECONNECTING],
         [at('closed', GRACE), null, CONNECTION_BANNER.FAILED],
         [at('closed', GRACE - 1), null, CONNECTION_BANNER.RECONNECTING],
@@ -91,8 +96,8 @@ describe('connection banner', () => {
     it("doesn't show a banner for a connection being made when none is showing", () => {
       assert.equal(bannerForStatus(at('connecting', 0), now), null)
       assert.equal(bannerForStatus(at('connecting', GRACE - 1), now, { current: null }), null)
-      assert.equal(bannerForStatus(at('connecting', GRACE), now, { current: null }), CONNECTION_BANNER.RECONNECTING)
-      assert.equal(bannerForStatus(at('connecting', null), now, { current: null }), CONNECTION_BANNER.RECONNECTING)
+      assert.equal(bannerForStatus(at('connecting', GRACE), now, { current: null }), CONNECTION_BANNER.CONNECTING)
+      assert.equal(bannerForStatus(at('connecting', null), now, { current: null }), CONNECTION_BANNER.CONNECTING)
     })
 
     it('uses the given grace period', () => {
@@ -103,6 +108,17 @@ describe('connection banner', () => {
     it('keeps the current banner for an unknown state', () => {
       assert.equal(bannerForStatus(at('hibernating', 0), now, { current: CONNECTION_BANNER.OFFLINE }), CONNECTION_BANNER.OFFLINE)
       assert.equal(bannerForStatus(at('hibernating', 0), now), null)
+    })
+
+    // An older service worker's status, without `refused`
+    it('shows a status without refused as before', () => {
+      const withoutRefused = (options) => {
+        const result = at('open', 60e3, options)
+        delete result.refused
+        return result
+      }
+      assert.equal(bannerForStatus(withoutRefused(), now), null)
+      assert.equal(bannerForStatus(withoutRefused({ degraded: true }), now), CONNECTION_BANNER.DEGRADED)
     })
   })
 
@@ -116,8 +132,10 @@ describe('connection banner', () => {
         [
           [CONNECTION_BANNER.OFFLINE, 'Your device appears to be offline.', 'wifi'],
           [CONNECTION_BANNER.RECONNECTING, 'Trying to reconnect...', 'wifi'],
+          [CONNECTION_BANNER.CONNECTING, 'Trying to reconnect...', 'wifi'],
           [CONNECTION_BANNER.FAILED, 'We could not connect to the server. Please refresh the page.', 'wifi'],
-          [CONNECTION_BANNER.DEGRADED, 'Some updates may be delayed. Re-syncing...', 'wifi']
+          [CONNECTION_BANNER.DEGRADED, 'Some updates may be delayed. Re-syncing...', 'wifi'],
+          [CONNECTION_BANNER.REFUSED, 'Some updates are not arriving. New messages may not show up.', 'wifi']
         ]
       )
       assert.equal(content(null), null)
@@ -125,16 +143,16 @@ describe('connection banner', () => {
       assert.equal(content('unknown'), null)
     })
 
-    it('offers "Retry now" while reconnecting and once the connection failed', () => {
-      for (const kind of [CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.FAILED]) {
+    it('offers "Retry now" while reconnecting, once the connection failed and while subscriptions are refused', () => {
+      for (const kind of [CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.FAILED, CONNECTION_BANNER.REFUSED]) {
         const action = content(kind)?.action
         assert.equal(action?.label, 'Retry now', kind)
         assert.equal(action?.run, retry, kind)
       }
     })
 
-    it('offers no action while offline or degraded, nor in legacy mode', () => {
-      for (const kind of [CONNECTION_BANNER.OFFLINE, CONNECTION_BANNER.DEGRADED]) {
+    it('offers no action while offline, connecting or degraded, nor in legacy mode', () => {
+      for (const kind of [CONNECTION_BANNER.OFFLINE, CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.DEGRADED]) {
         assert.equal('action' in (content(kind) ?? {}), false, kind)
       }
       for (const kind of Object.values(CONNECTION_BANNER)) {
@@ -178,8 +196,42 @@ describe('connection banner', () => {
       t.clock.tick(GRACE - 101)
       assert.deepEqual(t.env.changes, [])
       t.clock.tick(1)
-      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING])
       assert.equal(t.env.calls, 1, 're-evaluated without a new query')
+    })
+
+    // "Retry now" doesn't interrupt an attempt, which can last a minute (a
+    // server that never answers)
+    it('hides "Retry now" once an attempt takes longer than the grace period', async () => {
+      const t = harness({ answer: answering('reconnecting') })
+      await t.start()
+      for (let i = 0; i < 2; i++) {
+        t.controller.apply(t.current('connecting'))
+        t.clock.tick(GRACE - 1)
+        assert.equal(t.controller.kind, CONNECTION_BANNER.RECONNECTING)
+        t.clock.tick(1)
+        assert.equal(t.controller.kind, CONNECTION_BANNER.CONNECTING)
+        assert.equal(connectionBannerContent(t.controller.kind, { legacy: false, retry: () => {} })?.action, undefined)
+        t.clock.tick(60e3)
+        t.controller.apply(t.current('reconnecting'))
+      }
+      assert.deepEqual(t.env.changes, [
+        CONNECTION_BANNER.RECONNECTING,
+        CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.RECONNECTING,
+        CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.RECONNECTING
+      ])
+    })
+
+    it('keeps the banner unchanged through attempts that fail quickly', async () => {
+      const t = harness({ answer: answering('reconnecting') })
+      await t.start()
+      for (let i = 0; i < 5; i++) {
+        t.controller.apply(t.current('connecting'))
+        t.clock.tick(5)
+        t.controller.apply(t.current('reconnecting'))
+        t.clock.tick(1000)
+      }
+      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
     })
 
     it('keeps a banner after the browser goes online while the socket is not open', async () => {
@@ -220,7 +272,7 @@ describe('connection banner', () => {
       t.controller.apply(t.current('connecting'))
       assert.equal(t.clock.countTimers(), 2, 'the interval and one grace timer')
       t.clock.tick(GRACE * 2)
-      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.CONNECTING])
     })
 
     describe('a service worker without a pubsub client (closed, no since)', () => {
@@ -233,7 +285,7 @@ describe('connection banner', () => {
         t.clock.tick(GRACE - 1)
         assert.deepEqual(t.env.changes, [])
         t.clock.tick(1)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING])
         assert.equal(t.env.calls, 1, 're-evaluated without a new query')
       })
 
@@ -246,7 +298,7 @@ describe('connection banner', () => {
         }
         assert.deepEqual(t.env.changes, [])
         t.clock.tick(GRACE / 4)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING])
       })
 
       it('shows no banner when the client connects within the grace period, at each service worker restart', async () => {
@@ -267,12 +319,12 @@ describe('connection banner', () => {
         const t = harness({ answer: (now) => Promise.resolve(noClient(now)) })
         await t.start()
         t.clock.tick(GRACE)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING])
         t.controller.apply(t.current('closed'))
         t.clock.tick(GRACE - 1)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.RECONNECTING])
         t.clock.tick(1)
-        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.FAILED])
+        assert.deepEqual(t.env.changes, [CONNECTION_BANNER.CONNECTING, CONNECTION_BANNER.RECONNECTING, CONNECTION_BANNER.FAILED])
       })
 
       it('counts the grace period again after legacy mode', async () => {
@@ -306,6 +358,18 @@ describe('connection banner', () => {
       assert.deepEqual(t.env.changes, [CONNECTION_BANNER.DEGRADED])
       t.controller.apply(t.current('open'))
       assert.deepEqual(t.env.changes, [CONNECTION_BANNER.DEGRADED, null])
+    })
+
+    it('shows the refused banner once a degraded connection is refused, and clears it on recovery', async () => {
+      const t = harness({ answer: answering('open') })
+      await t.start()
+      t.controller.apply(t.current('open', { degraded: true }))
+      t.controller.apply(t.current('open', { refused: true }))
+      // A contract lost meanwhile doesn't replace it
+      t.controller.apply(t.current('open', { refused: true, degraded: true }))
+      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.DEGRADED, CONNECTION_BANNER.REFUSED])
+      t.controller.apply(t.current('open'))
+      assert.deepEqual(t.env.changes, [CONNECTION_BANNER.DEGRADED, CONNECTION_BANNER.REFUSED, null])
     })
 
     it('clears the banner once reconnected', async () => {

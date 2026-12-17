@@ -190,6 +190,23 @@ stops with an error if a contract differs from its pinned copy (it changed but
 was not pinned in step 2), if a pinned file is missing, or if the `CI`
 environment variable is set.
 
+### 4. Publish the Docker image
+
+When the GitHub release has its `.tgz` files:
+
+```bash
+# Set the versions and hashes in the Dockerfile (default: the latest release):
+$ node scripts/update-dockerfile-version.js
+$ git commit -m "Dockerfile: v2.9.0" Dockerfile && git push
+
+# Build for linux/amd64 and linux/arm64, and push to Docker Hub:
+$ node scripts/publish-dockerimage.js
+```
+
+Add `--help` to either script to see its options.
+
+See also: [Deploying with Docker](docs/src/Deploying.md).
+
 ## Donating
 
 [Donations to the okTurtles Foundation](https://okturtles.org/donate/) support the development of Group Income and related projects.

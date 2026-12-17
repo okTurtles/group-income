@@ -17,7 +17,7 @@
       ul.c-list(
         :aria-label='list.title'
       )
-        li(v-for='item of list.items')
+        li(v-for='item of list.items' :key='item.hash')
           a.c-item(
             :class='item.read ? "" : "unread"'
             @click='handleItemClick(item)'

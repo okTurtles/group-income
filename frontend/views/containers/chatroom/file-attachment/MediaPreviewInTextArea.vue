@@ -278,5 +278,19 @@ button.c-attachment-remove-btn {
   font-size: 0.75rem;
   background-color: $text_1;
   color: $general_1;
+
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
+
+  &:hover,
+  &:focus {
+    background-color: $text_0;
+  }
+
+  &:focus-visible {
+    outline: 1px solid $primary_0;
+    outline-offset: 2px;
+  }
 }
 </style>
