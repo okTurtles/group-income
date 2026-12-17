@@ -255,7 +255,7 @@ $phone_narrow: 430px;
 
   &:focus-visible {
     outline: 2px solid var(--player-controls-text-color);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
 }
 
@@ -287,13 +287,14 @@ $phone_narrow: 430px;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--player-controls-text-color);
-    outline-offset: -2px;
+    outline: 1px solid var(--player-controls-text-color);
+    outline-offset: 2px;
   }
 }
 
 .c-rate-btn {
   padding: 0 0.375rem;
+  margin-left: 0.25rem;
 
   &::after {
     content: attr(data-rate) "\00D7"; // e.g. "1.5×"

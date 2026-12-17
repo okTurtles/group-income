@@ -287,6 +287,17 @@ button.c-close-btn {
   top: 1rem;
   background-color: $general_1;
   color: $text_0;
+
+  &:hover,
+  &:focus {
+    background-color: $text_0;
+    color: $general_1;
+  }
+
+  &:focus-visible {
+    outline: 1px solid $primary_0;
+    outline-offset: 2px;
+  }
 }
 
 .c-video-viewer-body {
