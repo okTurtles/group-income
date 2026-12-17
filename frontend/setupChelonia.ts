@@ -12,7 +12,7 @@ import { groupContractsByType, syncContractsInOrder } from './controller/actions
 import { isContractDeletedError } from './controller/actions/namespaceCacheList.ts'
 import { PUBSUB_INSTANCE } from './controller/instance-keys.js'
 import type { ConnectionMonitor } from './controller/serviceworkers/connectionMonitor.ts'
-import { createConnectionMonitor, createPubsubHandlers } from './controller/serviceworkers/connectionMonitor.ts'
+import { createConnectionMonitor, createMissingContractsCheck, createPubsubHandlers } from './controller/serviceworkers/connectionMonitor.ts'
 import type { ReconnectionPolicy } from './controller/serviceworkers/reconnectionPolicy.ts'
 import { createReconnectionPolicy } from './controller/serviceworkers/reconnectionPolicy.ts'
 import manifests from './model/contracts/manifests.json'
@@ -123,13 +123,26 @@ const filterOutForeignIdentityKv = (contractIDs: string[]) => {
 export const connectionMonitor: ConnectionMonitor = createConnectionMonitor({
   getLibStatus: () => sbp('chelonia/pubsub/status'),
   heal: () => sbp('chelonia/pubsub/update'),
-  emit: (status) => sbp('okTurtles.events/emit', CONNECTION_STATUS_CHANGED, status)
+  emit: (status) => sbp('okTurtles.events/emit', CONNECTION_STATUS_CHANGED, status),
+  // A contract the server refuses to subscribe to may have been deleted: one
+  // the server confirms was deleted (a 410) is removed, as when the server
+  // notifies the deletion
+  checkMissing: createMissingContractsCheck({
+    latestHEADInfo: (id) => sbp('chelonia/out/latestHEADInfo', id),
+    isDeleted: isContractDeletedError,
+    onDeleted: handleDeletedContract,
+    // Once logged out, nothing is wanted: this only covers the logout until
+    // `chelonia/reset` ends
+    isLoggingOut: () => logoutInProgress || !sbp('chelonia/rootState').loggedIn
+  })
 })
 
 // When the pubsub client keeps retrying and when a new cycle starts: it's
 // paused while no page is open, and restarted by a page that opens
 // (`sw-primary.ts`, on `ready`), a tab that becomes visible and the
-// connection banner's "Retry now" button (`sw/connection/restart`).
+// connection banner's "Retry now" button (`sw/connection/restart`). A page
+// that opens and "Retry now" also replace an open connection whose
+// subscriptions the server keeps refusing.
 export const reconnectionPolicy: ReconnectionPolicy = createReconnectionPolicy({
   getClient: () => sbp('okTurtles.data/get', PUBSUB_INSTANCE),
   // Only the connection: once the new socket opens, Chelonia subscribes it

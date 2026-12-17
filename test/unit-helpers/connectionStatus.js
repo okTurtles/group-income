@@ -12,6 +12,7 @@ export const connectionStatus = (state, overrides = {}) => ({
   oldestPendingSince: null,
   unsubscribedSince: null,
   degraded: false,
+  refused: false,
   heals: 0,
   ...overrides
 })

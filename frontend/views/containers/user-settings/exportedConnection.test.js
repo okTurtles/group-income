@@ -14,6 +14,7 @@ describe('exportedConnection', () => {
     pending: ['zGroup', 'zDirectMessage'],
     unsubscribedSince: 2,
     degraded: true,
+    refused: true,
     heals: 1
   })
 
