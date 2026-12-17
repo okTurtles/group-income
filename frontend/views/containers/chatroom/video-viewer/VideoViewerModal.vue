@@ -1,5 +1,12 @@
 <template lang="pug">
-.c-video-viewer-modal
+//- Focus moves into the modal when it opens (v-focus), so that the focus trap (trapFocus) can keep it inside.
+.c-video-viewer-modal(
+  role='dialog'
+  tabindex='-1'
+  :aria-label='L("Video viewer")'
+  v-focus=''
+  @click.stop.self='close'
+)
   .c-video-viewer-content(
     :class='{ "nav-buttons-hidden": ephemeral.hideCtas.navButtons }'
     @mouseenter='onMouseEnter'
@@ -32,17 +39,16 @@
             i.icon-exclamation-triangle
             i18n This video format is not supported by your browser. Please use a different browser to view it.
 
-        video-player.c-video-player.for-video-modal(
+        base-video-player.c-video-player(
           v-else
           ref='videoPlayer'
           :key='currentVideo.videoUrl'
           :src='currentVideo.videoUrl'
           :mimeType='currentVideo.mimeType'
           :initialTime='ephemeral.currentIndex === initialIndex ? initialTime : undefined'
+          :isForVideoModal='true'
           @play='onVideoPlay'
           @pause='onVideoPause'
-          @enterfullscreen='onVideoFullscreenChange'
-          @exitfullscreen='onVideoFullscreenChange'
         )
 
       button.is-icon.c-video-nav-btn.is-prev(
@@ -69,7 +75,7 @@ import { mapGetters } from 'vuex'
 import sbp from '@sbp/sbp'
 import { CLOSE_MODAL } from '@utils/events.js'
 import AvatarUser from '@components/AvatarUser.vue'
-import VideoPlayer from '@containers/chatroom/video-viewer/VideoPlayer.vue'
+import BaseVideoPlayer from '@containers/chatroom/video-viewer/BaseVideoPlayer.vue'
 import trapFocus from '@utils/trapFocus.ts'
 import { formatBytesDecimal, checkBrowserVideoMimeTypeSupport } from '@view-utils/filters.ts'
 
@@ -78,7 +84,7 @@ export default {
   mixins: [trapFocus],
   components: {
     AvatarUser,
-    VideoPlayer
+    BaseVideoPlayer
   },
   props: {
     videos: Array,
@@ -174,14 +180,8 @@ export default {
       this.ephemeral.hideCtas.header = false
       this.ephemeral.hideCtas.navButtons = false
     },
-    onVideoFullscreenChange () {
-      const currentActiveElement = document.activeElement
-      if (currentActiveElement && currentActiveElement.matches('[data-plyr="fullscreen"]')) {
-        currentActiveElement.blur()
-      }
-    },
     onMouseLeave () {
-      if (this.matchMedia.isDesktop && this.$refs.videoPlayer.isPlaying()) {
+      if (this.matchMedia.isDesktop && this.$refs.videoPlayer?.isPlaying()) {
         this.ephemeral.hideCtas.header = true
         this.ephemeral.hideCtas.navButtons = true
       }
@@ -194,11 +194,6 @@ export default {
     selectPrevVideo () {
       if (this.ephemeral.currentIndex > 0) {
         this.ephemeral.currentIndex -= 1
-      }
-    },
-    keyUpHandler (e) {
-      if (e.code === 'Space') {
-        this.$refs.videoPlayer.togglePlay()
       }
     }
   },
@@ -213,13 +208,13 @@ export default {
     }
   },
   mounted () {
-    window.addEventListener('keyup', this.keyUpHandler)
+    document.addEventListener('keydown', this.trapFocus)
   },
   beforeDestroy () {
     if (this.matchMedia.handler) {
       this.matchMedia.handler.onchange = null
     }
-    window.removeEventListener('keyup', this.keyUpHandler)
+    document.removeEventListener('keydown', this.trapFocus)
   }
 }
 </script>
@@ -232,6 +227,11 @@ export default {
   @include media-viewer-modal-container($zindex-media-viewer);
   display: flex;
   flex-direction: column;
+
+  &:focus {
+    // The modal itself receives focus only programmatically (v-focus), so no focus ring is needed on it.
+    outline: none;
+  }
 
   .is-dark-theme & {
     --viewer-bg-color: var(--general_2);
@@ -259,6 +259,10 @@ export default {
     max-width: 68rem;
     border-radius: 0.375rem;
   }
+
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
 }
 
 .c-modal-header {
@@ -272,7 +276,7 @@ export default {
     height: 120%;
   }
 
-  .is-hidden {
+  &.is-hidden:not(:focus-within) {
     transform: translateY(-200%);
   }
 }
@@ -283,6 +287,17 @@ button.c-close-btn {
   top: 1rem;
   background-color: $general_1;
   color: $text_0;
+
+  &:hover,
+  &:focus {
+    background-color: $text_0;
+    color: $general_1;
+  }
+
+  &:focus-visible {
+    outline: 1px solid $primary_0;
+    outline-offset: 2px;
+  }
 }
 
 .c-video-viewer-body {
