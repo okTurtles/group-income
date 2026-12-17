@@ -1,4 +1,4 @@
-// Registers the Video.js (@videojs/html) custom elements used by GiVideoPlayer.vue.
+// Registers the Video.js (@videojs/html) custom elements used by BaseVideoPlayer.vue.
 // Each import below defines one element (e.g. 'ui/play-button' defines <media-play-button>).
 // Every tag defined here must also be listed in VIDEOJS_ELEMENTS (@view-utils/videojs.ts).
 // (Reference: node_modules/@videojs/html/docs/)
@@ -19,4 +19,8 @@ import '@videojs/html/ui/time'
 import '@videojs/html/ui/mute-button'
 import '@videojs/html/ui/volume-slider'
 import '@videojs/html/ui/playback-rate-button'
+import '@videojs/html/ui/menu'
+import '@videojs/html/ui/menu-content'
+import '@videojs/html/ui/menu-radio-item' // created by <media-playback-rate-radio-group>, one per playback rate.
+import '@videojs/html/ui/playback-rate-radio-group'
 import '@videojs/html/ui/fullscreen-button'

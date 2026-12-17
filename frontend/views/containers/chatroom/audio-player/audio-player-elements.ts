@@ -1,4 +1,4 @@
-// Registers the Video.js (@videojs/html) custom elements used by GiAudioPlayer.vue.
+// Registers the Video.js (@videojs/html) custom elements used by BaseAudioPlayer.vue.
 // Each import below defines one element (e.g. 'ui/play-button' defines <media-play-button>).
 // Every tag defined here must also be listed in VIDEOJS_ELEMENTS (@view-utils/videojs.ts).
 // (Reference: node_modules/@videojs/html/docs/)

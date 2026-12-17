@@ -1,4 +1,4 @@
-// Shared playback logic for GiVideoPlayer.vue and GiAudioPlayer.vue, which both wrap
+// Shared playback logic for BaseVideoPlayer.vue and BaseAudioPlayer.vue, which both wrap
 // a Video.js (@videojs/html) <video-player>/<audio-player> element referenced as $refs.player.
 
 const mediaPlayerMixin = {

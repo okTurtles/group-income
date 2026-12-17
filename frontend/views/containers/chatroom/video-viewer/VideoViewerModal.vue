@@ -5,6 +5,7 @@
   tabindex='-1'
   :aria-label='L("Video viewer")'
   v-focus=''
+  @click.stop='onModalBackgroundClick'
 )
   .c-video-viewer-content(
     :class='{ "nav-buttons-hidden": ephemeral.hideCtas.navButtons }'
@@ -38,7 +39,7 @@
             i.icon-exclamation-triangle
             i18n This video format is not supported by your browser. Please use a different browser to view it.
 
-        gi-video-player.c-video-player(
+        base-video-player.c-video-player(
           v-else
           ref='videoPlayer'
           :key='currentVideo.videoUrl'
@@ -74,7 +75,7 @@ import { mapGetters } from 'vuex'
 import sbp from '@sbp/sbp'
 import { CLOSE_MODAL } from '@utils/events.js'
 import AvatarUser from '@components/AvatarUser.vue'
-import GiVideoPlayer from '@containers/chatroom/video-viewer/GiVideoPlayer.vue'
+import BaseVideoPlayer from '@containers/chatroom/video-viewer/BaseVideoPlayer.vue'
 import trapFocus from '@utils/trapFocus.ts'
 import { formatBytesDecimal, checkBrowserVideoMimeTypeSupport } from '@view-utils/filters.ts'
 
@@ -83,7 +84,7 @@ export default {
   mixins: [trapFocus],
   components: {
     AvatarUser,
-    GiVideoPlayer
+    BaseVideoPlayer
   },
   props: {
     videos: Array,
@@ -206,6 +207,11 @@ export default {
       if (e.code === 'Space' && !e.repeat && !isOnButton) {
         e.preventDefault()
         this.$refs.videoPlayer?.togglePlay()
+      }
+    },
+    onModalBackgroundClick (e) {
+      if (!e.target?.closest?.('c-video-viewer-content')) {
+        this.close()
       }
     }
   },

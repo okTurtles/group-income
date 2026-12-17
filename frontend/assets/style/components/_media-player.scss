@@ -1,6 +1,6 @@
 @use "../variables" as v;
 
-// Shared styles for the Video.js media players: GiVideoPlayer.vue and GiAudioPlayer.vue.
+// Shared styles for the Video.js media players: BaseVideoPlayer.vue and BaseAudioPlayer.vue.
 //
 // Video.js UI components bring no styles of their own. They expose their state as data-* attributes
 // (e.g. [data-paused], [data-muted], [data-disabled], [data-pointing]) and the slider positions as
@@ -8,14 +8,14 @@
 // (Reference: https://videojs.org/docs/framework/html/guides/build-your-own-skin)
 //
 // - The theme mixins define the --player-* color variables. Include one in the player's root element.
-// - gi-player-common outputs the rules for the class names shared by both players' templates (.c-control-btn, .c-slider etc.).
+// - media-player-common outputs the rules for the class names shared by both players' templates (.c-control-btn, .c-slider etc.).
 //   Include it at the top level of the player component's scoped <style>.
 
-$gi-player-slider-track-height: 0.3125rem;
-$gi-player-slider-thumb-size: 0.8125rem;
+$media-player-slider-track-height: 0.3125rem;
+$media-player-slider-thumb-size: 0.8125rem;
 
 // Theme for the video player. (The video is always shown on a black background, so it doesn't follow the light/dark theme.)
-@mixin gi-video-player-theme {
+@mixin video-player-theme {
   --player-container-bg-color: #000;
   --player-controls-text-color: #fff;
   --player-feature-color: var(--primary_0);
@@ -29,7 +29,7 @@ $gi-player-slider-thumb-size: 0.8125rem;
 }
 
 // Theme for the audio player.
-@mixin gi-audio-player-theme {
+@mixin audio-player-theme {
   --player-controls-bg: var(--general_2);
   --player-controls-text-color: var(--text_0);
   --player-control-hover-bg-color: var(--text_0);
@@ -44,7 +44,7 @@ $gi-player-slider-thumb-size: 0.8125rem;
 }
 
 // All the rules shared by both players' controls.
-@mixin gi-player-common {
+@mixin media-player-common {
   // --- Buttons, time display and the icons inside the buttons ---
 
   // Video.js hides some controls by itself when the feature isn't available on the device, using the 'hidden' attribute (e.g. volume on iOS).
@@ -116,8 +116,8 @@ $gi-player-slider-thumb-size: 0.8125rem;
   .c-slider-track {
     position: relative;
     width: 100%;
-    height: $gi-player-slider-track-height;
-    border-radius: calc(#{$gi-player-slider-track-height} / 2);
+    height: $media-player-slider-track-height;
+    border-radius: calc(#{$media-player-slider-track-height} / 2);
     background-color: var(--player-slider-track-bg-color);
 
     @include v.if-forced-color-mode {
@@ -147,8 +147,8 @@ $gi-player-slider-thumb-size: 0.8125rem;
   .c-slider-thumb {
     position: absolute;
     left: var(--media-slider-fill);
-    width: $gi-player-slider-thumb-size;
-    height: $gi-player-slider-thumb-size;
+    width: $media-player-slider-thumb-size;
+    height: $media-player-slider-thumb-size;
     border-radius: 50%;
     background-color: var(--player-slider-thumb-bg-color);
     box-shadow: var(--player-slider-thumb-shadow);

@@ -1,5 +1,5 @@
 <template lang="pug">
-.c-gi-video-player(
+.c-base-video-player(
   :class='rootClasses'
   @click.stop=''
 )
@@ -46,7 +46,21 @@
               media-slider-fill.c-slider-fill
             media-slider-thumb.c-slider-thumb
 
-          media-playback-rate-button.c-control-btn.c-rate-btn(v-if='isDefaultMode')
+          template(v-if='isDefaultMode')
+            //- 'commandfor' makes the button open the menu below, instead of cycling through the rates.
+            media-playback-rate-button.c-control-btn.c-rate-btn(:commandfor='config.rateMenuId')
+            media-menu.c-rate-menu(
+              :id='config.rateMenuId'
+              side='top'
+              align='end'
+              @keydown.capture='onRateMenuKeydown'
+            )
+              media-menu-content.c-rate-menu-content
+                //- Video.js generates a <media-menu-radio-item> for each rate.
+                media-playback-rate-radio-group(
+                  rates='0.5 0.75 1 1.25 1.5 1.75 2 4'
+                  :formatRate.prop='formatRate'
+                )
 
           media-fullscreen-button.c-control-btn.c-fullscreen-btn(v-if='isDefaultMode')
             i.icon-expand.c-when-not-fullscreen
@@ -55,10 +69,12 @@
 
 <script>
 import './video-player-elements.ts'
+import { L } from '@common/common.js'
 import mediaPlayerMixin from '@view-utils/mediaPlayerMixin.ts'
+import { randomHexString } from 'turtledash'
 
 export default {
-  name: 'GiVideoPlayer',
+  name: 'BaseVideoPlayer',
   mixins: [mediaPlayerMixin],
   props: {
     src: {
@@ -85,6 +101,9 @@ export default {
   },
   data () {
     return {
+      config: {
+        rateMenuId: `rate-menu-${randomHexString(10)}` // must be unique, since the rate button finds its menu by id.
+      },
       ephemeral: {
         isPortrait: false
       }
@@ -113,6 +132,17 @@ export default {
 
       this.$emit('load')
     },
+    formatRate (rate) {
+      return rate === 1 ? L('Normal') : `${rate}\u00D7` // e.g. "1.5×"
+    },
+    onRateMenuKeydown (e) {
+      // This is a bug-fix for below two:
+      // - 'Esc' key closes the menu. But then it goes on to close the modal as well.
+      // - 'Space' key selects the menu item and then closes the menu. But then it re-opens the menu again.
+      if (['Escape', ' '].includes(e.key)) {
+        window.addEventListener('keyup', e => e.stopPropagation(), { capture: true, once: true })
+      }
+    },
     getCurrentTime () {
       return this.getStore()?.currentTime || 0
     }
@@ -122,15 +152,15 @@ export default {
 
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";
-@import "@assets/style/components/_gi-media-player.scss";
+@import "@assets/style/components/_media-player.scss";
 
 $phone_narrow: 430px;
 
-// Styles shared with GiAudioPlayer.vue (Reference: @assets/style/components/_gi-media-player.scss)
-@include gi-player-common;
+// Styles shared with BaseAudioPlayer.vue (Reference: @assets/style/components/_media-player.scss)
+@include media-player-common;
 
-.c-gi-video-player {
-  @include gi-video-player-theme;
+.c-base-video-player {
+  @include video-player-theme;
   position: relative;
   aspect-ratio: 16/9;
 
@@ -233,9 +263,86 @@ $phone_narrow: 430px;
     content: attr(data-rate) "\00D7"; // e.g. "1.5×"
   }
 
+  &[aria-expanded="true"] {
+    background-color: var(--player-feature-color);
+  }
+
   // On narrow screens, give the time slider more room by hiding the less essential playback-rate control.
   @include until($phone_narrow) {
     display: none;
+  }
+}
+
+.c-rate-menu {
+  --media-menu-side-offset: 0.5rem;
+  transform: translateY(-0.5rem);
+  box-sizing: border-box;
+  min-width: 8rem;
+  max-height: var(--media-menu-available-height);
+  padding: 0.375rem;
+  overflow-y: auto;
+  border: none;
+  border-radius: $radius-large;
+  background-color: $background_0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  color: $text_0;
+  font-size: $size_5;
+  font-family: inherit;
+
+  &:not([data-open]) {
+    display: none;
+  }
+
+  @include if-forced-color-mode {
+    border: 1px solid $text_0;
+  }
+}
+
+.c-rate-menu-content {
+  display: block;
+  outline: none;
+}
+
+// The items (<media-menu-radio-item>) are created by Video.js, not by our template, so they need ::v-deep.
+.c-rate-menu ::v-deep [role="menuitemradio"] {
+  display: flex;
+  align-items: center;
+  column-gap: 0.5rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border-radius: $radius;
+  outline: none;
+  cursor: pointer;
+
+  // Radio dot
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+  }
+
+  &[aria-checked="true"]::before {
+    border: 0.3125rem solid var(--player-feature-color);
+    background-color: $background_0;
+  }
+
+  // Set by Video.js on the item that is hovered, or focused with the arrow keys.
+  &[data-highlighted] {
+    background-color: var(--player-feature-color);
+    color: $background_0;
+
+    &[aria-checked="true"]::before {
+      box-shadow: 0 0 0 1px $background_0;
+    }
+
+    @include if-forced-color-mode {
+      outline: 2px solid $text_0;
+      outline-offset: -2px;
+    }
   }
 }
 

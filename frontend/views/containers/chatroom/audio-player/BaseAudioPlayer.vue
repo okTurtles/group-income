@@ -1,5 +1,5 @@
 <template lang="pug">
-.c-gi-audio-player(:class='rootClasses')
+.c-base-audio-player(:class='rootClasses')
   audio-player.c-player(ref='player')
     media-container.c-container
       audio(
@@ -43,7 +43,7 @@ import { isFirefox } from '@view-utils/filters.ts'
 import mediaPlayerMixin from '@view-utils/mediaPlayerMixin.ts'
 
 export default {
-  name: 'GiAudioPlayer',
+  name: 'BaseAudioPlayer',
   mixins: [mediaPlayerMixin],
   props: {
     src: {
@@ -122,10 +122,10 @@ export default {
       this.$emit('audio-metadata-loaded')
     },
     onAudioError (e) {
-      // GiAudioPlayer.vue can still be used in the UI when src prop isn't passed yet.
+      // BaseAudioPlayer.vue can still be used in the UI when src prop isn't passed yet.
       // If the error is caused by this missing src, just ignore it.
       if (!this.src) { return }
-      console.error('GiAudioPlayer.vue caught error:', e.target?.error || e)
+      console.error('BaseAudioPlayer.vue caught error:', e.target?.error || e)
       this.$emit('audio-load-failed', e)
     },
     onAudioPlay () {
@@ -141,16 +141,16 @@ export default {
 
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";
-@import "@assets/style/components/_gi-media-player.scss";
+@import "@assets/style/components/_media-player.scss";
 
 $minimal-slider-track-height: 0.25rem;
 $minimal-slider-thumb-size: 0.625rem;
 
-// Styles shared with GiVideoPlayer.vue (Reference: @assets/style/components/_gi-media-player.scss)
-@include gi-player-common;
+// Styles shared with BaseVideoPlayer.vue (Reference: @assets/style/components/_media-player.scss)
+@include media-player-common;
 
-.c-gi-audio-player {
-  @include gi-audio-player-theme;
+.c-base-audio-player {
+  @include audio-player-theme;
   position: relative;
   width: 100%;
   min-width: 12.5rem;

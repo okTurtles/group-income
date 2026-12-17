@@ -1,4 +1,4 @@
-// Shared setup for the Video.js (@videojs/html) players used by GiVideoPlayer.vue and GiAudioPlayer.vue.
+// Shared setup for the Video.js (@videojs/html) players used by BaseVideoPlayer.vue and BaseAudioPlayer.vue.
 // Docs for the installed version ship with the package: node_modules/@videojs/html/docs/
 
 import { L } from '@common/common.js'
@@ -24,6 +24,10 @@ export const VIDEOJS_ELEMENTS: string[] = [
   'media-mute-button',
   'media-volume-slider',
   'media-playback-rate-button',
+  'media-menu',
+  'media-menu-content',
+  'media-menu-radio-item',
+  'media-playback-rate-radio-group',
   'media-fullscreen-button'
 ]
 
@@ -67,6 +71,10 @@ export function registerVideojsTranslations (): void {
       },
       playback: {
         rate: L('Playback rate {{rate}}')
+      },
+      menu: {
+        playbackRate: L('Playback rate'),
+        customRate: L('Custom, {{rate}}')
       },
       volume: {
         label: L('Volume'),
