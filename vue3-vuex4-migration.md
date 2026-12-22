@@ -3,7 +3,8 @@
 - **Slug:** `vue3-vuex4-migration`
 - **Branch:** `sebin/task/pk-#7-migrate-to-vue3` (already checked out)
 - **Series:** project modernization. Previous step: Flow → TypeScript (merged, #3168). This step: Vue 3 + Vuex 4. Next step: Vuex → Pinia.
-- **Status:** Draft, 2026-12-21
+- **Status:** Draft, 2026-12-21. Updated 2026-12-22 after planning.
+- **Plan:** `vue3-vuex4-migration-plan.md`
 
 ## Summary
 
@@ -43,11 +44,11 @@ Numbers come from a grep of `frontend/` on 2026-12-21. They are approximate.
 |---|---|
 | SFC build | `scripts/esbuild-plugins/vue-plugin.js` uses `@vue/component-compiler` (Vue 2 only). It also minifies scoped CSS with clean-css v4 in production, which is the known `:has()` bug. |
 | SVG components | `vue-inline-svg-plugin.js` uses `vue-template-compiler` and `vue-template-es2015-compiler` (37 imports) |
-| Vue alias | Gruntfile aliases `vue` to `vue.esm.js`, the full build that includes the template compiler. Only the unused `compile` prop of `i18n.js` (`Vue.compile`) needs it, so the compiler is shipped for nothing (see "Bundle-size improvement"). |
+| Vue alias | Gruntfile aliases `vue` to `vue.esm.js`, the full build that includes the template compiler. Two things need it: the root `#app` template in `frontend/index.html`, which is compiled in the browser, and the unused `compile` prop of `i18n.js` (see "Bundle-size improvement"). |
 | Global API | `new Vue` (main.ts), `Vue.use` ×5, `Vue.component` ×3, `Vue.directive` ×5, `Vue.prototype` ×3, `Vue.config` ×2, `Vue.observable` ×1, `Vue.nextTick` ×1, `Vue.set`/`Vue.delete` ×48 in 12 files (mostly the chatroom Vuex module, identity, ChatMain) |
 | Registration at import time | `i18n.js`, `vError.ts`, `vFocus.js`, `vSafeHtml.js`, `vStyle.js`, `allowedUrls.ts`, `init-vue-plugins.js` and `lazyLoadedView.ts` all register on the global `Vue` when imported |
-| Templates | `slot='…'` ×63 (35 files), `.sync` ×8, `.native` ×2, `$listeners` ×16 (12 files, some `await this.$listeners.x()`), `$scopedSlots` ×8, `$children` ×1, `$parent` ×1, one filter (`SingleBar.vue`), component `v-model` using `value`/`input` (Search, Slider, CopyableInput, QrCode) |
-| Lifecycle | `beforeDestroy` ×43, `destroyed` ×43 |
+| Templates | `slot='…'` ×63 (35 files), `.sync` ×8, `.native` ×2, `$listeners` ×16 (12 files, some `await this.$listeners.x()`), `$scopedSlots` ×8, `$children` ×1, `$parent` ×1, one filter (`SingleBar.vue`), component `v-model` using `value`/`input` (Search, CopyableInput; Slider emits `input` by hand) |
+| Lifecycle | `beforeDestroy` ×42, `destroyed` ×4 |
 | Render functions / functional components | `i18n` (functional; unused runtime-compile branch), `TransitionExpand.vue` (functional), `lazyPage` (functional wrapper), `RenderMessageWithMarkdown.ts`, `vStyle.js`, plus generated SVG render functions |
 | Directives | `vError.ts` and `Tooltip.vue` use `vnode.context`. The Vue 2 hook names `inserted`/`update`/`unbind` are used in several places. |
 | Transitions | `_transitions.scss` and `TransitionExpand.vue` use the Vue 2 class names `-enter` and `-leave`; `transition-group` ×7 |
@@ -74,7 +75,7 @@ Numbers come from a grep of `frontend/` on 2026-12-21. They are approximate.
 
 ## Migration steps (one commit each)
 
-The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. Steps 5–13 run under compat, and each one clears one group of warnings. Step 14 removes compat.
+The step order matters. Steps 1–3b run on Vue 2. Step 4 switches the runtime. Steps 5–13 run under compat, and each one clears one group of warnings. Step 14 removes compat.
 
 ### Step 0: Baseline
 - Record the current build output size, unit test results and Cypress results on this branch. Write them down in a gitignored tracking file under `.claude/` (with a progress log, like the TS migration).
@@ -86,6 +87,8 @@ The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. S
 - Remove the one filter (`SingleBar.vue`) and use a method or computed value.
 - Write transition CSS with both the old and new class names (`-enter` + `-enter-from`, `-leave` + `-leave-from`) so animations work on both versions.
 - Use `$slots` instead of `$scopedSlots` where Vue 2.6 gives the same result.
+- Move the root `#app` template from `frontend/index.html` into a new `App.vue`, so it is compiled at build time. This has to come before the runtime-only build below, or the page is blank.
+- Fix the templates that Vue 3 rejects or renders differently (listed in the plan).
 - Remove the unused `compile` prop of the `i18n` component and its handler in `i18n.js`, and update the example in `frontend/common/translations.ts`. Point the `vue` alias in the Gruntfile at `vue.runtime.esm.js`. Record the bundle size before and after (see "Bundle-size improvement"). This change could also ship to `master` on its own.
 - Done when: the app behaves the same on Vue 2 and lint passes.
 
@@ -110,16 +113,26 @@ The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. S
 - Change the modules that register on the global `Vue` when imported (i18n, directives, `v-style`, prototype helpers, lazy components, plugin init) so each one exports an install function, called once from `main.ts`.
 - Behaviour stays the same. This only makes the switch to `createApp` in Step 4 one edit in one place.
 
+### Step 3b: Vue 2.7 and Vuelidate 2 (still Vue 2)
+- Vuelidate 0.7 crashes under `@vue/compat` (tested 2026-12-22), so it has to be replaced before the switch.
+- Upgrade to Vue 2.7.16, which has the `setup()` that Vuelidate 2 needs. Fallback: do the Vuelidate work inside Step 4.
+- Replace `validationMixin` with the v2 setup, and use `@vuelidate/validators` for the validators.
+- Keep the current pattern where the validator key is the message text, so `v-error` and the i18n strings don't change.
+- Port `v-error` to the v2 result shape.
+- Done when: every form shows the same errors and blocks submit the same way. Cypress form specs pass.
+
 ### Step 4: Switch to Vue 3 + compat, vue-router 4, Vuex 4 (switch-over)
 - Replace the dependencies: `vue` 3, `@vue/compat`, `@vue/compiler-sfc`, `vue-router` 4, `vuex` 4. Remove `vue-template-compiler`, `vue-template-es2015-compiler` and `@vue/component-compiler`.
 - Rewrite `vue-plugin.js` on top of `@vue/compiler-sfc` (Pug templates, scoped SCSS, aliases and the cache stay). Configure `isCustomElement` for the Video.js elements. In production, minify each scoped style block with esbuild's CSS minifier (`transform` with the `css` loader), with a browser target that matches the JS build, and cache the result. Don't minify in development, same as today. Check one `:has()` component in a production build, and compare the bundle size with the Step 0 baseline.
 - Rewrite `vue-inline-svg-plugin.js` to use the Vue 3 template compiler.
-- Point the `vue` alias at the compat build without the template compiler, because Step 1 removed the only use of runtime compilation. Use the full compat build only if compat itself needs it during the transition.
+- Point the `vue` alias at the compat build without the template compiler, because Step 1 removed both uses of runtime compilation. Use the full compat build only if compat itself needs it during the transition.
 - In `main.ts`, use `createApp`. Move `config.errorHandler` and `globalProperties` (`L`, `LTags`, `ALLOWED_URLS`) to the app, and call the Step 3 install functions on it.
 - Router: `createRouter`/`createWebHistory('/app')`, a catch-all route with a path parameter, and `currentRoute.value`.
 - Touch events: replace `vue2-touch-events` with `vue3-touch-events`. Keep the touch-device-only loading and the empty `v-touch` fallback on desktop in `init-vue-plugins.js`. Check the current version and API against its docs first. Keep the `v-touch:touchhold` and `v-touch:swipe.left` behaviour in `MessageBase.vue` the same, including the default thresholds.
+- Directives: replace `vnode.context` with `binding.instance` in `vError.ts` and `Tooltip.vue`. Compat doesn't cover `vnode.context`, so form errors and tooltips would break without this. The hook renames stay in Step 9.
 - Store: `createStore` and `app.use(store)`. Replace `Vue.observable` with `reactive`.
-- Vuelidate: check whether 0.7 runs under compat. If not, do Step 10 in this commit too (see "Open questions").
+- Unwrap reactive state before saving it to IndexedDB or posting it to the service worker. Browsers can't copy Vue 3's proxies.
+- Invite links: parse the hash from `window.location`, because router 4 decodes `$route.hash` and that corrupts some invite secrets.
 - Done when: the app boots, logs in, and the main flows work in `grunt dev`, with compat warnings allowed. Unit tests pass. Run the Cypress suite and list any failures for the steps below.
 
 ### Step 5: Lifecycle and events
@@ -129,7 +142,7 @@ The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. S
 - Fold `$listeners` into `$attrs`. This includes the places that `await` a parent handler: `ButtonSubmit`, `UsersSelector`, `ProposalTemplate`, `Contribution`. They must keep their async behaviour.
 
 ### Step 6: v-model and .sync
-- Change component `v-model` to `modelValue`/`update:modelValue` (Search, Slider, CopyableInput, QrCode and anything else found).
+- Change component `v-model` to `modelValue`/`update:modelValue` (Search, CopyableInput and anything else found).
 - Change `.sync` to `v-model:prop` (proposal steps, Payments pagination and todo selection).
 
 ### Step 7: Reactivity cleanup
@@ -146,14 +159,9 @@ The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. S
 
 ### Step 9: Directives
 - Rename the directive hooks (`inserted` → `mounted`, `update` → `updated`, `unbind` → `unmounted`).
-- Replace `vnode.context` with `binding.instance` in `vError.ts` and `Tooltip.vue`.
 
-### Step 10: Vuelidate 0.7 → @vuelidate/core 2
-- Replace `validationMixin` with the v2 setup, and use `@vuelidate/validators` for the validators.
-- Keep the current pattern where the validator key is the message text, so `v-error` and the i18n strings don't change.
-- Port `v-error` to the v2 result shape.
-- Remove the `process.env.BUILD` define if nothing else needs it.
-- Done when: every form shows the same errors and blocks submit the same way. Cypress form specs pass.
+### Step 10: Vuelidate
+Moved to Step 3b.
 
 ### Step 11: Router 4 cleanup
 - Replace guards that use `next()` with return values where it makes the code simpler.
@@ -171,6 +179,7 @@ The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. S
 - Vuex 4: declare the `$store` type, remove the vuex 3 `paths` workaround in `tsconfig.json`, and use `useStore`-free Options API helpers unchanged.
 
 ### Step 14: Remove compat and finish
+- Remove the `process.env.BUILD` define if nothing else needs it.
 - Remove `@vue/compat` and point the `vue` alias at the standard ESM bundler build. Use the runtime-only build.
 - Switch ESLint to `plugin:vue/vue3-essential` (or recommended), and check that `pug-lint-vue` still works.
 - Update AGENTS.md (the architecture line and the Vue rules), `docs/src/Style-Guide.md`, and anything that mentions Vue 2 APIs.
@@ -196,7 +205,7 @@ The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. S
 ## Testing and verification
 
 - Each step runs the cheap checks: `npm run eslint`, `npm run typecheck` and a dev build.
-- Run the longer checks (`grunt test:unit`, the Cypress suite) at Steps 4, 10 and 14, and when a step touches a covered flow. Ask before running them. Stop any `chel` left on ports 8000 and 8888 between runs.
+- Run the longer checks (`grunt test:unit`, the Cypress suite) at Steps 1, 3b, 4, 5 and 14, and when a step touches a covered flow. Ask before running them. Stop any `chel` left on ports 8000 and 8888 between runs.
 - In Steps 4–13, watch for compat warnings in the console. Each step should leave fewer warnings than the one before.
 - Test production builds by hand at least after Steps 4 and 14 (scoped CSS, `:has()` selectors, lazy chunks).
 - Test the service worker, login/logout and multiple tabs in the browser after Step 4, because the store is replaced on login.
@@ -204,7 +213,8 @@ The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. S
 ## Risks
 
 - **Step 4 is large.** Vue 3 can't run vue-router 3, so the runtime switch and the router and store switch must land together, and the SFC build must change with them. Steps 1–3 exist to make this commit smaller.
-- **Vuelidate 0.7 under compat** may not work. If it doesn't, Step 10 merges into Step 4.
+- **Vuelidate 0.7 doesn't work under compat.** Step 3b replaces it first. If Vue 2.7 causes problems, that work merges into Step 4.
+- **Silent changes.** Some differences give no build error and no compat warning. The plan marks them.
 - **New SFC plugin.** Pug, scoped-style IDs, the cache and HMR behaviour in `grunt dev` must match the current plugin.
 - **Reactivity differences.** Vue 3 uses proxies, so identity checks against stored objects, `Object.freeze`d data and `Object.create(null)` maps in the store need checking.
 - **Service worker / cached dev bundles** can make the app look broken after the switch. Clear the dev service worker cache when results look odd.
@@ -215,12 +225,11 @@ The step order matters. Steps 1–3 run on Vue 2. Step 4 switches the runtime. S
 2. ~~Touch gestures: `vue3-touch-events`, or a small in-house directive?~~ **Resolved:** use `vue3-touch-events`, the Vue 3 version of the same library, in Step 4. Fallback: a small in-house directive for the two gestures we use (long-press, left swipe), only if `vue3-touch-events` turns out to be unmaintained or incompatible.
 3. ~~Scoped CSS minification after clean-css: esbuild's CSS minifier, `lightningcss`, or no minification for SFC styles?~~ **Resolved:** esbuild's CSS minifier, in Step 4. It is already a dependency and handles modern selectors.
 4. ~~Should the mobile message-actions overlay be turned on again with `<Teleport>` as part of this work, or kept dormant?~~ **Resolved:** the component is unused. It is deleted in Step 2 with the other unused components.
-5. Should the planned PR be one PR with 15 commits, or split, for example Steps 1–3 as a separate PR to `master`?
-It's going to be single PR with multiple commits. The number of commits could be more than the step numbers, as I will decide to make the commits myself.
+5. ~~Should the planned PR be one PR with 15 commits, or split, for example Steps 1–3 as a separate PR to `master`?~~ **Resolved:** It's going to be single PR with multiple commits. The number of commits could be more than the step numbers, as I will decide to make the commits myself.
 
 ## Bundle-size improvement (tell the PM)
 
-The app has always shipped Vue's full build, which includes the template compiler. The only code that uses the compiler is the `compile` prop of the global `i18n` component, and nothing in the app uses that prop. It also couldn't work as intended: the translated string is sanitized first, and the sanitizer removes component tags like `<router-link>`. No component or dependency compiles templates at runtime. `.vue` and `.svg` files are compiled at build time.
+The app has always shipped Vue's full build, which includes the template compiler. Two things use the compiler. One is the root `#app` template in `frontend/index.html`, which Step 1 moves into `App.vue` so it is compiled at build time. The other is the `compile` prop of the global `i18n` component, which nothing in the app uses. That prop also couldn't work as intended: the translated string is sanitized first, and the sanitizer removes component tags like `<router-link>`. Nothing else compiles templates at runtime. `.vue` and `.svg` files are compiled at build time.
 
 Measured on Vue 2.6.14 (minified, `NODE_ENV=production`), 2026-12-21:
 
@@ -238,7 +247,7 @@ To do: replace these numbers with the measured whole-bundle difference in Step 1
 
 Suggested PR description text:
 
-> **Removed: `compile` prop of the `i18n` component.** It compiled translated strings as Vue templates in the browser, so they could contain components like `<router-link>`. Nothing used it, and it couldn't work as intended: the string is sanitized first, and the sanitizer strips component tags. It was also the only reason we shipped Vue's template compiler to the browser. Removing it lets us use Vue's runtime-only build (saves ~X KB gzipped, measured below). It also removes a feature that ran translation content as template code, which would have required `'unsafe-eval'` under any future Content Security Policy.
+> **Removed: `compile` prop of the `i18n` component.** It compiled translated strings as Vue templates in the browser, so they could contain components like `<router-link>`. Nothing used it, and it couldn't work as intended: the string is sanitized first, and the sanitizer strips component tags. We also moved the root template from `index.html` into `App.vue`. Those were the only two uses of Vue's template compiler in the browser, so we can now use Vue's runtime-only build (saves ~X KB gzipped, measured below). Removing the prop also removes a feature that ran translation content as template code, which would have required `'unsafe-eval'` under any future Content Security Policy.
 
 ## Fixed: production-only `:has()` bug (tell the PM)
 
