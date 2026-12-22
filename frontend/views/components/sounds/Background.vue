@@ -20,9 +20,7 @@ export default {
       return this.$store.getters.notificationVolume ?? 1 // The volume value in the store can be 0 too and we use it if that's the case.
     },
     isAppIdle () {
-      // NOTE: idle-vue plugin will provide this.isAppIdle
-      //       but sometimes it returns undefined, so redefine here
-      return this.$store.state.idleVue?.isIdle || false
+      return this.$store.state.isAppIdle
     }
   },
   methods: {

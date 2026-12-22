@@ -1,6 +1,6 @@
 # Plan: Vue 2.6 → Vue 3, vue-router 4, Vuex 4
 
-- **Spec:** `vue3-vuex4-migration.md` (what and why). This file is the how.
+- **Spec:** `.claude/vue3-migration/vue3-vuex4-migration.md` (what and why). This file is the how.
 - **Line references:** `.claude/vue3-migration/v2-v3-differences.md` (local, gitignored): every Vue 2 → 3 difference, whether we use it, where, and which step fixes it.
 - **Written:** 2026-12-22, against `d3a586653`. Line numbers will drift, so re-run the search before each step.
 
@@ -83,8 +83,8 @@ Exact pins. `.npmrc` has `min-release-age=14`, so take the newest version that i
 ## Step 2: Replace Vue-2-only plugins, delete unused components
 
 1. **Click outside:** small directive in `frontend/views/utils/` replacing `vue-clickaway` (6 files). Keep its guard that ignores the click that opened the menu, otherwise menus close as they open.
-2. **Idle:** small tracker replacing `idle-vue`, writing the same `state.idleVue.isIdle`. Keep the start point (`main.ts:310`, after login) and the 2 minutes.
-3. **Delete:** `MessageActionsMobile`, `GroupsShortcut`, `LinkPreview`, `MainHeader`, `DeleteGroup`, `CypressBypassUI`. Re-check they are unused first. Then the leftovers listed in the spec.
+2. **Idle:** small tracker replacing `idle-vue`, writing `state.isAppIdle` (was `state.idleVue.isIdle`). Keep the start point (`main.ts:310`, after login) and the 2 minutes.
+3. **Delete:** `MessageActionsMobile`, `GroupsShortcut`, `LinkPreview`, `MainHeader`, `CypressBypassUI`. Re-check they are unused first. Keep `DeleteGroup`: it's unused, but its comment says it's kept for future use. Then the leftovers listed in the spec.
 4. **Remove packages:** `portal-vue`, `vue-slider-component` (and its Gruntfile aliases `:302`, `:335`), `vue-clickaway`, `idle-vue`.
 
 **Exit:** menus, tooltips, voice recorder close and idle notification sound work.
@@ -199,7 +199,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 *Switches off:* `COMPONENT_FUNCTIONAL`, `COMPONENT_ASYNC`, `INSTANCE_CHILDREN`, `INSTANCE_SCOPED_SLOTS`. Leave `RENDER_FUNCTION` on until Step 13.
 
 ### Step 9: Directives
-- `bind` → `beforeMount`, `inserted` → `mounted`, `update` → `updated`, `unbind` → `unmounted`: `vError`, `vFocus`, `vSafeHtml`, `Tooltip`, `GroupJoinModal`, `Contribution`.
+- `bind` → `beforeMount`, `inserted` → `mounted`, `update` → `updated`, `unbind` → `unmounted`: `vError`, `vFocus`, `vSafeHtml`, `vClickAway.ts`, `Tooltip`, `GroupJoinModal`, `Contribution`.
 
 *Switch off:* `CUSTOM_DIR`
 

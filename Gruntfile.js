@@ -300,7 +300,7 @@ module.exports = (grunt) => {
     sourceMap: development, // This option has currently no effect.
     outputStyle: development ? 'expanded' : 'compressed',
     loadPaths: [
-      resolve('./node_modules'), // So we can write `@import 'vue-slider-component/lib/theme/default.scss';` in .vue <style>.
+      resolve('./node_modules'),
       resolve('./frontend/assets/style') // So we can write `@import '_variables.scss';` in .vue <style> section.
     ],
     // This option has currently no effect, so I had to add at-import path aliasing in the Vue plugin.
@@ -331,9 +331,7 @@ module.exports = (grunt) => {
 
   const vuePluginOptions = {
     aliases: {
-      ...aliasPluginOptions.entries,
-      // So we can write @import 'vue-slider-component/lib/theme/default.scss'; in .vue <style>.
-      'vue-slider-component': './node_modules/vue-slider-component'
+      ...aliasPluginOptions.entries
     },
     // This map's keys will be relative Vue file paths without leading dot,
     // while its values will be corresponding compiled JS strings.

@@ -90,6 +90,7 @@ const initialState = {
   namespaceLookups: Object.create(null), // { [username]: sbp('namespace/lookup') }
   reverseNamespaceLookups: Object.create(null), // { [contractID]: username }
   contractSigningKeys: Object.create(null),
+  isAppIdle: false, // kept up to date by startIdleTracker() in idleTracker.ts
   periodicNotificationAlreadyFiredMap: {
     alreadyFired: Object.create(null), // { notificationKey: boolean },
     lastRun: Object.create(null) // { notificationKey: number }
@@ -122,7 +123,6 @@ sbp('sbp/selectors/register', {
     state.notifications = notificationModule.state()
     state.settings = settingsModule.state()
     state.chatroom = chatroomModule.state()
-    state.idleVue = { isIdle: false }
     store.replaceState(state)
   },
   'state/vuex/replace': (state) => store.replaceState(state),
@@ -140,6 +140,12 @@ sbp('sbp/selectors/register', {
         state.periodicNotificationAlreadyFiredMap.lastRun = Object.create(null)
       }
     }
+
+    // `isAppIdle` used to be stored as `idleVue.isIdle`, which was set by the 'idle-vue' library.
+    // For the Vue 3 upgrade, we replaced the library with our own idleTracker.ts, which is adapted from the library
+    // and has only the logic we need.
+    if ('idleVue' in state) Vue.delete(state, 'idleVue')
+    if (!('isAppIdle' in state)) Vue.set(state, 'isAppIdle', false)
 
     // Remove orphaned top-level keys left over from the pre-revamp KV plumbing.
     // Their values now live under rootState._kv (mirrored into Vuex by
@@ -390,6 +396,9 @@ const mutations = {
     } else if (isNewlyCreated) {
       sbp('controller/router').push({ path: '/pending-approval' }).catch(() => {})
     }
+  },
+  setIsAppIdle (state, isAppIdle) {
+    state.isAppIdle = isAppIdle
   },
   // Since Chelonia directly modifies contract state without using 'commit', we
   // need this hack to tell the vuex developer tool it needs to refresh the state

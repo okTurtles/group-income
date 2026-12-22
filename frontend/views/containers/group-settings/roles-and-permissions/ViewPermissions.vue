@@ -39,7 +39,7 @@
 <script>
 import { L } from '@common/common.js'
 import { getPermissionDisplayName } from './permissions-utils.ts'
-import { mixin as clickaway } from 'vue-clickaway'
+import { onClickaway } from '@view-utils/vClickAway.ts'
 import ModalClose from '@components/modal/ModalClose.vue'
 
 export default {
@@ -47,7 +47,7 @@ export default {
   components: {
     ModalClose
   },
-  mixins: [clickaway],
+  directives: { onClickaway },
   data () {
     return {
       ephemeral: {

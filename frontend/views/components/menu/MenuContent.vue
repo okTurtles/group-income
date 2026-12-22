@@ -13,13 +13,11 @@
 </template>
 
 <script>
-import { mixin as clickaway } from 'vue-clickaway'
+import { onClickaway } from '@view-utils/vClickAway.ts'
 
 export default {
   name: 'MenuOptions',
-  mixins: [
-    clickaway
-  ],
+  directives: { onClickaway },
   inject: ['Menu'],
   data () {
     return {

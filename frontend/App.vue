@@ -38,10 +38,9 @@ import { setupNativeNotificationsListeners } from '@model/notifications/nativeNo
 import { CONNECTION_STATUS_SELECTOR } from '@utils/constants.ts'
 import { LOGIN_COMPLETE, LOGIN_ERROR, LOGOUT, CONTRACT_SYNCS_RESET, CONNECTION_STATUS_CHANGED, OFFLINE, ONLINE, OPEN_MODAL, RECONNECTING, RECONNECTION_FAILED, SWITCH_GROUP, THEME_CHANGE } from '@utils/events.js'
 import FaviconBadge from '@utils/faviconBadge.ts'
+import { startIdleTracker } from '@view-utils/idleTracker.ts'
 import { showNavMixin } from '@view-utils/misc.ts'
 import { getTextSizeAlias } from '@view-utils/textSizes.ts'
-import IdleVue from 'idle-vue'
-import Vue from 'vue'
 import { mapGetters, mapMutations, mapState } from 'vuex'
 import AppStyles from '@components/AppStyles.vue'
 import BannerGeneral from '@components/banners/BannerGeneral.vue'
@@ -134,8 +133,8 @@ export default {
         this.initOrResetPeriodicNotifications()
         this.checkAndEmitOneTimeNotifications()
       }
-      // NOTE: should set IdleVue plugin here because state could be replaced while logging in
-      Vue.use(IdleVue, { store: this.$store, idleTime: 2 * 60 * 1000 }) // 2 mins of idle config
+      // NOTE: should start the idle tracker here because state could be replaced while logging in
+      startIdleTracker(this.$store, 2 * 60 * 1000) // 2 mins of idle config
     })
 
     // The following are event handlers that affect the root application state.

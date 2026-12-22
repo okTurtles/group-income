@@ -47,14 +47,14 @@ import { L } from '@common/common.js'
 import { VOICE_RECORDING_MIME_TYPES } from '~/frontend/utils/constants.ts'
 import { getAmplitudeFromTimeDataSamples, getMimeTypeEssence } from './voice-recording-utils.ts'
 import { isFirefox } from '@view-utils/filters.ts'
-import { mixin as clickaway } from 'vue-clickaway'
+import { onClickaway } from '@view-utils/vClickAway.ts'
 import Tooltip from '@components/Tooltip.vue'
 
 const MAX_SOUND_PATTERN_COUNT = 35
 
 export default {
   name: 'VoiceRecorder',
-  mixins: [clickaway],
+  directives: { onClickaway },
   components: {
     Tooltip
   },
