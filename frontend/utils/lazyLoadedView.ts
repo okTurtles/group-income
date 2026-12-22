@@ -1,4 +1,4 @@
-import Vue from 'vue'
+import type { VueConstructor } from 'vue'
 import ErrorModal from '@views/containers/loading-error/ErrorModal.vue'
 import ErrorPage from '@views/containers/loading-error/ErrorPage.vue'
 import LoadingModal from '@views/containers/loading-error/LoadingModal.vue'
@@ -7,6 +7,10 @@ import LoadingPage from '@views/containers/loading-error/LoadingPage.vue'
 
 type LazyImport = () => Promise<Record<string, unknown>>;
 type LazyOptions = { loading?: unknown, error?: unknown };
+
+// Filled by the addLazyComponent(), addLazyModal() and addLazyModalFullScreen() calls at the end of this file,
+// and registered globally by installLazyComponents().
+const lazyComponents: Record<string, ReturnType<typeof asyncHandler>> = {}
 
 // See https://v2.vuejs.org/v2/guide/components-dynamic-async.html#Async-Components
 function asyncHandler (lazyImport: LazyImport, { loading, error }: LazyOptions = {}) {
@@ -19,19 +23,25 @@ function asyncHandler (lazyImport: LazyImport, { loading, error }: LazyOptions =
   })
 }
 
-export function lazyComponent (name: string, lazyImport: LazyImport, { loading, error }: LazyOptions = {}) {
-  Vue.component(name, asyncHandler(lazyImport, { loading, error }))
+export function addLazyComponent (name: string, lazyImport: LazyImport, { loading, error }: LazyOptions = {}) {
+  lazyComponents[name] = asyncHandler(lazyImport, { loading, error })
 }
 
-export function lazyModal (name: string, lazyImport: LazyImport) {
-  lazyComponent(name, lazyImport, {
+export function installLazyComponents (Vue: VueConstructor) {
+  for (const name in lazyComponents) {
+    Vue.component(name, lazyComponents[name] as any)
+  }
+}
+
+export function addLazyModal (name: string, lazyImport: LazyImport) {
+  addLazyComponent(name, lazyImport, {
     loading: LoadingModal,
     error: ErrorModal
   })
 }
 
-export function lazyModalFullScreen (name: string, lazyImport: LazyImport) {
-  lazyComponent(name, lazyImport, {
+export function addLazyModalFullScreen (name: string, lazyImport: LazyImport) {
+  addLazyComponent(name, lazyImport, {
     loading: LoadingModalFullScreen,
     error: ErrorModal
   })
@@ -61,57 +71,57 @@ export function lazyPage (
   })
 }
 
-lazyModal('AccountRemovalModal', () => import('../views/containers/user-settings/AccountRemovalModal.vue'))
-lazyModal('ChatMembersAllModal', () => import('../views/containers/chatroom/ChatMembersAllModal.vue'))
-lazyModal('CreateNewChannelModal', () => import('../views/containers/chatroom/CreateNewChannelModal.vue'))
-lazyModal('DeleteChannelModal', () => import('../views/containers/chatroom/DeleteChannelModal.vue'))
-lazyModal('EditChannelDescriptionModal', () => import('../views/containers/chatroom/EditChannelDescriptionModal.vue'))
-lazyModal('EditChannelNameModal', () => import('../views/containers/chatroom/EditChannelNameModal.vue'))
-lazyModal('ChatNotificationSettingsModal', () => import('../views/containers/chatroom/ChatNotificationSettingsModal.vue'))
-lazyModal('GroupLeaveModal', () => import('../views/containers/group-settings/GroupLeaveModal.vue'))
-lazyModal('GroupDeletionModal', () => import('../views/containers/group-settings/GroupDeletionModal.vue'))
-lazyModal('InvitationLinkModal', () => import('../views/containers/group-settings/InvitationLinkModal.vue'))
-lazyModal('LeaveChannelModal', () => import('../views/containers/chatroom/LeaveChannelModal.vue'))
-lazyModal('LoginModal', () => import('../views/containers/access/LoginModal.vue'))
-lazyModal('LoginErrorModal', () => import('../views/containers/access/LoginErrorModal.vue'))
-lazyModal('NotificationModal', () => import('../views/containers/notifications/NotificationModal.vue'))
-lazyModal('PasswordModal', () => import('../views/containers/access/PasswordModal.vue'))
-lazyModal('SignupModal', () => import('../views/containers/access/SignupModal.vue'))
-lazyModal('Prompt', () => import('../views/components/modal/Prompt.vue'))
-lazyModal('SendThankYouModal', () => import('../views/containers/payments/SendThankYouModal.vue'))
-lazyModal('ThankYouNoteModal', () => import('../views/containers/payments/ThankYouNoteModal.vue'))
-lazyModal('AvatarEditorModal', () => import('../views/components/avatar-editor/AvatarEditorModal.vue'))
-lazyModal('ImageViewerModal', () => import('../views/containers/chatroom/image-viewer/ImageViewerModal.vue'))
-lazyModal('VideoViewerModal', () => import('../views/containers/chatroom/video-viewer/VideoViewerModal.vue'))
-lazyModalFullScreen('GroupCreationModal', () => import('../views/containers/group-settings/GroupCreationModal.vue'))
-lazyModalFullScreen('GroupJoinModal', () => import('../views/containers/group-settings/GroupJoinModal.vue'))
-lazyModalFullScreen('GroupMembersAllModal', () => import('../views/containers/dashboard/GroupMembersAllModal.vue'))
-lazyModalFullScreen('IncomeDetails', () => import('../views/containers/contributions/IncomeDetails.vue'))
+addLazyModal('AccountRemovalModal', () => import('../views/containers/user-settings/AccountRemovalModal.vue'))
+addLazyModal('ChatMembersAllModal', () => import('../views/containers/chatroom/ChatMembersAllModal.vue'))
+addLazyModal('CreateNewChannelModal', () => import('../views/containers/chatroom/CreateNewChannelModal.vue'))
+addLazyModal('DeleteChannelModal', () => import('../views/containers/chatroom/DeleteChannelModal.vue'))
+addLazyModal('EditChannelDescriptionModal', () => import('../views/containers/chatroom/EditChannelDescriptionModal.vue'))
+addLazyModal('EditChannelNameModal', () => import('../views/containers/chatroom/EditChannelNameModal.vue'))
+addLazyModal('ChatNotificationSettingsModal', () => import('../views/containers/chatroom/ChatNotificationSettingsModal.vue'))
+addLazyModal('GroupLeaveModal', () => import('../views/containers/group-settings/GroupLeaveModal.vue'))
+addLazyModal('GroupDeletionModal', () => import('../views/containers/group-settings/GroupDeletionModal.vue'))
+addLazyModal('InvitationLinkModal', () => import('../views/containers/group-settings/InvitationLinkModal.vue'))
+addLazyModal('LeaveChannelModal', () => import('../views/containers/chatroom/LeaveChannelModal.vue'))
+addLazyModal('LoginModal', () => import('../views/containers/access/LoginModal.vue'))
+addLazyModal('LoginErrorModal', () => import('../views/containers/access/LoginErrorModal.vue'))
+addLazyModal('NotificationModal', () => import('../views/containers/notifications/NotificationModal.vue'))
+addLazyModal('PasswordModal', () => import('../views/containers/access/PasswordModal.vue'))
+addLazyModal('SignupModal', () => import('../views/containers/access/SignupModal.vue'))
+addLazyModal('Prompt', () => import('../views/components/modal/Prompt.vue'))
+addLazyModal('SendThankYouModal', () => import('../views/containers/payments/SendThankYouModal.vue'))
+addLazyModal('ThankYouNoteModal', () => import('../views/containers/payments/ThankYouNoteModal.vue'))
+addLazyModal('AvatarEditorModal', () => import('../views/components/avatar-editor/AvatarEditorModal.vue'))
+addLazyModal('ImageViewerModal', () => import('../views/containers/chatroom/image-viewer/ImageViewerModal.vue'))
+addLazyModal('VideoViewerModal', () => import('../views/containers/chatroom/video-viewer/VideoViewerModal.vue'))
+addLazyModalFullScreen('GroupCreationModal', () => import('../views/containers/group-settings/GroupCreationModal.vue'))
+addLazyModalFullScreen('GroupJoinModal', () => import('../views/containers/group-settings/GroupJoinModal.vue'))
+addLazyModalFullScreen('GroupMembersAllModal', () => import('../views/containers/dashboard/GroupMembersAllModal.vue'))
+addLazyModalFullScreen('IncomeDetails', () => import('../views/containers/contributions/IncomeDetails.vue'))
 
-lazyComponent('AddMembers', () => import('../views/containers/proposals/AddMembers.vue'))
-lazyComponent('ChangeVotingRules', () => import('../views/containers/proposals/ChangeVotingRules.vue'))
-lazyComponent('MincomeProposal', () => import('../views/containers/proposals/Mincome.vue'))
-lazyComponent('DistributionDateProposal', () => import('../views/containers/proposals/DistributionDate.vue'))
-lazyComponent('PaymentsHistoryModal', () => import('../views/containers/payments/PaymentsHistoryModal.vue'))
-lazyComponent('RemoveMember', () => import('../views/containers/proposals/RemoveMember.vue'))
-lazyComponent('GenericProposal', () => import('../views/containers/proposals/GenericProposal.vue'))
-lazyModalFullScreen('PropositionsAllModal', () => import('../views/containers/proposals/PropositionsAllModal.vue'))
+addLazyComponent('AddMembers', () => import('../views/containers/proposals/AddMembers.vue'))
+addLazyComponent('ChangeVotingRules', () => import('../views/containers/proposals/ChangeVotingRules.vue'))
+addLazyComponent('MincomeProposal', () => import('../views/containers/proposals/Mincome.vue'))
+addLazyComponent('DistributionDateProposal', () => import('../views/containers/proposals/DistributionDate.vue'))
+addLazyComponent('PaymentsHistoryModal', () => import('../views/containers/payments/PaymentsHistoryModal.vue'))
+addLazyComponent('RemoveMember', () => import('../views/containers/proposals/RemoveMember.vue'))
+addLazyComponent('GenericProposal', () => import('../views/containers/proposals/GenericProposal.vue'))
+addLazyModalFullScreen('PropositionsAllModal', () => import('../views/containers/proposals/PropositionsAllModal.vue'))
 
-lazyComponent('PaymentDetail', () => import('../views/containers/payments/PaymentDetail.vue'))
-lazyComponent('RecordPayment', () => import('../views/containers/payments/RecordPayment.vue'))
-lazyComponent('SendPaymentsViaLightning', () => import('../views/containers/payments/SendPaymentsViaLightning.vue'))
-lazyComponent('ExportPaymentsModal', () => import('../views/containers/payments/ExportPaymentsModal.vue'))
+addLazyComponent('PaymentDetail', () => import('../views/containers/payments/PaymentDetail.vue'))
+addLazyComponent('RecordPayment', () => import('../views/containers/payments/RecordPayment.vue'))
+addLazyComponent('SendPaymentsViaLightning', () => import('../views/containers/payments/SendPaymentsViaLightning.vue'))
+addLazyComponent('ExportPaymentsModal', () => import('../views/containers/payments/ExportPaymentsModal.vue'))
 
-lazyComponent('NotificationSettings', () => import('../views/containers/user-settings/NotificationSettings.vue'))
-lazyComponent('AppLogs', () => import('../views/containers/user-settings/AppLogs.vue'))
-lazyComponent('NewDirectMessageModal', () => import('../views/containers/chatroom/NewDirectMessageModal.vue'))
-lazyComponent('Placeholder', () => import('../views/containers/user-settings/Placeholder.vue'))
-lazyComponent('Troubleshooting', () => import('../views/containers/user-settings/Troubleshooting.vue'))
-lazyComponent('UserProfile', () => import('../views/containers/user-settings/UserProfile.vue'))
-lazyComponent('Acknowledgements', () => import('../views/containers/user-settings/Acknowledgements.vue'))
+addLazyComponent('NotificationSettings', () => import('../views/containers/user-settings/NotificationSettings.vue'))
+addLazyComponent('AppLogs', () => import('../views/containers/user-settings/AppLogs.vue'))
+addLazyComponent('NewDirectMessageModal', () => import('../views/containers/chatroom/NewDirectMessageModal.vue'))
+addLazyComponent('Placeholder', () => import('../views/containers/user-settings/Placeholder.vue'))
+addLazyComponent('Troubleshooting', () => import('../views/containers/user-settings/Troubleshooting.vue'))
+addLazyComponent('UserProfile', () => import('../views/containers/user-settings/UserProfile.vue'))
+addLazyComponent('Acknowledgements', () => import('../views/containers/user-settings/Acknowledgements.vue'))
 
 // TODO Remove after design test period.
-lazyComponent('DSModalFullscreen', () => import('../views/containers/design-system/DSModalFullscreen.vue'))
-lazyComponent('DSModalNested', () => import('../views/containers/design-system/DSModalNested.vue'))
-lazyComponent('DSModalQuery', () => import('../views/containers/design-system/DSModalQuery.vue'))
-// lazyComponent('TimeTravel', () => import('../views/containers/navigation/TimeTravel.vue'))
+addLazyComponent('DSModalFullscreen', () => import('../views/containers/design-system/DSModalFullscreen.vue'))
+addLazyComponent('DSModalNested', () => import('../views/containers/design-system/DSModalNested.vue'))
+addLazyComponent('DSModalQuery', () => import('../views/containers/design-system/DSModalQuery.vue'))
+// addLazyComponent('TimeTravel', () => import('../views/containers/navigation/TimeTravel.vue'))

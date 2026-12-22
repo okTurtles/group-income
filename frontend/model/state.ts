@@ -81,6 +81,7 @@ const contractUpdate = (initialState: Record<string, any>, updateFn: (state: Rec
   }, 0)
 }
 
+// This can't move to main.ts with the other global registrations, because the store below is created on import.
 Vue.use(Vuex)
 
 const initialState = {

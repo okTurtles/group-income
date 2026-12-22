@@ -1,4 +1,4 @@
-import Vue from 'vue'
+import type { VueConstructor } from 'vue'
 
 /**
  * Table of all well-known safe URLs used in the app UI.
@@ -18,6 +18,8 @@ const ALLOWED_URLS: Readonly<Record<string, string>> = Object.freeze(Object.from
   ['WIKIPEDIA_DUNBARS_NUMBER', "https://en.wikipedia.org/wiki/Dunbar's_number"]
 ]))
 
-Vue.prototype.ALLOWED_URLS = ALLOWED_URLS
+export function installAllowedUrls (Vue: VueConstructor) {
+  Vue.prototype.ALLOWED_URLS = ALLOWED_URLS
+}
 
 export default ALLOWED_URLS

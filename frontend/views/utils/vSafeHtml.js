@@ -11,13 +11,12 @@
 /*
  * This file is mainly a copy of the `safe-html.js` directive found in the
  * [gitlab-ui](https://gitlab.com/gitlab-org/gitlab-ui) project,
- * slightly modifed for linting purposes and to immediately register it via
- * `Vue.directive()` rather than exporting it, consistently with our other
+ * slightly modifed for linting purposes and to export an install function
+ * rather than the directive itself, consistently with our other global
  * custom Vue directives.
  */
 
 import dompurify from 'dompurify'
-import Vue from 'vue'
 import { cloneDeep } from 'turtledash'
 
 // See https://github.com/cure53/DOMPurify#can-i-configure-dompurify
@@ -56,7 +55,9 @@ const transform = (el, binding) => {
  * See https://github.com/okTurtles/group-income/issues/975
  */
 
-Vue.directive('safe-html', {
-  bind: transform,
-  update: transform
-})
+export function installVSafeHtml (Vue) {
+  Vue.directive('safe-html', {
+    bind: transform,
+    update: transform
+  })
+}

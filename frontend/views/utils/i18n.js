@@ -2,11 +2,7 @@
 
 import { L, LTags } from '@common/common.js'
 import dompurify from 'dompurify'
-import Vue from 'vue'
 import { defaultConfig as defaultDompurifyConfig } from './vSafeHtml.js'
-
-Vue.prototype.L = L
-Vue.prototype.LTags = LTags
 
 /**
  * Allow 'href' and 'target' attributes to avoid breaking our hyperlinks,
@@ -24,28 +20,33 @@ function sanitize (inputString) {
   return dompurify.sanitize(inputString, dompurifyConfig)
 }
 
-Vue.component('i18n', {
-  functional: true,
-  props: {
-    args: [Object, Array],
-    tag: {
-      type: String,
-      default: 'span'
+export function installI18n (Vue) {
+  Vue.prototype.L = L
+  Vue.prototype.LTags = LTags
+
+  Vue.component('i18n', {
+    functional: true,
+    props: {
+      args: [Object, Array],
+      tag: {
+        type: String,
+        default: 'span'
+      }
+    },
+    render: function (h, context) {
+      const text = context.children[0].text
+      const translation = L(text, context.props.args || {})
+      if (!translation) {
+        console.warn('The following i18n text was not translated correctly:', text)
+        return h(context.props.tag, context.data, text)
+      }
+      // Prevent reverse tabnabbing by including `rel="noopener noreferrer"` when rendering as an outbound hyperlink.
+      if (context.props.tag === 'a' && context.data.attrs.target === '_blank') {
+        context.data.attrs.rel = 'noopener noreferrer'
+      }
+      if (!context.data.domProps) context.data.domProps = {}
+      context.data.domProps.innerHTML = sanitize(translation)
+      return h(context.props.tag, context.data)
     }
-  },
-  render: function (h, context) {
-    const text = context.children[0].text
-    const translation = L(text, context.props.args || {})
-    if (!translation) {
-      console.warn('The following i18n text was not translated correctly:', text)
-      return h(context.props.tag, context.data, text)
-    }
-    // Prevent reverse tabnabbing by including `rel="noopener noreferrer"` when rendering as an outbound hyperlink.
-    if (context.props.tag === 'a' && context.data.attrs.target === '_blank') {
-      context.data.attrs.rel = 'noopener noreferrer'
-    }
-    if (!context.data.domProps) context.data.domProps = {}
-    context.data.domProps.innerHTML = sanitize(translation)
-    return h(context.props.tag, context.data)
-  }
-})
+  })
+}

@@ -7,7 +7,7 @@ import '@sbp/okturtles.data'
 import '@sbp/okturtles.eventqueue'
 import '@sbp/okturtles.events'
 import sbp from '@sbp/sbp'
-import ALLOWED_URLS from '@view-utils/allowedUrls.ts'
+import ALLOWED_URLS, { installAllowedUrls } from '@view-utils/allowedUrls.ts'
 import 'wicg-inert'
 import '@chelonia/lib/local-selectors'
 // import '@chelonia/lib/persistent-actions' // Commented out as persistentActions are not being used
@@ -21,17 +21,19 @@ import { CONNECTION_RESTART_SELECTOR, CONNECTION_STATUS_SELECTOR } from './utils
 import { NAMESPACE_REGISTRATION, SERIOUS_ERROR } from './utils/events.js'
 import App from './App.vue'
 import './views/utils/avatar.js'
-import './views/utils/i18n.js'
+import { installI18n } from './views/utils/i18n.js'
 import './views/utils/ui.ts'
-import './views/utils/vError.ts'
-import './views/utils/vFocus.js'
-// import './views/utils/vSafeHtml.js' // this gets imported by translations, which is part of common.js
+import { installVError } from './views/utils/vError.ts'
+import { installVFocus } from './views/utils/vFocus.js'
+import { installVSafeHtml } from './views/utils/vSafeHtml.js'
 import hasAllRequiredFeatures from '@model/featureCheck.ts'
 import Vue from 'vue'
+import Router from 'vue-router'
 import './model/notifications/periodicNotifications.ts'
-import './utils/init-vue-plugins.js'
+import { installVuePlugins } from './utils/init-vue-plugins.js'
+import { installLazyComponents } from './utils/lazyLoadedView.ts'
 import { VIDEOJS_ELEMENTS, registerVideojsTranslations } from '@view-utils/videojs.ts'
-import './views/utils/vStyle.js'
+import { installVStyle } from './views/utils/vStyle.js'
 
 console.info('APP_VERSION:', process.env.APP_VERSION)
 console.info('GI_GIT_VERSION:', process.env.GI_GIT_VERSION)
@@ -64,6 +66,17 @@ Vue.config.errorHandler = function (err, vm, info) {
   // Fix for https://github.com/okTurtles/group-income/issues/684
   if (process.env.CI) throw err
 }
+
+// All global registrations on Vue happen here, except for Vuex (see model/state.ts).
+Vue.use(Router)
+installAllowedUrls(Vue)
+installI18n(Vue)
+installLazyComponents(Vue)
+installVError(Vue)
+installVFocus(Vue)
+installVSafeHtml(Vue)
+installVStyle(Vue)
+installVuePlugins(Vue)
 
 async function startApp () {
   // NOTE: we setup this global SBP filter and domain regs here

@@ -7,7 +7,6 @@ import store from '~/frontend/model/state.ts'
 import Home from '@pages/Home.vue'
 import Join from '@pages/Join.vue'
 import { lazyPage } from '@utils/lazyLoadedView.ts'
-import Vue from 'vue'
 
 /*
  * Lazy load all the pages that are not necessary at initial loading of the app.
@@ -24,8 +23,6 @@ const lazyGroupSettings = lazyPage(() => import('@pages/GroupSettings.vue'))
 const lazyUserSettings = lazyPage(() => import('@pages/UserSettings.vue'))
 const lazyPayments = lazyPage(() => import('@pages/Payments.vue'))
 const lazyPendingApproval = lazyPage(() => import('@pages/PendingApproval.vue'))
-
-Vue.use(Router)
 
 /*
   The following are reusable guard for routes

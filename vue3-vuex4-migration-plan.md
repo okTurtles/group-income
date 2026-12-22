@@ -93,11 +93,13 @@ Exact pins. `.npmrc` has `min-release-age=14`, so take the newest version that i
 
 Each module that registers on the global `Vue` when imported exports an install function instead. `main.ts` calls them all in one place.
 
-Files: `i18n.js`, `vError.ts`, `vFocus.js`, `vSafeHtml.js`, `vStyle.js`, `allowedUrls.ts`, `init-vue-plugins.js`, `lazyLoadedView.ts`, `router.ts:28`, `state.ts:84`.
+Files: `i18n.js`, `vError.ts`, `vFocus.js`, `vSafeHtml.js`, `vStyle.js`, `allowedUrls.ts`, `init-vue-plugins.js`, `lazyLoadedView.ts`, `router.ts`.
 
-`vSafeHtml.js` is reached through `common.js`, which contracts also import. Make sure `dist/contracts/*.js` still has no Vue in it.
+`Vue.use(Vuex)` stays in `state.ts`: the store is created on import, and Vuex 3 has to be installed before that. Step 4 replaces it with `app.use(store)`.
 
-**Exit:** no behaviour change. `Vue.use`, `Vue.directive` and `Vue.component` are only called from install functions.
+Contracts aren't affected: `common.js` no longer reaches any of these files.
+
+**Exit:** no behaviour change. `Vue.use`, `Vue.directive` and `Vue.component` are only called from `main.ts` or install functions, except `Vue.use(Vuex)`.
 
 ## Step 3b: Vue 2.7, then Vuelidate 2
 
