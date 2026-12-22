@@ -4,7 +4,7 @@ modal-template.is-prompt(
   modalName='LoginErrorModal'
   ref='modal'
 )
-  template(slot='title')
+  template(#title='')
     i18n Login error
 
   .c-container

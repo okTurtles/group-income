@@ -11,35 +11,34 @@
       modal-close.c-popup-close-btn(v-if='!ephemeral.isDesktopScreen' @close='close')
 
     section.c-body
-      template(v-for='(msg, index) in messages')
-        .c-pinned-message(:key='msg.hash' @click='scrollToPinnedMessage(msg.hash)')
-          .c-pinned-message-header
-            .c-sender-profile
-              avatar-user(:contractID='msg.from' size='xs')
-              .c-message-sender-name.has-text-bold.has-ellipsis {{ userDisplayNameFromID(msg.from) }}
-            tooltip(:text='ephemeral.isDesktopScreen ? L("Unpin this message") : L("Unpin")')
-              span.c-unpin-button(data-test='unpinFromChannel' @click.stop='unpinMessage(msg.hash)')
-                i.icon-times
-          .c-pinned-message-content
-            render-message-with-markdown.c-text(v-if='isText(msg)' :text='msg.text' :edited='!!msg.updatedDate')
-            .c-poll-wrapper(v-else-if='isPoll(msg)')
-              poll-vote-result.c-poll-inner(:pollData='msg.pollData' :readOnly='true')
-            chat-attachment-preview(
-              v-if='hasAttachments(msg)'
-              :attachmentList='msg.attachments'
-              :isForDownload='true'
-              :ownerID='msg.from'
-              :variant='messageSentVariant'
+      .c-pinned-message(v-for='msg in messages' :key='msg.hash' @click='scrollToPinnedMessage(msg.hash)')
+        .c-pinned-message-header
+          .c-sender-profile
+            avatar-user(:contractID='msg.from' size='xs')
+            .c-message-sender-name.has-text-bold.has-ellipsis {{ userDisplayNameFromID(msg.from) }}
+          tooltip(:text='ephemeral.isDesktopScreen ? L("Unpin this message") : L("Unpin")')
+            span.c-unpin-button(data-test='unpinFromChannel' @click.stop='unpinMessage(msg.hash)')
+              i.icon-times
+        .c-pinned-message-content
+          render-message-with-markdown.c-text(v-if='isText(msg)' :text='msg.text' :edited='!!msg.updatedDate')
+          .c-poll-wrapper(v-else-if='isPoll(msg)')
+            poll-vote-result.c-poll-inner(:pollData='msg.pollData' :readOnly='true')
+          chat-attachment-preview(
+            v-if='hasAttachments(msg)'
+            :attachmentList='msg.attachments'
+            :isForDownload='true'
+            :ownerID='msg.from'
+            :variant='messageSentVariant'
+          )
+          .c-message-reactions-wrapper
+            message-reactions(
+              :emoticonsList='msg.emoticons'
+              :messageType='msg.type'
+              :currentUserID='ourIdentityContractId'
+              :readOnly='true'
             )
-            .c-message-reactions-wrapper
-              message-reactions(
-                :emoticonsList='msg.emoticons'
-                :messageType='msg.type'
-                :currentUserID='ourIdentityContractId'
-                :readOnly='true'
-              )
-          .c-pinned-message-footer
-            span {{ humanDate(msg.datetime, { month: 'long', year: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }) }}
+        .c-pinned-message-footer
+          span {{ humanDate(msg.datetime, { month: 'long', year: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }) }}
 </template>
 
 <script>

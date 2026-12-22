@@ -6,9 +6,9 @@
     ref='modal'
     :a11yTitle='title'
   )
-    template(slot='subtitle')
+    template(#subtitle='')
       i18n(v-if='shouldPropose') New proposal
-    template(slot='title')
+    template(#title='')
       i18n(key='title1' v-if='isConfirmation') Your proposal was created
       span(v-else) {{ title }}
 
@@ -86,7 +86,7 @@
           data-test='finishBtn'
         ) Awesome
 
-    template(slot='footer' v-if='!isConfirmation')
+    template(#footer='' v-if='!isConfirmation')
       .c-footer
         i.icon-vote-yea
         span(v-if='shouldPropose' v-safe-html='footerVotingExplanation')

@@ -152,7 +152,7 @@ describe('connection status request', () => {
     })
   })
 
-  // The tab-visible restart, in main.ts
+  // The tab-visible restart, in App.vue
   describe('restartConnectionInBackground', () => {
     const logs = silenceConsole(['warn'])
     const restart = (result) => () => result

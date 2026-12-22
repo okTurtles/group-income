@@ -263,13 +263,13 @@ submit () {
 This banner informs the user that there's something going on with the app itself, or with something that is not related with a user action. Example:
 
 ```html
-<!-- index.html -->
+<!-- App.vue -->
 <banner-general ref="bannerGeneral" @announce="ephemeral.bannerAnnouncement = $event"></banner-general>
 <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" v-text="ephemeral.bannerAnnouncement"></div>
 ```
 
 ```js
-// main.ts
+// App.vue
 import BannerGeneral from './views/components/banners/BannerGeneral.vue'
 
 sbp('okTurtles.data/set', 'BANNER', this.$refs.bannerGeneral) // make it globally accessible
@@ -281,11 +281,11 @@ sbp('gi.ui/clearBanner')
 
 The general banner shows one message at a time, by priority:
 
-1. connection messages (`gi.ui/showConnectionBanner`), set only by `main.js`;
+1. connection messages (`gi.ui/showConnectionBanner`), set only by `App.vue`;
 2. danger messages (`gi.ui/dangerBanner`, `gi.ui/seriousErrorBanner`);
 3. "Loading events from server...", shown while contracts take more than 2 seconds to sync.
 
-Clearing a message reveals the next one, so a danger message comes back once the connection is restored. Connection messages go through `gi.ui/showConnectionBanner` and `gi.ui/clearConnectionBanner`, which are owned by `main.js`: other callers can neither replace nor clear them. `gi.ui/clearBanner` clears the danger message only; "Loading events from server..." clears itself when syncing ends. Short confirmations such as "Copied to clipboard" are toasts (`gi.ui/toast`), not banners.
+Clearing a message reveals the next one, so a danger message comes back once the connection is restored. Connection messages go through `gi.ui/showConnectionBanner` and `gi.ui/clearConnectionBanner`, which are owned by `App.vue`: other callers can neither replace nor clear them. `gi.ui/clearBanner` clears the danger message only; "Loading events from server..." clears itself when syncing ends. Short confirmations such as "Copied to clipboard" are toasts (`gi.ui/toast`), not banners.
 
 The banner is only rendered while it has a message. Screen readers learn about its messages through the visually hidden live region next to it, which is always rendered: `BannerGeneral` emits each message as plain text (`announce`).
 
@@ -301,6 +301,7 @@ The banner is only rendered while it has a message. Screen readers learn about i
 ```bash
 frontend/
 └─ main.ts # App entry point.
+└─ App.vue # Root component.
 └─ assets/ # Any static file including Styles.
 └─ controller/
 └─ model/

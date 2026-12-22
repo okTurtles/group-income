@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Notifications")')
-    template(slot='title')
+    template(#title='')
       i18n Notifications
 
     form(novalidate @submit.prevent='' data-test='updateNotificationSettings')

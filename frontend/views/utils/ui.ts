@@ -10,7 +10,7 @@ import type { BannerAction } from './bannerSlots.ts'
 // sbp('gi.ui/clearBanner') // clears the danger banner (the sync banner clears itself)
 // The general banner shows one message at a time: the connection banner, else
 // the danger banner, else the sync banner (see bannerSlots.ts). The connection
-// banner is owned by the connection status code in main.ts; other callers can
+// banner is owned by the connection status code in App.vue; other callers can
 // neither replace nor clear it:
 // sbp('gi.ui/showConnectionBanner', L('Trying to reconnect...'), 'wifi')
 // sbp('gi.ui/showConnectionBanner', L('Trying to reconnect...'), 'wifi', { label: L('Retry now'), run })

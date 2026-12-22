@@ -19,12 +19,11 @@ form(@submit.prevent='')
   banner-scoped(ref='errBanner')
 
   .buttons.c-buttons-container
-    template
-      button-submit.is-small(v-if='isChangeMode' data-test='submit' type='button' @click='changeVotes' :disabled='!enableSubmitBtn')
-        i18n Change vote
+    button-submit.is-small(v-if='isChangeMode' data-test='submit' type='button' @click='changeVotes' :disabled='!enableSubmitBtn')
+      i18n Change vote
 
-      button-submit.is-small(v-else type='button' data-test='submit' @click='submitVotes' :disabled='!enableSubmitBtn')
-        i18n Submit
+    button-submit.is-small(v-else type='button' data-test='submit' @click='submitVotes' :disabled='!enableSubmitBtn')
+      i18n Submit
 
     i18n.is-small.is-outlined(v-if='isChangeMode' tag='button' type='button' @click='onCancelClick') Cancel
 </template>

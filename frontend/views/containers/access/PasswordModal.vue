@@ -1,6 +1,6 @@
 <template lang='pug'>
 modal-template(class='is-centered is-left-aligned' back-on-mobile=true ref='modalTemplate' data-test='PasswordModal' :a11yTitle='L("Change Password")')
-  template(slot='title') Change password
+  template(#title='') Change password
 
   form(
     novalidate

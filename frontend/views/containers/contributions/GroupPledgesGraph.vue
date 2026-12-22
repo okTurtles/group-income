@@ -27,7 +27,7 @@
       color='success-solid'
       variant='side'
     ) {{ L('Surplus') }}
-      template(slot='description')
+      template(#description='')
         i18n This amount will not be used until someone needs it.
 
     graph-legend-item(

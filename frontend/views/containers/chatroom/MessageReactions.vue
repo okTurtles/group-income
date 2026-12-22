@@ -1,11 +1,10 @@
 <template lang='pug'>
 .c-emoticons-list(v-if='emoticonsList' :class='{ "for-type-poll": isTypePoll }')
   .c-emoticon-wrapper(
-    v-for='(list, emoticon, index) in emoticonsList'
-    :key='index'
+    v-for='[emoticon, list] in reactions'
+    :key='emoticon'
     :class='{"is-user-emoticon": list.includes(currentUserID)}'
     @click='$emit("selectEmoticon", emoticon)'
-    v-if='list.length'
   )
     tooltip.c-tip(
       direction='top'
@@ -45,6 +44,9 @@ export default {
   },
   computed: {
     ...mapGetters(['globalProfile']),
+    reactions () {
+      return Object.entries(this.emoticonsList || {}).filter(([, list]) => list.length)
+    },
     isTypePoll () {
       return this.messageType === MESSAGE_TYPES.POLL
     }

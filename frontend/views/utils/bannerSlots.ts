@@ -41,7 +41,7 @@ export const setSlot = (slots: BannerSlots, slot: BannerSlot, message: string | 
 }
 
 // The slots `gi.ui/clearBanner` clears. The other slots have a single owner
-// each, which clears only its own entry: the connection banner (main.ts, with
+// each, which clears only its own entry: the connection banner (App.vue, with
 // `gi.ui/clearConnectionBanner`) and the sync banner (`debouncedShow`). If
 // `gi.ui/clearBanner` removed the sync banner, it wouldn't come back until
 // the next sync.

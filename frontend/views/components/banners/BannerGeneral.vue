@@ -52,7 +52,7 @@ export default {
     clearTimeout(this.ephemeral.actionMinBusyTimer)
   },
   watch: {
-    // The live region is in index.html, always rendered: this banner is only
+    // The live region is in App.vue, always rendered: this banner is only
     // rendered while there is a message, and a live region inserted together
     // with its content often isn't announced. It gets the message as text
     // (`DOMParser` runs no scripts and loads nothing), without the action's

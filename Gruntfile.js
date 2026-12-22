@@ -256,7 +256,8 @@ module.exports = (grunt) => {
       '@utils': './frontend/utils',
       '@view-utils': './frontend/views/utils',
       '@views': './frontend/views',
-      'vue': './node_modules/vue/dist/vue.esm.js',
+      // Without the template compiler: every template is compiled at build time.
+      'vue': './node_modules/vue/dist/vue.runtime.esm.js',
       '~': '.'
     }
   }

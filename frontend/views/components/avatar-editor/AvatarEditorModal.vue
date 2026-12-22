@@ -5,7 +5,7 @@ modal-template(
   data-test='AvatarEditorModal'
   :a11yTitle='L("Edit avatar")'
 )
-  template(slot='title')
+  template(#title='')
     i18n Edit avatar
 
   input.sr-only(

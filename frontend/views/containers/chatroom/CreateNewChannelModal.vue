@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Create a channel")')
-    template(slot='title')
+    template(#title='')
       i18n Create a channel
 
     form(novalidate @submit.prevent='' data-test='createChannel')

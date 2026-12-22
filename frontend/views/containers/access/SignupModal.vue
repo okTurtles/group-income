@@ -5,12 +5,12 @@
     :a11yTitle='L("Sign up")'
     :loading='ephemeral.isSigningUp'
   )
-    template(slot='title')
+    template(#title='')
       i18n Sign Up
 
     signup-form(@signup-status='onSignupStatusChange')
 
-    template(slot='footer')
+    template(#footer='')
       p
         i18n Already have an account?
         | &nbsp;

@@ -282,7 +282,7 @@ sbp('sbp/selectors/register', {
         console.info('[service-worker/setup-push-subscription] calling push/reportExistingSubscription on:', subID)
         await sbp('push/reportExistingSubscription', subscription?.toJSON(), subscription?.options.applicationServerKey)
       } catch (e) {
-        // Not a push problem: the ONLINE handler in main.ts runs this again
+        // Not a push problem: the ONLINE handler in App.vue runs this again
         // once the SW is connected, so neither retry nor prompt
         if (e?.name === PUBSUB_NOT_OPEN_ERROR) {
           console.warn('[service-worker/setup-push-subscription] not connected to the server; will retry when reconnected:', e.message)
@@ -302,7 +302,7 @@ sbp('sbp/selectors/register', {
             }),
             primaryButton: L('Close')
           })
-          // NOTE: we do not need to setup an ONLINE event listener here because one is already setup in main.ts
+          // NOTE: we do not need to setup an ONLINE event listener here because one is already setup in App.vue
           throw e // give up
         }
         // this outer promise is a way to wait on this sub-call to finish without getting the eventQueue stuck

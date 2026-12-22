@@ -3,7 +3,7 @@ modal-template(
   :a11yTitle='L("View Thank You Modal")'
   ref='modal'
 )
-  template(slot='title')
+  template(#title='')
     i18n Thank you note!
 
   .c-content

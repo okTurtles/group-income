@@ -1,13 +1,13 @@
 <template lang='pug'>
   // Note: .cpr- is from payment-row
   payment-row(:payment='payment' data-test='payRow')
-    template(slot='cellPrefix')
+    template(#cellPrefix='')
       label.checkbox.c-check(data-test='todoCheck')
         input.input(type='checkbox' v-model='form.checked')
         span
           i18n.sr-only Select payment item
 
-    template(slot='cellAmount')
+    template(#cellAmount='')
       .c-amount-container
         .c-amount-value-container
           template(v-if='payment.partial')
@@ -25,11 +25,11 @@
           i18n.pill.is-primary(v-if='payment.partial') Partial
           i18n.pill.is-neutral.hide-tablet Manual
 
-    template(slot='cellMethod')
+    template(#cellMethod='')
       .c-methods-container
         i18n.pill.is-neutral Manual
 
-    template(slot='cellActions')
+    template(#cellActions='')
       .cpr-date(:class='payment.isLate ? "pill is-danger" : "has-text-1"') {{ humanDate(payment.date) }}
 </template>
 

@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Delete account")')
-    template(slot='title')
+    template(#title='')
       i18n Delete account
 
     form(novalidate @submit.prevent='' data-test='deleteAccount')

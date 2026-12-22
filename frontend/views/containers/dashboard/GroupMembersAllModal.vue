@@ -288,6 +288,7 @@ export default {
 }
 
 .slide-list-enter,
+.slide-list-enter-from,
 .slide-list-leave-to {
   height: 0;
   opacity: 0;

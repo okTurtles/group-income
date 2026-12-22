@@ -231,23 +231,22 @@ Moved to Step 3b.
 
 The app has always shipped Vue's full build, which includes the template compiler. Two things use the compiler. One is the root `#app` template in `frontend/index.html`, which Step 1 moves into `App.vue` so it is compiled at build time. The other is the `compile` prop of the global `i18n` component, which nothing in the app uses. That prop also couldn't work as intended: the translated string is sanitized first, and the sanitizer removes component tags like `<router-link>`. Nothing else compiles templates at runtime. `.vue` and `.svg` files are compiled at build time.
 
-Measured on Vue 2.6.14 (minified, `NODE_ENV=production`), 2026-12-21:
+Measured in the real production build on Vue 2.6.14, 2026-12-22:
 
-| Build | Minified | Gzipped |
-|---|---|---|
-| Full (`vue.esm.js`, shipped today) | 101.6 KB | 37.8 KB |
-| Runtime-only (`vue.runtime.esm.js`) | 69.0 KB | 25.4 KB |
-| Saved | ~32 KB (-32%) | ~12 KB |
+| Production build | Before | After | Saved |
+|---|---|---|---|
+| JS loaded at startup | 787.4 KB (263.2 KB gzip) | 758.4 KB (252.6 KB gzip) | **29.0 KB (10.6 KB gzip, -4%)** |
+| All JS | 3708.9 KB (1003.8 KB gzip) | 3681.5 KB (994.0 KB gzip) | 27.4 KB (9.8 KB gzip) |
 
 Other benefits:
 - **Security:** the compiler runs generated code with `new Function`. The app has no Content Security Policy today. Without the compiler, a future policy won't need `'unsafe-eval'`. Translation content is also never run as template code.
 - **Less to port:** the removed handler used Vue 2 internals (`_c`, `_v`).
 
-To do: replace these numbers with the measured whole-bundle difference in Step 1, and with the Vue 3 numbers in Step 14.
+To do: add the Vue 3 numbers in Step 14.
 
 Suggested PR description text:
 
-> **Removed: `compile` prop of the `i18n` component.** It compiled translated strings as Vue templates in the browser, so they could contain components like `<router-link>`. Nothing used it, and it couldn't work as intended: the string is sanitized first, and the sanitizer strips component tags. We also moved the root template from `index.html` into `App.vue`. Those were the only two uses of Vue's template compiler in the browser, so we can now use Vue's runtime-only build (saves ~X KB gzipped, measured below). Removing the prop also removes a feature that ran translation content as template code, which would have required `'unsafe-eval'` under any future Content Security Policy.
+> **Removed: `compile` prop of the `i18n` component.** It compiled translated strings as Vue templates in the browser, so they could contain components like `<router-link>`. Nothing used it, and it couldn't work as intended: the string is sanitized first, and the sanitizer strips component tags. We also moved the root template from `index.html` into `App.vue`. Those were the only two uses of Vue's template compiler in the browser, so we can now use Vue's runtime-only build (startup JS is 29 KB smaller, or 10.6 KB gzipped). Removing the prop also removes a feature that ran translation content as template code, which would have required `'unsafe-eval'` under any future Content Security Policy.
 
 ## Fixed: production-only `:has()` bug (tell the PM)
 

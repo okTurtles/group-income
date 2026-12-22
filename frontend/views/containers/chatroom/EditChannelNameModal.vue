@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Rename channel")')
-    template(slot='title')
+    template(#title='')
       i18n Rename channel
 
     form(novalidate @submit.prevent='')

@@ -80,6 +80,7 @@ export default {
 }
 
 #app:not(.js-reducedMotion) .expand-enter,
+#app:not(.js-reducedMotion) .expand-enter-from,
 #app:not(.js-reducedMotion) .expand-leave-to {
   opacity: 0;
   height: 0;

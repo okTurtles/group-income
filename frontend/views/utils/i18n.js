@@ -31,8 +31,7 @@ Vue.component('i18n', {
     tag: {
       type: String,
       default: 'span'
-    },
-    compile: Boolean
+    }
   },
   render: function (h, context) {
     const text = context.children[0].text
@@ -45,23 +44,8 @@ Vue.component('i18n', {
     if (context.props.tag === 'a' && context.data.attrs.target === '_blank') {
       context.data.attrs.rel = 'noopener noreferrer'
     }
-    if (context.props.compile) {
-      const result = Vue.compile('<wrap>' + sanitize(translation) + '</wrap>')
-      // console.log('TRANSLATED RENDERED TEXT:', context, result.render.toString())
-      return result.render.call({
-        _c: (tag, ...args) => {
-          if (tag === 'wrap') {
-            return h(context.props.tag, context.data, ...args)
-          } else {
-            return h(tag, ...args)
-          }
-        },
-        _v: x => x
-      })
-    } else {
-      if (!context.data.domProps) context.data.domProps = {}
-      context.data.domProps.innerHTML = sanitize(translation)
-      return h(context.props.tag, context.data)
-    }
+    if (!context.data.domProps) context.data.domProps = {}
+    context.data.domProps.innerHTML = sanitize(translation)
+    return h(context.props.tag, context.data)
   }
 })

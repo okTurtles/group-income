@@ -9,7 +9,8 @@
 - One PR. Each step is at least one commit; suggested split points are marked **(a)**, **(b)**…
 - **🔇 Silent** = no build error and no compat warning. These are the ones to check by hand.
 - **Exit** = what must be true before moving on.
-- Cheap checks on every step: `npm run eslint`, `npm run typecheck`, a dev build. Longer ones (`grunt test:unit`, Cypress) only where a step lists them.
+- Cheap checks on every step: `npm run eslint`, `npm run typecheck`, a dev build. `grunt test:unit` only where a step lists it.
+- **Cypress is run manually by the developer**, whenever they choose. Where a step lists Cypress specs, they are a suggestion for what to run, not something Claude runs or a condition for moving on.
 
 ## Overview
 
@@ -57,7 +58,7 @@ Exact pins. `.npmrc` has `min-release-age=14`, so take the newest version that i
 
 ## Step 1: Templates that work on both versions
 
-**(a) Slots.** Change the old `slot='x'` syntax to `template(#x)` (61 matches). `ChatMain.vue` also has `:slot='"before"'` and `:slot='"after"'`, which Vue 3 **rejects at build time**.
+**(a) Slots.** Change the old `slot='x'` syntax to `template(#x)` (61 matches). `Tooltip.vue` measured the old slot's vnode (`$slots.tooltip[0].elm`), which the new syntax breaks 🔇: measure the element instead. `ChatMain.vue` also has `:slot='"before"'` and `:slot='"after"'`, which Vue 3 **rejects at build time**.
 
 **(b) Things that break in Vue 3, fixable today:**
 
@@ -75,7 +76,7 @@ Exact pins. `.npmrc` has `min-release-age=14`, so take the newest version that i
 
 **(d) Runtime-only Vue.** Remove the `compile` prop from `i18n.js` and the example in `translations.ts`. Point the Gruntfile alias (`:259`) at `vue.runtime.esm.js`. **Must come after (c)**: today the browser compiles the `#app` template, so doing this first gives a blank page. Record the size saved.
 
-**(e) Transition CSS.** Next to every `-enter` class add `-enter-from`, in `_transitions.scss` and `TransitionExpand.vue:82`.
+**(e) Transition CSS.** Next to every `-enter` class add `-enter-from`, in `_transitions.scss`, `TransitionExpand.vue:82` and the `slide-list` styles of `GroupMembersAllModal`, `ChatMembersAllModal` and `NewDirectMessageModal`.
 
 **Exit:** no visual change on Vue 2. Check by hand: poll voting, reactions, pinned messages, sliders, payment tables, modals, banner. Full Cypress.
 
@@ -152,7 +153,7 @@ The large one. These have to land together, but can be separate commits if you a
 - The event relays in `service-worker.ts:355-368`.
 - Already safe: `swRpc` (its serializer makes plain copies) and chat drafts (built from plain values).
 
-**(f) Directives:** `vnode.context` → `binding.instance` in `vError.ts` and `Tooltip.vue`; also `Tooltip.vue:276` (`$slots.tooltip[0].elm`) and `Badge.vue:4` (`$slots.default[0].text`).
+**(f) Directives:** `vnode.context` → `binding.instance` in `vError.ts` and `Tooltip.vue`; also `Badge.vue:4` (`$slots.default[0].text`).
 
 **(g) Touch:** `vue3-touch-events`, with `swipeTolerance: 30`. 🔇 Its default is 100px against 30px today, so swipes would feel much harder.
 
@@ -249,4 +250,4 @@ As in the spec. Better decided after Step 14.
 ## What has and hasn't been tested
 
 - **Tested in isolation:** compiling all 236 components' templates with the Vue 3 compiler, and everything marked "tested" above (small scripts in a simulated browser).
-- **Not tested:** the app itself on Vue 2.7 or Vue 3. No build, unit test or Cypress run has been done for this plan.
+- **Not tested:** the app itself on Vue 2.7 or Vue 3. Step 1's changes have been built and unit tested on Vue 2.6 only.

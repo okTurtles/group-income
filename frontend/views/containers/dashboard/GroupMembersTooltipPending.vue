@@ -2,7 +2,7 @@
   tooltip(direction='bottom-right')
     span.button.is-icon-small(data-test='pendingTooltip')
       i.icon-question-circle
-    template(slot='tooltip')
+    template(#tooltip='')
       p {{ tooltipText }}
 </template>
 

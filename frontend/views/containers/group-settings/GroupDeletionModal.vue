@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Delete group")')
-    template(slot='title')
+    template(#title='')
       i18n Delete group
 
     form(novalidate @submit.prevent='submit' data-test='deleteGroup')

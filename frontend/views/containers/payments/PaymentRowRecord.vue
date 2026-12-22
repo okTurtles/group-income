@@ -1,13 +1,13 @@
 <template lang='pug'>
   // Note: .cpr- is from payment-row
   payment-row(:payment='payment')
-    template(slot='cellPrefix')
+    template(#cellPrefix='')
       label.checkbox.c-check(data-test='check')
         input.input(type='checkbox' v-model='form.checked')
         span
           i18n.sr-only Mark as sent
 
-    template(slot='cellActions')
+    template(#cellActions='')
       .cpr-date(:class='payment.isLate ? "pull is-danger" : "has-text-1"') {{ humanDate(payment.date) }}
       i18n.is-unstyled.is-link-inherit.link.c-reset(
         tag='button'
@@ -16,7 +16,7 @@
         @click='reset'
       ) Reset
 
-    template(slot='cellSuffix')
+    template(#cellSuffix='')
       label.field
         .inputgroup
           input.input(data-test='amount' inputmode='decimal' pattern='[0-9]*' v-model='form.amount')

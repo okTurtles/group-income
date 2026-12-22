@@ -608,11 +608,11 @@ page(
           td
             pre
             | banner-simple(severity='warning')
-            |    div(slot='header')
+            |    template(#header='') ...
           td
             banner-simple(severity='warning')
-              div(slot='header')
-                | A title that gives context to the message
+              template(#header='')
+                div A title that gives context to the message
               slot
                 | This is a&nbsp;
                 strong warning message
@@ -661,11 +661,11 @@ page(
             pre
               | tooltip
               |   i.icon-* Complete
-              |   template(slot='tooltip') ...
+              |   template(#tooltip='') ...
           td
             tooltip
               i.icon-exclamation-triangle Complete
-              template(slot='tooltip')
+              template(#tooltip='')
                 p.has-text-bold Custom markdown
                 | It has a maximum width of&nbsp;
                 strong 14rem
@@ -679,7 +679,7 @@ page(
           td
             tooltip(direction='right')
               i.icon-exclamation-triangle Custom Direction
-              template(slot='tooltip')
+              template(#tooltip='')
                 | It accepts multiple directions. Check sourcecode to know more.
 
         tr

@@ -274,8 +274,10 @@ export default {
 
         if (!$this.tooltipWidth) {
           if ($this.$slots.tooltip) {
-            const elm = $this.$slots.tooltip[0].elm
-            if (elm.offsetWidth) {
+            // `el` holds nothing but the slot's content here. The slot's vnodes can't be
+            // used instead: `$slots.tooltip` creates new ones each time it's read.
+            const elm = el.firstElementChild
+            if (elm?.offsetWidth) {
               $this.tooltipWidth = elm.offsetWidth
               $this.tooltipHeight = elm.offsetHeight
             }

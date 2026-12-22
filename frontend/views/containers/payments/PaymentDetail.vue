@@ -1,6 +1,6 @@
 <template lang='pug'>
 modal-template(ref='modal' v-if='payment' :a11yTitle='L("Payment details")')
-  template(slot='title')
+  template(#title='')
     i18n Payment details
 
   .is-title-2.c-title(data-test='amount') {{ withGroupCurrency(payment.data.amount) }}

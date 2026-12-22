@@ -1,6 +1,6 @@
 <template lang='pug'>
 modal-template(ref='modal' :a11yTitle='modalTitle')
-  template(slot='title')
+  template(#title='')
     span {{ modalTitle }}
 
   .c-sub-title.has-text-1 {{ exportInstructions }}

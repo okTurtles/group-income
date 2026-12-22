@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Leave group")')
-    template(slot='title')
+    template(#title='')
       i18n Leave group
 
     form(novalidate @submit.prevent='' data-test='leaveGroup')

@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Channel description")')
-    template(slot='title')
+    template(#title='')
       i18n Channel description
 
     form(novalidate @submit.prevent='')

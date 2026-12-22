@@ -6,12 +6,12 @@
     modalName='LoginModal'
     :loading='ephemeral.isLoggingIn'
   )
-    template(slot='title')
+    template(#title='')
       i18n Log in
 
     login-form(@login-status='onLoginStatusChange')
 
-    template(slot='footer')
+    template(#footer='')
       p
         i18n Not on Group Income yet?
         | &nbsp;

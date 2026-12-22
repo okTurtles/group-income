@@ -8,7 +8,7 @@ tooltip(
 )
   slot
 
-  template(slot='tooltip')
+  template(#tooltip='')
     .card.c-card(role='dialog' :aria-label='L("Notifications")' data-test='notificationCard')
       .c-header
         i18n.is-title-4(tag='h2') Notifications

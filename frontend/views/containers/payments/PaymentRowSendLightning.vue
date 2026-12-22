@@ -1,20 +1,20 @@
 <template lang="pug">
   // Note: .cpr- is for payment-row
   payment-row(:payment='payment')
-    template(slot='cellPrefix')
+    template(#cellPrefix='')
       label.checkbox.c-check(data-set='check')
         input.input(type='checkbox' v-model='form.checked')
         span
           i18n.sr-only Mark as an item to pay
 
-    template(slot='cellUser')
+    template(#cellUser='')
       .c-user-wrapper
         .c-user-avatar-name
           avatar-user.c-avatar(:contractID='payment.toMemberID' size='xs')
           strong.c-name {{ payment.displayName }}
         i18n.pill.is-neutral.hide-tablet(tag='div') Lightning
 
-    template(slot='cellActions')
+    template(#cellActions='')
       i18n.pill.is-neutral.hide-phone Lightning
       i18n.is-unstyled.link.is-link-inherit.c-reset(
         tag='button'
@@ -23,7 +23,7 @@
         @click='reset'
       ) Reset
 
-    template(slot='cellSuffix')
+    template(#cellSuffix='')
       label.field
         .inputgroup
           input.input(data-test='amount' inputmode='decimal' pattern='[0-9]*' v-model='form.amount')

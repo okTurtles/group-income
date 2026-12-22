@@ -52,15 +52,15 @@
       dialog.c-dialog(ref='dialog' tabindex='-1' @click='clickAway' @close='closeDialog')
         menu-content(:class='{ "is-to-down": isToDown }')
           menu
-            template(v-for='(option, index) in moreOptions')
-              menu-item.is-icon-small(
-                :key='index'
-                tag='button'
-                :data-test='option.action'
-                @click.stop='action(option.action, $event)'
-              )
-                i(:class='`icon-${option.icon}`')
-                span {{ option.name }}
+            menu-item.is-icon-small(
+              v-for='(option, index) in moreOptions'
+              :key='index'
+              tag='button'
+              :data-test='option.action'
+              @click.stop='action(option.action, $event)'
+            )
+              i(:class='`icon-${option.icon}`')
+              span {{ option.name }}
 </template>
 
 <script>

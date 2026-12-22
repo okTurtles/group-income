@@ -26,7 +26,7 @@
       :data-length='ephemeral.messages.length'
       :class='{ "c-invisible": !ephemeral.messagesInitiated }'
     )
-      template(:slot='"before"')
+      template(#before='')
         //- .c-top-padding
         //- c-fill-while-invisible is used to trigger scroll-{start,end} when
         //- switching between chatrooms
@@ -44,7 +44,7 @@
           )
         .c-loading(v-if='ephemeral.loadingUp')
           p.sr-only {{L('Loading')}}
-      template(:slot='"after"')
+      template(#after='')
         .c-loading.is-bottom(v-if='ephemeral.loadingDown')
           p.sr-only {{L('Loading')}}
         div(:class='"c-conversation-end"')
