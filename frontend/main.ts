@@ -27,8 +27,7 @@ import { installVError } from './views/utils/vError.ts'
 import { installVFocus } from './views/utils/vFocus.js'
 import { installVSafeHtml } from './views/utils/vSafeHtml.js'
 import hasAllRequiredFeatures from '@model/featureCheck.ts'
-import Vue from 'vue'
-import Router from 'vue-router'
+import Vue, { createApp } from 'vue'
 import './model/notifications/periodicNotifications.ts'
 import { installVuePlugins } from './utils/init-vue-plugins.js'
 import { installLazyComponents } from './utils/lazyLoadedView.ts'
@@ -54,23 +53,6 @@ if (process.env.CI) {
     })
   }
 }
-
-Vue.config.errorHandler = function (err, vm, info) {
-  console.error(`uncaught Vue error in ${info}:`, err)
-  // Fix for https://github.com/okTurtles/group-income/issues/684
-  if (process.env.CI) throw err
-}
-
-// All global registrations on Vue happen here, except for Vuex (see model/state.ts).
-Vue.use(Router)
-installAllowedUrls(Vue)
-installI18n(Vue)
-installLazyComponents(Vue)
-installVError(Vue)
-installVFocus(Vue)
-installVSafeHtml(Vue)
-installVStyle(Vue)
-installVuePlugins(Vue)
 
 async function startApp () {
   // NOTE: we setup this global SBP filter and domain regs here
@@ -219,11 +201,33 @@ async function startApp () {
   // Clear the temporary files cache on app startup
   sbp('gi.db/filesCache/temporary/clear')
 
-  new Vue({
-    router,
-    store, // make this and all child components aware of the new store
-    render: h => h(App, { props: { initialSyncs, initialSyncFn, syncFn } })
-  }).$mount('#app-mount')
+  const app = createApp(App, { initialSyncs, initialSyncFn, syncFn })
+
+  app.config.errorHandler = function (err, vm, info) {
+    console.error(`uncaught Vue error in ${info}:`, err)
+    // Fix for https://github.com/okTurtles/group-income/issues/684
+    if (process.env.CI) throw err
+  }
+
+  // All global registrations on the app happen here.
+  app.use(router)
+  app.use(store) // make all components aware of the store
+  installAllowedUrls(app)
+
+  // Global & Async Components
+  installI18n(app)
+  installLazyComponents(app)
+
+  // Custom directives
+  installVError(app)
+  installVFocus(app)
+  installVSafeHtml(app)
+  installVStyle(app)
+
+  // Vue plugins
+  installVuePlugins(app)
+
+  app.mount('#app-mount')
 }
 
 startApp()

@@ -55,8 +55,8 @@ const transform = (el, binding) => {
  * See https://github.com/okTurtles/group-income/issues/975
  */
 
-export function installVSafeHtml (Vue) {
-  Vue.directive('safe-html', {
+export function installVSafeHtml (app) {
+  app.directive('safe-html', {
     bind: transform,
     update: transform
   })

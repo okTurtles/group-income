@@ -2,6 +2,7 @@
 
 import { L, LTags } from '@common/common.js'
 import dompurify from 'dompurify'
+import { omit } from 'turtledash'
 import { defaultConfig as defaultDompurifyConfig } from './vSafeHtml.js'
 
 /**
@@ -20,11 +21,11 @@ function sanitize (inputString) {
   return dompurify.sanitize(inputString, dompurifyConfig)
 }
 
-export function installI18n (Vue) {
-  Vue.prototype.L = L
-  Vue.prototype.LTags = LTags
+export function installI18n (app) {
+  app.config.globalProperties.L = L
+  app.config.globalProperties.LTags = LTags
 
-  Vue.component('i18n', {
+  app.component('i18n', {
     functional: true,
     props: {
       args: [Object, Array],
@@ -34,19 +35,20 @@ export function installI18n (Vue) {
       }
     },
     render: function (h, context) {
-      const text = context.children[0].text
+      const text = context.slots().default[0].children
+      // `context.data` also has this component's own props, which shouldn't end up as HTML attributes.
+      const data = omit(context.data, ['args', 'tag'])
       const translation = L(text, context.props.args || {})
       if (!translation) {
         console.warn('The following i18n text was not translated correctly:', text)
-        return h(context.props.tag, context.data, text)
+        return h(context.props.tag, data, text)
       }
       // Prevent reverse tabnabbing by including `rel="noopener noreferrer"` when rendering as an outbound hyperlink.
-      if (context.props.tag === 'a' && context.data.attrs.target === '_blank') {
-        context.data.attrs.rel = 'noopener noreferrer'
+      if (context.props.tag === 'a' && data.target === '_blank') {
+        data.rel = 'noopener noreferrer'
       }
-      if (!context.data.domProps) context.data.domProps = {}
-      context.data.domProps.innerHTML = sanitize(translation)
-      return h(context.props.tag, context.data)
+      data.innerHTML = sanitize(translation)
+      return h(context.props.tag, data)
     }
   })
 }

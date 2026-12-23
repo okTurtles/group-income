@@ -1,4 +1,4 @@
-import type { VueConstructor } from 'vue'
+import type { App } from 'vue'
 
 // Register a global custom directive called `v-error`
 // to automatically display vuelidate error messages
@@ -21,8 +21,9 @@ import type { VueConstructor } from 'vue'
 //           v-error:incomeAmount='{ tag: "p", attrs: { "data-test": "badIncome" } }'
 //         )
 
-export function installVError (Vue: VueConstructor) {
-  Vue.directive('error', {
+export function installVError (app: App) {
+  // `as any` because these are Vue 2's hook names, which Vue 3's types don't know.
+  app.directive('error', {
     inserted (el, binding, vnode: any) {
       if (!binding.arg) {
         throw new Error(`v-error: missing argument on ${el.outerHTML}`)
@@ -53,5 +54,5 @@ export function installVError (Vue: VueConstructor) {
     unbind (el) {
       el.nextElementSibling.remove()
     }
-  })
+  } as any)
 }

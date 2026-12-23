@@ -1,4 +1,4 @@
-import type { VueConstructor } from 'vue'
+import type { App } from 'vue'
 import ErrorModal from '@views/containers/loading-error/ErrorModal.vue'
 import ErrorPage from '@views/containers/loading-error/ErrorPage.vue'
 import LoadingModal from '@views/containers/loading-error/LoadingModal.vue'
@@ -27,9 +27,9 @@ export function addLazyComponent (name: string, lazyImport: LazyImport, { loadin
   lazyComponents[name] = asyncHandler(lazyImport, { loading, error })
 }
 
-export function installLazyComponents (Vue: VueConstructor) {
+export function installLazyComponents (app: App) {
   for (const name in lazyComponents) {
-    Vue.component(name, lazyComponents[name] as any)
+    app.component(name, lazyComponents[name] as any)
   }
 }
 

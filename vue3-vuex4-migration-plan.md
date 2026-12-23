@@ -144,7 +144,7 @@ The large one. These have to land together, but can be separate commits if you a
 - 🔇 **Scoped styles and slots:** a component's scoped styles no longer reach the content passed into its slots. Use `:slotted()` where they should (7 components). `::v-deep x` → `:deep(x)`.
 - Run a fresh `npm ci` after changing the Vue version. Vuelidate 2 picks its Vue 2.7 or Vue 3 build in an install script (`vue-demi`), so an old `node_modules` keeps the wrong one.
 
-**(b) App start:** `createApp(App)`, the install functions from Step 3, `errorHandler`, `globalProperties`.
+**(b) App start:** `createApp(App)`, the install functions from Step 3, `errorHandler`, `globalProperties`. `app.use(store)` replaces `Vue.use(Vuex)`. Also adapt how `i18n` reads its text: compat passes `context.children` and `context.data` in a different shape, so every `i18n` would throw. The full rewrite stays in Step 8.
 
 **(c) Router**
 - `createRouter`, `createWebHistory('/app')`. `misc.ts:3,13` needs named imports.
@@ -152,6 +152,7 @@ The large one. These have to land together, but can be separate commits if you a
 - 🔇 **Invite links, `Join.vue:105`:** `$route.hash` is now already decoded, so decoding it again corrupts it. A `+` in the secret becomes a space, and a group name with `&` is cut off (both tested). **Some invite links would stop working.** Parse `window.location.hash` instead.
 - 🔇 `router.history.current` (`state.ts` ~389) and `router.options.base` (`main.ts`, `RenderMessageWithMarkdown.ts`) are now `undefined`. Use `currentRoute.value` and a constant for `/app`.
 - `scrollBehavior` returns `{ left, top }`.
+- `lazyPage()` (`lazyLoadedView.ts`): return a Vue 3 component. Router 4 renders pages with compat off, so today's functional wrapper throws `h is not a function` (tested).
 
 **(d) Store:** `createStore`; `Vue.observable` → `reactive` (`state.ts:107`).
 
