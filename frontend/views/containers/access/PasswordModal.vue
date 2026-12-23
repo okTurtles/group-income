@@ -12,7 +12,7 @@ modal-template(class='is-centered is-left-aligned' back-on-mobile=true ref='moda
       name='current'
       :label='L("Current Password")'
       :value='form'
-      :$v='$v'
+      :v$='v$'
       @enter='changePassword'
       :hasIconRight='true'
       :showPlaceholder='false'
@@ -24,7 +24,7 @@ modal-template(class='is-centered is-left-aligned' back-on-mobile=true ref='moda
       name='newPassword'
       :label='L("New Password")'
       :value='form'
-      :$v='$v'
+      :v$='v$'
       @enter='changePassword'
       :hasIconRight='true'
       :showPlaceholder='false'
@@ -36,7 +36,7 @@ modal-template(class='is-centered is-left-aligned' back-on-mobile=true ref='moda
       name='confirm'
       :label='L("Confirm new Password")'
       :value='form'
-      :$v='$v'
+      :v$='v$'
       @enter='changePassword'
       :hasIconRight='true'
       :showPlaceholder='false'
@@ -57,25 +57,24 @@ modal-template(class='is-centered is-left-aligned' back-on-mobile=true ref='moda
       button-submit(
         @click='changePassword'
         data-test='submit'
-        :disabled='$v.form.$invalid || processing'
+        :disabled='v$.form.$invalid || processing'
       ) {{ L('Change password') }}
 </template>
 <script>
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import ModalTemplate from '@components/modal/ModalTemplate.vue'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
 import PasswordForm from '@containers/access/PasswordForm.vue'
 import { IDENTITY_PASSWORD_MIN_CHARS as passwordMinChars } from '@model/contracts/shared/constants.js'
 import sbp from '@sbp/sbp'
-import { required, minLength } from 'vuelidate/lib/validators'
-import sameAs from 'vuelidate/lib/validators/sameAs.js'
+import { required, minLength } from '@vuelidate/validators'
 import { L } from '@common/common.js'
 import { Secret } from '@chelonia/lib/Secret'
 
 export default {
   name: 'PasswordModal',
-  mixins: [validationMixin],
+  setup: setupValidation,
   data () {
     return {
       form: {
@@ -98,7 +97,7 @@ export default {
       },
       confirm: {
         [L('Please confirm your password.')]: required,
-        [L('Passwords do not match.')]: sameAs('newPassword')
+        [L('Passwords do not match.')]: (value, form) => value === form.newPassword
       }
     }
   },

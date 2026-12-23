@@ -110,8 +110,8 @@ Contracts aren't affected: `common.js` no longer reaches any of these files.
 
 **(b) Vuelidate 2** (24 components, ~120 `$v` uses):
 
-1. Shared helper in `frontend/views/utils/`, plus a mixin that exposes `$v` as a computed alias of `v$`, so the existing `$v.` uses stay.
-2. Each form component gets its own `setup: () => ({ v$: … })`. **It can't go in the mixin**: Vue 3 ignores `setup()` in mixins, and it would only break at Step 4.
+1. Shared helper `frontend/views/utils/setupValidation.ts`. `$v` becomes `v$` everywhere, the name Vuelidate 2's docs use.
+2. Each form component gets its own `setup: setupValidation`. **It can't go in the mixin**: Vue 3 ignores `setup()` in mixins, and it would only break at Step 4.
 3. Pass `{ $scope: false }`. By default a parent form also becomes invalid when a child form is, which 0.7 doesn't do (`IncomeDetails` contains two child forms).
 4. Port `vError.ts` and `validationsDebouncedMixins.ts`. The failed rule's name (our message text) is now in `$errors[0].$validator`, not `$params`.
 
@@ -119,8 +119,11 @@ Contracts aren't affected: `common.js` no longer reaches any of these files.
 |---|---|---|
 | 🔇 Async rule | `SignupForm` username check | Wrap in `helpers.withAsync`. Without it, **a taken username passes validation** |
 | 🔇 `sameAs('password')` | `SignupForm:179`, `PasswordModal:101` | Now compares with the literal text "password", so **signup is always blocked**. Use `(v, form) => v === form.password` |
-| `$each` | `NonMonetaryPledges`, `PaymentMethods` | `helpers.forEach`; results move to `$each.$response` |
-| `steps` groups | `GroupCreationModal` | `$validationGroups`. `GroupRules` lists three fields that don't exist, so check how v2 handles them |
+| `$each` | `NonMonetaryPledges`, `PaymentMethods` | One nested entry per row (`v$.form.methods[index]`). `helpers.forEach` has one error state for the whole list, so a new row would show an error right away |
+| `steps` groups | `GroupCreationModal` | `$validationGroups` (also in `Mincome`, `DistributionDate`). A plain `steps` key would recurse forever in v2 |
+| 🔇 Pending async rule | `SignupForm`, `vError.ts` | While the username is being checked, v2 says valid (submit enabled) and `$error`. Check `$pending` too |
+| 🔇 Async rules run again on `$touch` / `$reset` | `SignupForm` | Reuse the result while the username is the same |
+| 🔇 `$v` prop | `PasswordForm`, group creation steps | Vue 3 ignores props starting with `$`. The prop is now `v$` |
 
 **Exit:** every form shows the same messages and blocks submit the same way. Check by hand: signup with a taken username and with mismatched passwords, password change, group creation, income details with pledges and payment methods. Cypress: signup-and-login, group-contributions, group-settings, group-proposals.
 

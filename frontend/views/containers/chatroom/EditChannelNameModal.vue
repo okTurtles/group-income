@@ -16,7 +16,7 @@
           type='text'
           name='name'
           :maxlength='maxNameCharacters'
-          :class='{ error: $v.form.name.$error }'
+          :class='{ error: v$.form.name.$error }'
           v-model='form.name'
           @input='debounceField("name")'
           @blur='updateField("name")'
@@ -24,7 +24,7 @@
           data-test='updateChannelName'
         )
 
-        i18n.helper.with-icon(v-if='!$v.form.name.$error' tag='p') Channel name can't contain whitespace, special characters, capital letters or punctuation.
+        i18n.helper.with-icon(v-if='!v$.form.name.$error' tag='p') Channel name can't contain whitespace, special characters, capital letters or punctuation.
 
       banner-scoped(ref='formMsg')
 
@@ -42,16 +42,17 @@
 import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
 import { mapState, mapGetters } from 'vuex'
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import ModalTemplate from '@components/modal/ModalTemplate.vue'
-import required from 'vuelidate/lib/validators/required'
+import { required } from '@vuelidate/validators'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.ts'
 import { sanitizeChannelName } from '@view-utils/filters.ts'
 
 export default {
   name: 'EditChannelNameModal',
-  mixins: [validationMixin, validationsDebouncedMixins],
+  setup: setupValidation,
+  mixins: [validationsDebouncedMixins],
   components: {
     ModalTemplate,
     BannerScoped
@@ -65,7 +66,7 @@ export default {
     saveBtnDisabled () {
       return this.submitting ||
         this.form.name === this.form.currentName ||
-        this.$v.form.$invalid
+        this.v$.form.$invalid
     }
   },
   data () {

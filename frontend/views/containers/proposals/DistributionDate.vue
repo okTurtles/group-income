@@ -2,7 +2,7 @@
   proposal-template(
     ref='proposal'
     :title='L("Change distribution date")'
-    :disabled='$v.form.$invalid || distributionStarted'
+    :disabled='v$.form.$invalid || distributionStarted'
     :maxSteps='config.steps.length'
     :currentStep.sync='ephemeral.currentStep'
     :shouldImmediateChange='shouldImmediateChangeDistributionDate'
@@ -12,7 +12,7 @@
     label.field(v-if='ephemeral.currentStep === 0' key='0')
       i18n.label New distribution date
       .inputgroup.selectbox(
-        :class='{ error: $v.form.distributionDate.$error }'
+        :class='{ error: v$.form.distributionDate.$error }'
         v-error:distributionDate=''
       )
         select.select(
@@ -20,7 +20,7 @@
           :aria-label='L("Choose your group\'s distribution date")'
           name='distributionDate'
           required
-          v-model='$v.form.distributionDate.$model'
+          v-model='v$.form.distributionDate.$model'
         )
           i18n(tag='option' disabled value='') Choose your group's distribution date
           option(
@@ -40,8 +40,8 @@
 
 <script>
 import sbp from '@sbp/sbp'
-import { validationMixin } from 'vuelidate'
-import { required } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { required } from '@vuelidate/validators'
 import { mapGetters, mapState } from 'vuex'
 import { L } from '@common/common.js'
 import ProposalTemplate from './ProposalTemplate.vue'
@@ -55,9 +55,7 @@ export default {
     ProposalTemplate,
     BannerScoped
   },
-  mixins: [
-    validationMixin
-  ],
+  setup: setupValidation,
   data () {
     return {
       form: {
@@ -89,7 +87,7 @@ export default {
       }
     },
     // validation groups by route name for steps
-    steps: {
+    $validationGroups: {
       GroupDistributionDate: [
         'form.distributionDate'
       ]

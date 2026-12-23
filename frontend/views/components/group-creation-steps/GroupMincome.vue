@@ -6,7 +6,7 @@
     fieldset.field
       i18n.label What is the minimum monthly income this group is trying to ensure for its members?
       .selectgroup(
-        :class='{ error: $v.form.mincomeAmount.$error }'
+        :class='{ error: v$.form.mincomeAmount.$error }'
         v-error:mincomeAmount=''
       )
         input.input(
@@ -78,7 +78,7 @@ export default {
   },
   props: {
     group: { type: Object },
-    $v: { type: Object }
+    v$: { type: Object }
   },
   data () {
     return {
@@ -99,7 +99,7 @@ export default {
   methods: {
     humanDate,
     update (e) {
-      this.$v.form[e.target.name].$touch()
+      this.v$.form[e.target.name].$touch()
       this.$emit('input', {
         data: {
           [e.target.name]: e.target.value
@@ -107,8 +107,8 @@ export default {
       })
     },
     next (e) {
-      this.$v.form[e.target.name].$touch()
-      if (!this.$v.form[e.target.name].$invalid) {
+      this.v$.form[e.target.name].$touch()
+      if (!this.v$.form[e.target.name].$invalid) {
         this.$emit('next')
       }
     }

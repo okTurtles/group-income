@@ -10,7 +10,7 @@
           char-length-indicator(
             :current-length='form.description.length || 0'
             :max='maxDescriptionCharacters'
-            :error='$v.form.description.$error'
+            :error='v$.form.description.$error'
           )
 
         textarea.textarea(
@@ -18,7 +18,7 @@
           name='description'
           :placeholder='L("Description of the channel")'
           :maxlength='maxDescriptionCharacters'
-          :class='{ error: $v.form.description.$error }'
+          :class='{ error: v$.form.description.$error }'
           v-model='form.description'
           @input='debounceField("description")'
           @blur='updateField("description")'
@@ -34,7 +34,7 @@
         button-submit.is-success(
           type='button'
           @click='submit'
-          :disabled='$v.form.$invalid'
+          :disabled='v$.form.$invalid'
           data-test='updateChannelDescriptionSubmit'
         )
           i18n Save
@@ -43,7 +43,7 @@
 <script>
 import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import { mapState, mapGetters } from 'vuex'
 import ModalTemplate from '@components/modal/ModalTemplate.vue'
 import BannerSimple from '@components/banners/BannerSimple.vue'
@@ -54,7 +54,8 @@ import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.t
 
 export default {
   name: 'EditChannelDescriptionModal',
-  mixins: [validationMixin, validationsDebouncedMixins],
+  setup: setupValidation,
+  mixins: [validationsDebouncedMixins],
   components: {
     ModalTemplate,
     BannerSimple,

@@ -28,7 +28,7 @@ fieldset(data-test='paymentMethods')
             v-model='method.value'
             :aria-label='L("Payment value")'
             :placeholder='getPaymentInfoPlaceholder(method.name)'
-            :class='{error: $v.form.methods.$each[index].value.$error}'
+            :class='{error: v$.form.methods[index].value.$error}'
             @input='emitUpdate'
           )
           button.is-icon-small.is-btn-shifted(
@@ -38,7 +38,7 @@ fieldset(data-test='paymentMethods')
             data-test='remove'
           )
             i.icon-times
-        span.error(v-if='$v.form.methods.$each[index].value.$error') {{ getFirstErrorMessage(index) }}
+        span.error(v-if='v$.form.methods[index].value.$error') {{ getFirstErrorMessage(index) }}
 
   button.link.has-icon(
     type='button'
@@ -51,16 +51,16 @@ fieldset(data-test='paymentMethods')
 
 <script>
 import { mapGetters } from 'vuex'
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import { L } from '@common/common.js'
-import { maxLength, required } from 'vuelidate/lib/validators'
+import { maxLength, required } from '@vuelidate/validators'
 import { GROUP_PAYMENT_METHOD_MAX_CHAR } from '@model/contracts/shared/constants.js'
 import Vue from 'vue'
 
 export default {
   name: 'PaymentMethods',
   components: {},
-  mixins: [validationMixin],
+  setup: setupValidation,
   data: () => ({
     config: {
       options: {
@@ -86,16 +86,15 @@ export default {
   validations () {
     return {
       form: {
-        methods: {
-          $each: {
-            value: {
-              [L('Payment info is required.')]: required,
-              [L('Payment info cannot exceed {maxChars} characters.', {
-                maxChars: GROUP_PAYMENT_METHOD_MAX_CHAR
-              })]: maxLength(GROUP_PAYMENT_METHOD_MAX_CHAR)
-            }
+        // one entry per method, so that each one keeps its own error state
+        methods: Object.fromEntries(this.form.methods.map((_, index) => [index, {
+          value: {
+            [L('Payment info is required.')]: required,
+            [L('Payment info cannot exceed {maxChars} characters.', {
+              maxChars: GROUP_PAYMENT_METHOD_MAX_CHAR
+            })]: maxLength(GROUP_PAYMENT_METHOD_MAX_CHAR)
           }
-        }
+        }]))
       }
     }
   },
@@ -135,15 +134,7 @@ export default {
       this.emitUpdate()
     },
     getFirstErrorMessage (index) {
-      const cur = this.$v.form.methods.$each[index].value
-      if (cur.$error) {
-        for (const key in cur.$params) {
-          if (!cur[key]) {
-            return key
-          }
-        }
-      }
-      return ''
+      return this.v$.form.methods[index].value.$errors[0]?.$validator || ''
     },
     handleAddMethod () {
       Vue.set(this.form.methods, this.methodsCount, {
@@ -154,6 +145,8 @@ export default {
     },
     removeMethod (index) {
       if (this.form.methods.length > 1) {
+        // Vuelidate remembers the error state by index, so clear the last one before the list gets shorter.
+        this.v$.form.methods[this.form.methods.length - 1].$reset()
         // Remove the method from the list
         this.form.methods.splice(index, 1)
       } else {

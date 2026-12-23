@@ -18,7 +18,7 @@
               v-if='form.displayName'
               :current-length='form.displayName.length || 0'
               :max='config.displayNameMaxChar'
-              :error='$v.form.displayName.$error'
+              :error='v$.form.displayName.$error'
             )
 
           input.input(
@@ -39,13 +39,13 @@
               v-if='form.bio'
               :current-length='form.bio.length || 0'
               :max='config.bioMaxChar'
-              :error='$v.form.bio.$error'
+              :error='v$.form.bio.$error'
             )
           textarea.textarea(
             name='bio'
             v-model='form.bio'
             :maxlength='config.bioMaxChar'
-            :class='{ error: $v.form.bio.$error }'
+            :class='{ error: v$.form.bio.$error }'
             placeholder='Bio'
             data-test='bio'
           )
@@ -72,7 +72,7 @@
 
 <script>
 import sbp from '@sbp/sbp'
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.ts'
 import { OPEN_MODAL } from '@utils/events.js'
 import { cloneDeep } from 'turtledash'
@@ -86,7 +86,8 @@ import { IDENTITY_BIO_MAX_CHARS, IDENTITY_USERNAME_MAX_CHARS } from '@model/cont
 
 export default {
   name: 'UserProfile',
-  mixins: [validationMixin, validationsDebouncedMixins],
+  setup: setupValidation,
+  mixins: [validationsDebouncedMixins],
   components: {
     AvatarUpload,
     BannerScoped,

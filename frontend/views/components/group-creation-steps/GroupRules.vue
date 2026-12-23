@@ -19,7 +19,7 @@ export default {
   name: 'GroupRules',
   props: {
     group: { type: Object },
-    $v: { type: Object }
+    v$: { type: Object }
   },
   components: {
     TransitionExpand,
@@ -27,7 +27,7 @@ export default {
   },
   methods: {
     setThreshold (threshold) {
-      this.$v.form.ruleThreshold.$touch()
+      this.v$.form.ruleThreshold.$touch()
       this.$emit('input', {
         data: {
           ruleThreshold: threshold

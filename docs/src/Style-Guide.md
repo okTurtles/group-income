@@ -203,7 +203,7 @@ Because we do inline validations, the error message is shown whenever the input 
 label.field
   i18n.label Email
   input.input(
-    :class='{error: $v.form.email.$error}'
+    :class='{error: v$.form.email.$error}'
     name='email'
     type='email'
     v-model='form.email'
@@ -214,13 +214,14 @@ label.field
 ```
 
 ```js
-import { validationMixin } from 'vuelidate'
+import { email, required } from '@vuelidate/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.ts'
 
+setup: setupValidation,
 mixins: [
-  validationMixin,
   validationsDebouncedMixins // include debounceField and updateField
-]
+],
 validations: {
   form: {
     email: {

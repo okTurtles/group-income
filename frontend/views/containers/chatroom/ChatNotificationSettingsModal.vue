@@ -12,7 +12,7 @@
             type='radio'
             name='messageNotification'
             :value='options.ALL_MESSAGES'
-            v-model='$v.form.messageNotification.$model'
+            v-model='v$.form.messageNotification.$model'
           )
           i18n All new messages
         label.radio(v-if='!isDM')
@@ -20,7 +20,7 @@
             type='radio'
             name='messageNotification'
             :value='options.MENTIONS'
-            v-model='$v.form.messageNotification.$model'
+            v-model='v$.form.messageNotification.$model'
           )
           i18n Mentions
         label.radio
@@ -28,7 +28,7 @@
             type='radio'
             name='messageNotification'
             :value='options.NOTHING'
-            v-model='$v.form.messageNotification.$model'
+            v-model='v$.form.messageNotification.$model'
           )
           i18n Nothing
 
@@ -40,7 +40,7 @@
             type='radio'
             name='messageSound'
             :value='options.ALL_MESSAGES'
-            v-model='$v.form.messageSound.$model'
+            v-model='v$.form.messageSound.$model'
           )
           i18n Play sounds for all new messages
         label.radio(v-if='!isDM')
@@ -48,7 +48,7 @@
             type='radio'
             name='messageSound'
             :value='options.MENTIONS'
-            v-model='$v.form.messageSound.$model'
+            v-model='v$.form.messageSound.$model'
           )
           i18n Play sounds for mentions
         label.radio
@@ -56,7 +56,7 @@
             type='radio'
             name='messageSound'
             :value='options.NOTHING'
-            v-model='$v.form.messageSound.$model'
+            v-model='v$.form.messageSound.$model'
           )
           i18n Mute all sounds from chat notifications
 
@@ -73,8 +73,8 @@
 import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
 import { mapGetters } from 'vuex'
-import { validationMixin } from 'vuelidate'
-import { required } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { required } from '@vuelidate/validators'
 import ModalTemplate from '@components/modal/ModalTemplate.vue'
 import {
   CHATROOM_PRIVACY_LEVEL, MESSAGE_NOTIFY_SETTINGS, GLOBAL_NOTIFICATION_SETTINGS_KEY,
@@ -84,7 +84,7 @@ import { NEW_CHATROOM_NOTIFICATION_SETTINGS } from '@utils/events.js'
 
 export default {
   name: 'ChatNotificationSettingsModal',
-  mixins: [validationMixin],
+  setup: setupValidation,
   components: {
     ModalTemplate
   },

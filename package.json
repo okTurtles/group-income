@@ -157,6 +157,8 @@
     "@sbp/okturtles.events": "1.0.1",
     "@sbp/sbp": "2.4.1",
     "@videojs/html": "10.6.0",
+    "@vuelidate/core": "2.0.3",
+    "@vuelidate/validators": "2.0.4",
     "babel-plugin-module-resolver": "5.0.0",
     "babel-plugin-root-import": "6.6.0",
     "bottleneck": "2.19.5",
@@ -181,7 +183,6 @@
     "vue": "2.7.16",
     "vue-router": "3.5.3",
     "vue2-touch-events": "3.0.0",
-    "vuelidate": "0.7.6",
     "vuex": "3.6.0",
     "wicg-inert": "3.1.0",
     "ws": "8.22.0"

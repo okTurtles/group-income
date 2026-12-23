@@ -15,7 +15,7 @@ modal-base-template(data-test='groupCreationModal' :fullscreen='true' :a11yTitle
     component(
       :is='content'
       :group='form'
-      :$v='$v'
+      :v$='v$'
       @next='next'
       @focusref='focusRef'
       @input='payload => updateGroupData(payload)'
@@ -33,7 +33,7 @@ modal-base-template(data-test='groupCreationModal' :fullscreen='true' :a11yTitle
           v-if='currentStep + 1 < config.steps.length'
           ref='next'
           @click='next'
-          :disabled='$v.steps[content] && $v.steps[content].$invalid'
+          :disabled='v$.$validationGroups[content] && v$.$validationGroups[content].$invalid'
           data-test='nextBtn'
         )
           | {{ L('Next') }}
@@ -49,7 +49,7 @@ modal-base-template(data-test='groupCreationModal' :fullscreen='true' :a11yTitle
 
 <script>
 import sbp from '@sbp/sbp'
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import ModalBaseTemplate from '@components/modal/ModalBaseTemplate.vue'
 import { RULE_PERCENTAGE } from '@model/contracts/shared/voting/rules.ts'
 import proposals from '@model/contracts/shared/voting/proposals.ts'
@@ -76,13 +76,13 @@ import {
 // we use require instead of import with this file to make rollup happy
 // or not... using require only makes rollup happy during compilation
 // but then the browser complains about "require is not defined"
-import { required, between, maxLength, maxValue } from 'vuelidate/lib/validators'
+import { required, between, maxLength, maxValue } from '@vuelidate/validators'
 
 export default {
   name: 'GroupCreationModal',
+  setup: setupValidation,
   mixins: [
-    StepAssistant,
-    validationMixin
+    StepAssistant
   ],
   components: {
     ModalBaseTemplate,
@@ -103,7 +103,7 @@ export default {
       Object.assign(this.form, payload.data)
     },
     async submit () {
-      if (this.$v.form.$invalid) {
+      if (this.v$.form.$invalid) {
         // TODO: more descriptive error message. Perhaps highlight error step
         this.$refs.formMsg.danger(L('Some information is invalid, please review it and try again.'))
         return
@@ -204,7 +204,7 @@ export default {
       }
     },
     // validation groups by route name for steps
-    steps: {
+    $validationGroups: {
       GroupName: [
         'form.groupName',
         'form.groupPicture'

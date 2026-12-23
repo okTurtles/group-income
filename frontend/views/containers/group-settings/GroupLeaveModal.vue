@@ -17,7 +17,7 @@
       label.field
         i18n.label Username
         input.input(
-          :class='{error: $v.form.username.$error}'
+          :class='{error: v$.form.username.$error}'
           type='text'
           v-model='form.username'
           @input='debounceField("username")'
@@ -29,7 +29,7 @@
       label.field
         i18n.label(:args='{ code }') Type "{code}" below
         input.input(
-          :class='{error: $v.form.confirmation.$error}'
+          :class='{error: v$.form.confirmation.$error}'
           type='text'
           v-model='form.confirmation'
           @input='debounceField("confirmation")'
@@ -44,7 +44,7 @@
         i18n.is-outlined(tag='button' type='button' @click='close') Cancel
         button-submit.is-danger(
           @click='submit'
-          :disabled='$v.form.$invalid'
+          :disabled='v$.form.$invalid'
           data-test='btnSubmit'
           ) {{ L('Leave Group') }}
 </template>
@@ -52,8 +52,8 @@
 <script>
 import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
-import { validationMixin } from 'vuelidate'
-import { required } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { required } from '@vuelidate/validators'
 import { mapGetters, mapState } from 'vuex'
 import ModalTemplate from '@components/modal/ModalTemplate.vue'
 import BannerSimple from '@components/banners/BannerSimple.vue'
@@ -64,7 +64,8 @@ import { normalizeString } from 'turtledash'
 
 export default {
   name: 'GroupLeaveModal',
-  mixins: [validationMixin, validationsDebouncedMixins],
+  setup: setupValidation,
+  mixins: [validationsDebouncedMixins],
   components: {
     ModalTemplate,
     BannerSimple,
@@ -101,7 +102,7 @@ export default {
       this.$refs.modal.close()
     },
     async submit () {
-      if (this.$v.form.$invalid) { return }
+      if (this.v$.form.$invalid) { return }
       try {
         const groupContractID = this.currentGroupId
         await sbp('gi.actions/group/removeMember', {

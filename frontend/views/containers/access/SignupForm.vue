@@ -3,7 +3,7 @@ form(data-test='signup' @submit.prevent='')
   label.field
     i18n.label Username
     input.input(
-      :class='{error: $v.form.username.$error}'
+      :class='{error: v$.form.username.$error && !v$.form.username.$pending}'
       autocapitalize='off'
       name='username'
       ref='username'
@@ -15,9 +15,9 @@ form(data-test='signup' @submit.prevent='')
     )
 
   .c-password-fields-container
-    password-form(:label='L("Password")' name='password' :$v='$v')
+    password-form(:label='L("Password")' name='password' :v$='v$')
 
-    password-form(:label='L("Confirm Password")' name='passwordConfirm' :$v='$v')
+    password-form(:label='L("Confirm Password")' name='passwordConfirm' :v$='v$')
 
   label.checkbox
     input.input(
@@ -37,15 +37,15 @@ form(data-test='signup' @submit.prevent='')
     button-submit(
       @click='signup'
       data-test='signSubmit'
-      :disabled='$v.form.$invalid'
+      :disabled='v$.form.$invalid || v$.form.$pending'
     ) {{ L('Create an account') }}
 </template>
 
 <script>
 import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
-import { maxLength, minLength, required, sameAs } from 'vuelidate/lib/validators'
-import { validationMixin } from 'vuelidate'
+import { helpers, maxLength, minLength, required } from '@vuelidate/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import PasswordForm from '@containers/access/PasswordForm.vue'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
@@ -79,8 +79,8 @@ export const usernameValidations = {
 
 export default {
   name: 'SignupForm',
+  setup: setupValidation,
   mixins: [
-    validationMixin,
     validationsDebouncedMixins
   ],
   props: {
@@ -113,6 +113,8 @@ export default {
       },
       linkToTerms: ALLOWED_URLS.TERMS_PAGE,
       usernameAsyncValidation: {
+        username: null,
+        result: null,
         timer: null,
         resolveFn: null
       }
@@ -120,7 +122,7 @@ export default {
   },
   methods: {
     async signup () {
-      if (this.$v.form.$invalid) {
+      if (this.v$.form.$invalid || this.v$.form.$pending) {
         this.$refs.formMsg.danger(L('The form is invalid.'))
         return
       }
@@ -143,13 +145,16 @@ export default {
     }
   },
   // we use dynamic validation schema to support accessing this.usernameAsyncValidation
-  // https://vuelidate.js.org/#sub-dynamic-validation-schema
   validations () {
     return {
       form: {
         username: {
           ...usernameValidations,
-          [L('This username is already being used.')]: (value) => {
+          [L('This username is already being used.')]: helpers.withAsync((value) => {
+            // Vuelidate also runs async rules again on $touch() and $reset(). Don't start a new lookup if the username is the same.
+            if (value === this.usernameAsyncValidation.username) return this.usernameAsyncValidation.result
+            this.usernameAsyncValidation.username = value
+            this.usernameAsyncValidation.result = true
             if (!value) return true
             if (this.usernameAsyncValidation.timer) {
               clearTimeout(this.usernameAsyncValidation.timer)
@@ -158,7 +163,7 @@ export default {
               this.usernameAsyncValidation.resolveFn(true)
               this.usernameAsyncValidation.resolveFn = null
             }
-            return new Promise((resolve) => {
+            this.usernameAsyncValidation.result = new Promise((resolve) => {
               this.usernameAsyncValidation.resolveFn = resolve
               this.usernameAsyncValidation.timer = setTimeout(async () => {
                 try {
@@ -169,14 +174,15 @@ export default {
                 }
               }, 1000)
             })
-          }
+            return this.usernameAsyncValidation.result
+          })
         },
         password: {
           [L('A password is required.')]: required,
           [L('Your password must be at least {minChars} characters long.', { minChars: passwordMinChars })]: minLength(passwordMinChars)
         },
         passwordConfirm: {
-          [L('Passwords do not match.')]: sameAs('password')
+          [L('Passwords do not match.')]: (value, form) => value === form.password
         },
         terms: {
           [L('You need to agree to the terms and conditions.')]: (value) => {

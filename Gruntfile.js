@@ -688,7 +688,6 @@ module.exports = (grunt) => {
         bundle: true,
         chunkNames: '[name]-[hash]-cached',
         define: {
-          'process.env.BUILD': "'web'", // Required by Vuelidate.
           'process.env.CI': `'${CI}'`,
           'process.env.CONTRACTS_VERSION': JSON.stringify(CONTRACTS_VERSION),
           'process.env.APP_VERSION': `'${APP_VERSION}'`,

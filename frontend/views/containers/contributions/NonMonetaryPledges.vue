@@ -23,7 +23,7 @@ fieldset(
             data-test='inputNonMonetaryPledge'
             :maxlength='config.maxChar'
             :aria-label='L("Pledge value")'
-            :class='{ error: $v.form.pledges.$each[index].value.$error }'
+            :class='{ error: v$.form.pledges[index].value.$error }'
           )
           button.is-icon-small.is-btn-shifted(
             type='button'
@@ -33,7 +33,7 @@ fieldset(
           )
             i.icon-times
 
-        span.error(v-if='$v.form.pledges.$each[index].value.$error') {{ getFieldErrorMsg(index) }}
+        span.error(v-if='v$.form.pledges[index].value.$error') {{ getFieldErrorMsg(index) }}
 
   button.link.has-icon(
     type='button'
@@ -47,14 +47,14 @@ fieldset(
 <script>
 import { mapGetters } from 'vuex'
 import { L } from '@common/common.js'
-import { validationMixin } from 'vuelidate'
-import { maxLength } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { maxLength } from '@vuelidate/validators'
 import { GROUP_NON_MONETARY_CONTRIBUTION_MAX_CHAR } from '@model/contracts/shared/constants.js'
 import { randomHexString } from 'turtledash'
 
 export default {
   name: 'NonMonetaryPledges',
-  mixins: [validationMixin],
+  setup: setupValidation,
   props: {
     optional: {
       type: Boolean,
@@ -98,17 +98,7 @@ export default {
       this.form.pledges.push({ id: randomHexString(10), value: '' })
     },
     getFieldErrorMsg (index) {
-      // reference: https://vuelidate.js.org/#sub-collections-validation
-      const currValidation = this.$v.form.pledges.$each[index].value
-
-      if (currValidation.$error) {
-        for (const key in currValidation.$params) {
-          if (!currValidation[key]) {
-            return key
-          }
-        }
-      }
-      return ''
+      return this.v$.form.pledges[index].value.$errors[0]?.$validator || ''
     },
     checkHasUpdates () {
       const inProfile = this.ourGroupProfile.nonMonetaryContributions
@@ -122,8 +112,8 @@ export default {
       return this.form.pledges.map(entry => entry.value).filter(Boolean)
     },
     validate () {
-      this.$v.form.$touch()
-      return !this.$v.form.$invalid
+      this.v$.form.$touch()
+      return !this.v$.form.$invalid
     }
   },
   validations () {
@@ -134,13 +124,14 @@ export default {
             return this.optional || // Don't need to validate when 'optional'
               (value?.length && value.some(entry => entry.value))
           },
-          $each: {
+          // one entry per pledge, so that each one keeps its own error state
+          ...Object.fromEntries(this.form.pledges.map((_, index) => [index, {
             value: {
               [L('Non-monetary pledge cannot exceed {maxChars} characters', {
                 maxChars: GROUP_NON_MONETARY_CONTRIBUTION_MAX_CHAR
               })]: maxLength(GROUP_NON_MONETARY_CONTRIBUTION_MAX_CHAR)
             }
-          }
+          }]))
         }
       }
     }

@@ -182,14 +182,6 @@ export default {
         }
       }
     }
-  },
-  validations: {
-    form: {},
-    steps: {
-      VotingSystem: [
-        'form.threshold'
-      ]
-    }
   }
 }
 </script>

@@ -73,7 +73,6 @@ import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
 import { mapState, mapGetters } from 'vuex'
 import { PAYMENT_PENDING, PAYMENT_COMPLETED, PAYMENT_NOT_RECEIVED, PAYMENT_TYPE_MANUAL } from '@model/contracts/shared/payments/index.ts'
-import { validationMixin } from 'vuelidate'
 import SvgSuccess from '@svgs/success.svg'
 import { dateToMonthstamp } from '@model/contracts/shared/time.ts'
 import ModalBaseTemplate from '@components/modal/ModalBaseTemplate.vue'
@@ -86,7 +85,6 @@ import { PAYMENTS_RECORDED } from '@utils/events.js'
 
 export default {
   name: 'RecordPayment',
-  mixins: [validationMixin],
   components: {
     ModalBaseTemplate,
     RecordPaymentsList,

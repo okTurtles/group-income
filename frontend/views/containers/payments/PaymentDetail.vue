@@ -132,9 +132,6 @@ export default {
     sendThankYou () {
       sbp('okTurtles.events/emit', REPLACE_MODAL, 'SendThankYouModal', { toMemberID: this.payment.data.fromMemberID })
     }
-  },
-  validations: {
-    form: {}
   }
 }
 </script>

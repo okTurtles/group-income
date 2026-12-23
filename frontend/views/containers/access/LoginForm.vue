@@ -3,7 +3,7 @@ form(data-test='login' @submit.prevent='')
   label.field
     i18n.label Username
     input.input(
-      :class='{error: $v.form.username.$error}'
+      :class='{error: v$.form.username.$error}'
       autocapitalize='off'
       name='username'
       ref='username'
@@ -14,7 +14,7 @@ form(data-test='login' @submit.prevent='')
       v-error:username='{ attrs: { "data-test": "badUsername" } }'
     )
 
-  password-form(:label='L("Password")' name='password' :$v='$v')
+  password-form(:label='L("Password")' name='password' :v$='v$')
 
   i18n.link.c-forgot(tag='button' type='button' @click='forgotPassword') Forgot your password?
 
@@ -23,15 +23,15 @@ form(data-test='login' @submit.prevent='')
   .buttons.is-centered
     button-submit(
       @click='login'
-      :disabled='$v.form.$invalid'
+      :disabled='v$.form.$invalid'
       data-test='loginSubmit'
     ) {{ L('Login') }}
 </template>
 
 <script>
 import sbp from '@sbp/sbp'
-import { validationMixin } from 'vuelidate'
-import { required } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { required } from '@vuelidate/validators'
 import { L } from '@common/common.js'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
@@ -43,8 +43,8 @@ import { Secret } from '@chelonia/lib/Secret'
 
 export default {
   name: 'LoginForm',
+  setup: setupValidation,
   mixins: [
-    validationMixin,
     validationsDebouncedMixins
   ],
   props: {
@@ -76,7 +76,7 @@ export default {
   },
   methods: {
     async login () {
-      if (this.$v.form.$invalid) {
+      if (this.v$.form.$invalid) {
         this.$refs.formMsg.danger(L('The form is invalid.'))
         return
       }

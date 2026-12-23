@@ -29,7 +29,7 @@
         i18n.is-outlined(tag='button' @click='close') Cancel
         button-submit.is-danger(
           @click='submit'
-          :disabled='$v.form.$invalid'
+          :disabled='v$.form.$invalid'
           data-test='deleteChannelSubmit'
           ) {{ L('Delete channel') }}
 </template>
@@ -37,7 +37,7 @@
 <script>
 import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import { mapGetters, mapState } from 'vuex'
 import ModalTemplate from '@components/modal/ModalTemplate.vue'
 import BannerSimple from '@components/banners/BannerSimple.vue'
@@ -47,7 +47,8 @@ import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.t
 
 export default {
   name: 'DeleteChannelModal',
-  mixins: [validationMixin, validationsDebouncedMixins],
+  setup: setupValidation,
+  mixins: [validationsDebouncedMixins],
   components: {
     ModalTemplate,
     BannerSimple,
@@ -70,7 +71,7 @@ export default {
       this.$refs.modal.close()
     },
     async submit () {
-      if (this.$v.form.$invalid) { return }
+      if (this.v$.form.$invalid) { return }
 
       try {
         const chatRoomID = this.currentChatRoomId
