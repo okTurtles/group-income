@@ -256,8 +256,9 @@ module.exports = (grunt) => {
       '@utils': './frontend/utils',
       '@view-utils': './frontend/views/utils',
       '@views': './frontend/views',
-      // Without the template compiler: every template is compiled at build time.
-      'vue': './node_modules/vue/dist/vue.runtime.esm.js',
+      // The runtime-only version of Vue, which doesn't include the template compiler.
+      // We don't need the compiler in the browser, because all templates are compiled at build time.
+      'vue': './node_modules/@vue/compat/dist/vue.runtime.esm-bundler.js',
       '~': '.'
     }
   }
@@ -329,6 +330,7 @@ module.exports = (grunt) => {
     debug: false
   }
 
+  const VIDEOJS_ELEMENTS = require('./frontend/views/utils/videojs-custom-elements-list.js')
   const vuePluginOptions = {
     aliases: {
       ...aliasPluginOptions.entries
@@ -336,7 +338,16 @@ module.exports = (grunt) => {
     // This map's keys will be relative Vue file paths without leading dot,
     // while its values will be corresponding compiled JS strings.
     cache: new Map(),
-    debug: false
+    // https://github.com/vuejs/core/blob/main/packages/compiler-core/src/options.ts
+    compilerOptions: {
+      comments: false,
+      // For @vue/compat. Reference: https://v3-migration.vuejs.org/migration-build.html
+      compatConfig: { MODE: 2 },
+      // Reference: https://vuejs.org/guide/extras/web-components#skipping-component-resolution
+      isCustomElement: tag => VIDEOJS_ELEMENTS.includes(tag)
+    },
+    debug: false,
+    production
   }
 
   // Helper functions
@@ -697,7 +708,13 @@ module.exports = (grunt) => {
           'process.env.NODE_ENV': `'${NODE_ENV}'`,
           'process.env.EXPOSE_SBP': `'${EXPOSE_SBP}'`,
           'process.env.ENABLE_UNSAFE_NULL_CRYPTO': `'${ENABLE_UNSAFE_NULL_CRYPTO}'`,
-          'process.env.UNSAFE_TRUST_ALL_MANIFEST_SIGNING_KEYS': `'${UNSAFE_TRUST_ALL_MANIFEST_SIGNING_KEYS}'`
+          'process.env.UNSAFE_TRUST_ALL_MANIFEST_SIGNING_KEYS': `'${UNSAFE_TRUST_ALL_MANIFEST_SIGNING_KEYS}'`,
+          // Vue's build flags. esbuild replaces each name with its value while bundling, so code for features
+          // that are turned off can be dropped from the production bundle.
+          // Reference: https://vuejs.org/api/compile-time-flags.html
+          '__VUE_OPTIONS_API__': 'true', // Support for `data()`, `methods`, `computed` etc., which our components use.
+          '__VUE_PROD_DEVTOOLS__': 'false', // Vue DevTools in production builds.
+          '__VUE_PROD_HYDRATION_MISMATCH_DETAILS__': 'false' // Detailed server-side rendering warnings in production builds.
         },
         external: ['crypto', '*.eot', '*.ttf', '*.woff', '*.woff2'],
         format: 'esm',

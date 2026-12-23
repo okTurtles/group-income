@@ -124,7 +124,7 @@ export default {
 .c-formMsg {
   width: 100%;
 
-  ::v-deep .c-banner {
+  :deep(.c-banner) {
     margin: 0 0 1.5rem;
 
     @include desktop {

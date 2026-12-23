@@ -216,7 +216,7 @@ export default {
   margin: 0.5rem 0;
 }
 
-::v-deep .c-contribution-list-item {
+:deep(.c-contribution-list-item) {
   &:nth-child(2) {
     padding-top: 0.5rem;
   }
@@ -274,7 +274,7 @@ export default {
     background-color: $general_1;
   }
 
-  ::v-deep .c-close {
+  :deep(.c-close) {
     position: absolute;
   }
 }

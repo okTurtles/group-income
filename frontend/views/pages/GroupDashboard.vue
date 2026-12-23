@@ -150,7 +150,7 @@ export default {
     margin-top: 0.2rem;
   }
 
-  ::v-deep .c-body {
+  :deep(.c-body) {
     display: flex;
     align-content: center;
     justify-content: space-between;

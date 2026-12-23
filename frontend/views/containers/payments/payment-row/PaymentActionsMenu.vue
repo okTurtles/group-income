@@ -31,7 +31,7 @@ export default {
   margin-left: 1rem;
 }
 
-.c-menu ::v-deep .c-content {
+.c-menu :deep(.c-content) {
   width: 13.375rem;
   left: -12rem;
   top: 2rem;

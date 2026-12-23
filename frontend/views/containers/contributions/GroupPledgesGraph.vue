@@ -203,7 +203,7 @@ export default {
 }
 
 .c-chart {
-  ::v-deep .c-piechart {
+  :deep(.c-piechart) {
     width: 7.5rem;
 
     @include tablet {
@@ -222,7 +222,7 @@ export default {
   @include phone {
     text-transform: capitalize;
 
-    ::v-deep span {
+    :deep(span) {
       display: none;
     }
   }

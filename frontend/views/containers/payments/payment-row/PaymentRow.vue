@@ -64,7 +64,7 @@ export default {
 // .cpr = c-payments-row
 // .cpr-* is used/overridden by parents
 
-.cpr-date {
+:slotted(.cpr-date) {
   margin-left: 0;
   white-space: nowrap;
 
@@ -91,7 +91,8 @@ export default {
   }
 }
 
-.c-name {
+.c-name,
+:slotted(.c-name) {
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;

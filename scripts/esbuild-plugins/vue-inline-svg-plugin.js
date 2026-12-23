@@ -3,8 +3,7 @@
 const path = require('path')
 const { readFile } = require('fs').promises
 
-const compiler = require('vue-template-compiler')
-const transpile = require('vue-template-es2015-compiler')
+const { compileTemplate } = require('@vue/compiler-sfc')
 
 /**
  * Based on "rollup-plugin-vue-inline-svg" but better:
@@ -36,17 +35,27 @@ module.exports = ({ cache = null, debug = false } = {}) => {
         const svgClass = `svg-${svgName}`
 
         // Add global class automatically for theming customization.
-        const svg = source.replace('<svg', `<svg class="${svgClass}"`)
-        const compiled = compiler.compile(svg, { preserveWhitespace: false })
-        const transpiledCode = transpile(`module.exports = { render: function () { ${compiled.render} } };`)
-          // convert to ES6 modules
-          .replace('module.exports =', 'export default')
+        const svg = source
+          // Vue's compiler doesn't accept XML declarations.
+          .replace(/<\?xml[^]*?\?>/, '')
+          .replace('<svg', `<svg class="${svgClass}"`)
+        const { code, errors } = compileTemplate({
+          source: svg,
+          filename: resolvedPath,
+          id: svgClass,
+          compilerOptions: { comments: false },
+          transformAssetUrls: false
+        })
+        if (errors.length > 0) {
+          return { errors: errors.map(error => ({ text: error.message || error })) }
+        }
+        const contents = `${code}\nexport default { render }`
 
         if (cache) {
-          cache.set(resolvedPath, transpiledCode)
+          cache.set(resolvedPath, contents)
         }
         return {
-          contents: transpiledCode,
+          contents,
           loader: 'js'
         }
       })

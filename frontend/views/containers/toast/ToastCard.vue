@@ -310,7 +310,7 @@ $shadow-color-dark: rgba(38, 38, 38, 0.895);
     color: var(--toast-message-color);
     padding-top: 1px;
 
-    ::v-deep .link {
+    :deep(.link) {
       color: var(--toast-message-color);
     }
   }

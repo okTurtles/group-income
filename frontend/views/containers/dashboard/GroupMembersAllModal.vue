@@ -312,7 +312,7 @@ export default {
   }
 }
 
-::v-deep .c-actions {
+:deep(.c-actions) {
   span {
     @include phone {
       display: none;

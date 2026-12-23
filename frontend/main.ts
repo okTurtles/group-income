@@ -32,7 +32,7 @@ import Router from 'vue-router'
 import './model/notifications/periodicNotifications.ts'
 import { installVuePlugins } from './utils/init-vue-plugins.js'
 import { installLazyComponents } from './utils/lazyLoadedView.ts'
-import { VIDEOJS_ELEMENTS, registerVideojsTranslations } from '@view-utils/videojs.ts'
+import { registerVideojsTranslations } from '@view-utils/videojs.ts'
 import { installVStyle } from './views/utils/vStyle.js'
 
 console.info('APP_VERSION:', process.env.APP_VERSION)
@@ -54,12 +54,6 @@ if (process.env.CI) {
     })
   }
 }
-
-// Make Vue ignore custom elements defined outside of Vue (Reference: https://v2.vuejs.org/v2/api/#ignoredElements)
-// TODO: After the Vue 3 migration, use compilerOptions.isCustomElement in the build's Vue plugin options
-// (app.config.compilerOptions only works with in-browser template compilation).
-// Reference: https://vuejs.org/guide/extras/web-components#skipping-component-resolution
-Vue.config.ignoredElements = VIDEOJS_ELEMENTS
 
 Vue.config.errorHandler = function (err, vm, info) {
   console.error(`uncaught Vue error in ${info}:`, err)

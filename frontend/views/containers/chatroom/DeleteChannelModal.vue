@@ -103,7 +103,7 @@ export default {
 .c-banner {
   margin: 1.5rem 0 1rem 0;
 
-  ::v-deep strong {
+  :deep(strong) {
     color: $danger_0;
   }
 }

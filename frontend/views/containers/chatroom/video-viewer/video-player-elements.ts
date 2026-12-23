@@ -1,6 +1,6 @@
 // Registers the Video.js (@videojs/html) custom elements used by BaseVideoPlayer.vue.
 // Each import below defines one element (e.g. 'ui/play-button' defines <media-play-button>).
-// Every tag defined here must also be listed in VIDEOJS_ELEMENTS (@view-utils/videojs.ts).
+// Every tag defined here must also be listed in @view-utils/videojs-custom-elements-list.js.
 // (Reference: node_modules/@videojs/html/docs/)
 
 import '@videojs/html/video/player'

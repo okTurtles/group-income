@@ -173,7 +173,7 @@ export default {
     }
   }
 
-  ::v-deep td.c-td-user {
+  :deep(td.c-td-user) {
     @include tablet {
       padding-right: 0.5rem;
     }

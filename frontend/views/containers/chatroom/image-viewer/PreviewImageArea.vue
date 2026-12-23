@@ -562,11 +562,11 @@ img.c-preview-image {
   width: 9.25rem;
   z-index: 1;
 
-  ::v-deep .edge {
+  :deep(.edge) {
     display: none;
   }
 
-  ::v-deep .sOutput {
+  :deep(.sOutput) {
     display: none;
     padding: 0.25rem;
     border-radius: 0.25rem;
@@ -574,15 +574,15 @@ img.c-preview-image {
     top: -2rem;
   }
 
-  ::v-deep .marks {
+  :deep(.marks) {
     margin-top: 0;
   }
 
-  &.show-slider-output ::v-deep .sOutput {
+  &.show-slider-output :deep(.sOutput) {
     display: inline-block;
   }
 
-  ::v-deep input.sInput {
+  :deep(input.sInput) {
     forced-color-adjust: none;
 
     @include if-forced-color-mode {

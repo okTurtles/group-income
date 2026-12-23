@@ -230,7 +230,8 @@ $pagePaddingDesktop: 5.5rem;
   }
 }
 
-.p-title {
+.p-title,
+:slotted(.p-title) {
   display: flex;
   align-items: center;
 

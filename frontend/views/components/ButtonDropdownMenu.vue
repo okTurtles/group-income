@@ -107,7 +107,7 @@ export default {
       right: unset;
     }
 
-    ::v-deep .c-header {
+    :deep(.c-header) {
       font: {
         size: $size_5;
         weight: 400;
@@ -116,7 +116,7 @@ export default {
       line-height: 1rem;
     }
 
-    ::v-deep .c-menuItem {
+    :deep(.c-menuItem) {
       &:not(:last-child) {
         margin-bottom: 0.25rem;
       }

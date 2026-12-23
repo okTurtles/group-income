@@ -289,7 +289,7 @@ export default {
   width: calc(100vw - 3rem);
   max-width: 31.25rem;
 
-  ::v-deep .c-body {
+  :deep(.c-body) {
     margin-top: 1rem;
     text-align: right;
   }

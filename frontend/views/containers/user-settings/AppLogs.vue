@@ -464,7 +464,7 @@ export default {
 .c-err-banner {
   margin-bottom: 1.5rem;
 
-  ::v-deep .c-banner {
+  :deep(.c-banner) {
     margin-top: 0;
   }
 }

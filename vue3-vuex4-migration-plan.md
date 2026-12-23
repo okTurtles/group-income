@@ -40,7 +40,7 @@ Exact pins. `.npmrc` has `min-release-age=14`, so take the newest version that i
 
 | Package | Version seen 2026-12-22 | Note |
 |---|---|---|
-| `vue`, `@vue/compat`, `@vue/compiler-sfc` | 3.5.48 | All three must match |
+| `vue`, `@vue/compat`, `@vue/compiler-sfc` | 3.5.47 | All three must match |
 | `vue-router` | **4.6.5** | npm `latest` is now v5. A plain `npm i vue-router` installs the wrong major |
 | `vuex` | 4.1.0 | |
 | `@vuelidate/core` / `validators` | 2.0.3 / 2.0.4 | Last published in 2023. Works on Vue 2.7 and 3 |
@@ -134,12 +134,14 @@ Contracts aren't affected: `common.js` no longer reaches any of these files.
 The large one. These have to land together, but can be separate commits if you accept that the app doesn't run in between.
 
 **(a) Build**
-- `vue-plugin.js`: rewrite on `@vue/compiler-sfc` with Pug, scoped SCSS, path aliases and the cache. Set `isCustomElement` from `VIDEOJS_ELEMENTS` and `compatConfig: { MODE: 2 }`.
+- `vue-plugin.js`: rewrite on `@vue/compiler-sfc` with Pug, scoped SCSS, path aliases and the cache. Set `isCustomElement` from `VIDEOJS_ELEMENTS` (moved to `frontend/views/utils/videojs-custom-elements-list.js`) and `compatConfig: { MODE: 2 }`. Add a component's styles when its first instance is created, like today: adding them on import would put child styles before parent styles.
 - Minify scoped CSS with esbuild in production only.
 - `vue-inline-svg-plugin.js`: compile with the Vue 3 template compiler.
 - `scripts/esbuild-plugins/utils.js`: `extractStyleBlocks` also uses `vue-template-compiler`.
 - Gruntfile `vue` alias → `@vue/compat` runtime build. Types: `declare module 'vue'` for compat.
-- Remove `vue-template-compiler`, `vue-template-es2015-compiler`, `@vue/component-compiler`.
+- Remove `vue-template-compiler`, `vue-template-es2015-compiler`, `@vue/component-compiler`. `vuex` 4 has to be installed here too, because 3 only accepts Vue 2.
+- Pin `postcss` to 8.5.15: stylelint 13 crashes with the newer version that Vue's compiler brings in.
+- 🔇 **Scoped styles and slots:** a component's scoped styles no longer reach the content passed into its slots. Use `:slotted()` where they should (7 components). `::v-deep x` → `:deep(x)`.
 - Run a fresh `npm ci` after changing the Vue version. Vuelidate 2 picks its Vue 2.7 or Vue 3 build in an install script (`vue-demi`), so an old `node_modules` keeps the wrong one.
 
 **(b) App start:** `createApp(App)`, the install functions from Step 3, `errorHandler`, `globalProperties`.
@@ -162,7 +164,7 @@ The large one. These have to land together, but can be separate commits if you a
 
 **(g) Touch:** `vue3-touch-events`, with `swipeTolerance: 30`. 🔇 Its default is 100px against 30px today, so swipes would feel much harder.
 
-**Exit:** app boots; `grunt test:unit` passes; full Cypress run, with each failure assigned to a later step. By hand: login, refresh while logged in, logout, two tabs, an invite link whose secret contains `+`, chat with attachments, a **production** build with a `:has()` style. Clear the dev service worker cache first. Record the compat warning count.
+**Exit:** app boots; styles of the components changed in (a) look the same as on Vue 2.7 (checklist in `PROGRESS.md`); `grunt test:unit` passes; full Cypress run, with each failure assigned to a later step. By hand: login, refresh while logged in, logout, two tabs, an invite link whose secret contains `+`, chat with attachments, a **production** build with a `:has()` style. Clear the dev service worker cache first. Record the compat warning count.
 
 ---
 
@@ -232,7 +234,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 ## Step 14: Remove compat
 
 1. Set `MODE: 3` globally first and run everything. This is the real test; removing the package afterwards should change nothing.
-2. Remove `@vue/compat`; alias `vue` to `vue.runtime.esm-bundler.js` and set its `__VUE_*__` build flags. Drop the `BUILD` define (`Gruntfile.js:692`) if nothing uses it.
+2. Remove `@vue/compat` and `frontend/vue-compat.d.ts`; alias `vue` to `vue.runtime.esm-bundler.js` (its `__VUE_*__` build flags are already set). Drop the `BUILD` define (`Gruntfile.js:692`) if nothing uses it.
 3. ESLint → the plugin's Vue 3 rules. Check `pug-lint-vue` still works.
 4. Update `AGENTS.md`, `Style-Guide.md`, `Information-Flow.md`, `Getting-Started-frontend.md`.
 5. Record final size and test results against Step 0, and fill in the PM numbers in the spec.

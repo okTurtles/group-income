@@ -93,7 +93,7 @@ export default {
   }
 }
 
-::v-deep .c-modal-header {
+:deep(.c-modal-header) {
   max-width: 37rem;
   align-self: center;
   text-align: center;

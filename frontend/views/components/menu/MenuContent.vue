@@ -124,11 +124,11 @@ export default {
     }
   }
 
-  ::v-deep .c-item {
+  :deep(.c-item) {
     padding: 0;
   }
 
-  ::v-deep .c-item-link {
+  :deep(.c-item-link) {
     width: 100%;
 
     i {

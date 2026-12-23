@@ -102,7 +102,7 @@ export default {
   .c-volume-slider {
     flex-grow: 1;
 
-    ::v-deep .marks {
+    :deep(.marks) {
       margin-top: 1rem;
     }
   }

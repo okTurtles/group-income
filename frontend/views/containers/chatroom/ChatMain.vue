@@ -2266,7 +2266,7 @@ export default {
   height: 1rem;
 }
 
-::v-deep .vue-recycle-scroller__item-view {
+:deep(.vue-recycle-scroller__item-view) {
   & > [data-index="0"] {
     // fix: show full 'actions' overlay (otherwise it gets cropped due to
     // 'overflow: hidden' on the container element)
@@ -2280,7 +2280,7 @@ export default {
   }
 }
 
-::v-deep .vue-recycle-scroller__item-wrapper {
+:deep(.vue-recycle-scroller__item-wrapper) {
   &:has(.c-message .c-menu[open]) {
     // fix: ensure the menu is visible
     overflow: visible;

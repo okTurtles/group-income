@@ -238,7 +238,7 @@ export default {
     width: 2.5rem;
     height: 2.5rem;
 
-    ::v-deep img.c-avatar {
+    :deep(img.c-avatar) {
       width: 1.75rem;
       height: 1.75rem;
     }

@@ -398,12 +398,12 @@ export default {
     max-width: unset;
   }
 
-  &.is-dark-theme .card {
+  &.is-dark-theme :slotted(.card) {
     background-color: $general_1;
   }
 
   &.in-reduced-motion {
-    * {
+    :slotted(*) {
       animation-duration: 0ms !important;
       transition: none !important;
     }

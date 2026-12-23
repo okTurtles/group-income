@@ -62,7 +62,7 @@ export default {
   text-align: center;
 }
 
-::v-deep header.c-modal-header {
+:deep(header.c-modal-header) {
   width: 100%;
   align-items: center;
   text-align: center;

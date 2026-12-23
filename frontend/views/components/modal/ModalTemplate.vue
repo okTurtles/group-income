@@ -175,10 +175,6 @@ export default {
     padding-bottom: 2rem;
   }
 
-  > * {
-    align-self: stretch;
-  }
-
   @media screen and (max-height: 500px) {
     justify-content: normal;
     overflow: auto;

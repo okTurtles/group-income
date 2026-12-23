@@ -1828,7 +1828,7 @@ $pagePadding: 1rem;
 $pagePaddingTablet: 24px;
 $pagePaddingDesktop: 75px;
 
-.p-design-system ::v-deep .p-main {
+.p-design-system :deep(.p-main) {
   max-width: 70rem;
 }
 
@@ -2013,12 +2013,12 @@ table {
   display: flex;
   flex-direction: column;
 
-  ::v-deep .scrolled {
+  :deep(.scrolled) {
     opacity: 0.4;
     text-decoration: line-through;
   }
 
-  ::v-deep .last {
+  :deep(.last) {
     opacity: 1;
     text-decoration: underline;
     color: $primary_0;

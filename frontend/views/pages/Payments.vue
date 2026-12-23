@@ -650,7 +650,7 @@ export default {
 }
 
 .c-search-input {
-  ::v-deep .inputgroup .input {
+  :deep(.inputgroup .input) {
     padding-right: 2.75rem;
 
     &:placeholder-shown {

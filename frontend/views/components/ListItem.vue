@@ -79,7 +79,8 @@ export default {
   text-align: center;
   cursor: pointer;
 
-  i {
+  i,
+  :slotted(i) {
     position: relative;
     width: 1.5rem;
     height: 1.5rem;
@@ -103,7 +104,8 @@ export default {
   &.is-active,
   &:hover,
   &:focus {
-    i {
+    i,
+    :slotted(i) {
       color: $text_0;
     }
 

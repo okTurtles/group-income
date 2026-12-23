@@ -168,7 +168,7 @@ export default {
   }
 }
 
-::v-deep .cpr-actions { // PaymentRow.vue
+:deep(.cpr-actions) { // PaymentRow.vue
   margin-right: 1rem;
   justify-content: flex-end;
 }

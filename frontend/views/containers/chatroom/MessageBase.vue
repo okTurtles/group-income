@@ -439,7 +439,8 @@ export default {
 
   &.pending,
   &.failed {
-    .c-text {
+    .c-text,
+    :slotted(.c-text) {
       color: $general_0;
     }
 
@@ -461,7 +462,7 @@ export default {
     background-color: $general_2;
 
     &:not(.pending, .failed) {
-      ::v-deep .c-actions {
+      :deep(.c-actions) {
         display: flex;
       }
 
@@ -558,7 +559,7 @@ export default {
   display: flex;
   width: 100%;
 
-  ::v-deep .c-twrapper {
+  :deep(.c-twrapper) {
     width: auto;
     overflow: hidden;
   }
@@ -578,7 +579,8 @@ export default {
   }
 }
 
-.c-text {
+.c-text,
+:slotted(.c-text) {
   word-break: break-word; // too much long words will break
   white-space: pre-line; // break \n to a new line
   margin: 0;

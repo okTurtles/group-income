@@ -203,7 +203,7 @@ export default {
 .c-slider {
   flex-grow: 1;
 
-  ::v-deep .marks {
+  :deep(.marks) {
     margin-top: -0.5rem;
   }
 }

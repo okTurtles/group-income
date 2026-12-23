@@ -171,7 +171,7 @@ export default {
   }
 }
 
-.l-banner ::v-deep .link {
+.l-banner :deep(.link) {
   color: inherit;
   border-bottom-color: inherit;
   font-weight: inherit;

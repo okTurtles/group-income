@@ -94,7 +94,7 @@ export default {
 @import "@assets/style/_variables.scss";
 
 .c-slider {
-  &.is-warning ::v-deep .slider {
+  &.is-warning :deep(.slider) {
     color: $warning_0;
   }
 }

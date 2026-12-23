@@ -27,7 +27,7 @@ export default {
 .c-menuItem {
   width: 100%;
 
-  ::v-deep .c-item-link {
+  :deep(.c-item-link) {
     height: 2rem;
     font-family: "Lato";
 

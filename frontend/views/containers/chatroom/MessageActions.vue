@@ -312,7 +312,7 @@ export default {
   }
 }
 
-::v-deep .is-danger:hover {
+:deep(.is-danger:hover) {
   background-color: $danger_2;
 
   .c-item-slot i,
@@ -383,7 +383,7 @@ export default {
     }
   }
 
-  .c-menuItem ::v-deep .c-item-link {
+  .c-menuItem :deep(.c-item-link) {
     height: 3.43rem;
     width: 100%;
     font-family: "Lato";
