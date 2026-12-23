@@ -105,7 +105,7 @@ Contracts aren't affected: `common.js` no longer reaches any of these files.
 
 **Why here:** Vuelidate 0.7 **crashes under `@vue/compat`** (tested), so it can't wait until after the switch. Vuelidate 2 needs `setup()`, which Vue 2.7 has and 2.6 doesn't. Doing it on 2.7 means form problems and Vue 3 problems don't land in the same commit.
 
-**(a) Vue 2.7.16.** Bump `vue` and `vue-template-compiler`. All 236 components' templates and scripts compile with it (tested); running the app on it is not tested.
+**(a) Vue 2.7.16.** Bump `vue` and `vue-template-compiler`. All 236 components' templates and scripts compile with it, and the main user flow behaves the same as on 2.6 (both tested).
 *If 2.7 causes trouble, skip (a) and do (b) inside Step 4.*
 
 **(b) Vuelidate 2** (24 components, ~120 `$v` uses):
@@ -252,4 +252,4 @@ As in the spec. Better decided after Step 14.
 ## What has and hasn't been tested
 
 - **Tested in isolation:** compiling all 236 components' templates with the Vue 3 compiler, and everything marked "tested" above (small scripts in a simulated browser).
-- **Not tested:** the app itself on Vue 2.7 or Vue 3. Step 1's changes have been built and unit tested on Vue 2.6 only.
+- **Not tested:** the app itself on Vue 3. Step 1's changes have been built and unit tested on Vue 2.6 only.

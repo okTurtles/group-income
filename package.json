@@ -178,7 +178,7 @@
     "scrypt-async": "2.0.1",
     "turtledash": "1.0.3",
     "tweetnacl": "1.0.3",
-    "vue": "2.6.14",
+    "vue": "2.7.16",
     "vue-router": "3.5.3",
     "vue2-touch-events": "3.0.0",
     "vuelidate": "0.7.6",
@@ -214,7 +214,7 @@
     "stylelint-config-standard": "20.0.0",
     "typescript": "6.0.3",
     "vue-cli-plugin-pug": "2.0.0",
-    "vue-template-compiler": "2.6.14",
+    "vue-template-compiler": "2.7.16",
     "vue-template-es2015-compiler": "1.9.1"
   }
 }
