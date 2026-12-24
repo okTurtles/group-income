@@ -8,8 +8,8 @@ import { CHELONIA_RESET, CONTRACTS_MODIFIED, EVENT_HANDLED } from '@chelonia/lib
 import { LOGOUT } from '~/frontend/utils/events.js'
 import { KV_KEYS } from '~/frontend/utils/constants.ts'
 import { ownValue } from '~/frontend/utils/namespaceCache.ts'
-import Vue from 'vue'
-import Vuex from 'vuex'
+import Vue, { reactive } from 'vue'
+import { createStore } from 'vuex'
 import { cloneDeep, debounce } from 'turtledash'
 import { applyStorageRules } from '~/frontend/model/notifications/utils.ts'
 import { CHATROOM_PRIVACY_LEVEL } from '~/frontend/model/contracts/shared/constants.js'
@@ -103,7 +103,7 @@ if (window.matchMedia) {
   })
 }
 
-const reactiveDate = Vue.observable({ date: new Date() })
+const reactiveDate = reactive({ date: new Date() })
 setInterval(function () {
   // We want the getters to recalculate all of the payments within 1 minute of us entering a new period.
   const rememberedPeriodStamp = store.getters.periodStampGivenDate?.(reactiveDate.date)
@@ -403,7 +403,7 @@ const mutations = {
   noop () {}
 }
 
-const store: any = new Vuex.Store({
+const store: any = createStore({
   state: cloneDeep(initialState),
   mutations,
   getters: {
