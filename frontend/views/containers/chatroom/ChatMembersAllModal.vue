@@ -323,11 +323,12 @@ export default {
         const memberIDs = uniq(currentPartnerIDs.concat(contractID))
         const chatRoomID = this.ourGroupDirectMessageFromUserIds(memberIDs)
         if (chatRoomID) {
+          // This also closes the modal. Calling closeModal() here would cancel the redirect (see NewDirectMessageModal.vue).
           this.redirect(chatRoomID)
         } else {
           this.createDirectMessage(memberIDs)
+          this.closeModal()
         }
-        this.closeModal()
 
         return
       }

@@ -16,7 +16,7 @@
         v-if='current.action'
         type='button'
         data-test='bannerAction'
-        :aria-disabled='ephemeral.actionRunning'
+        :aria-disabled='ephemeral.actionRunning || undefined'
         @click='runAction'
       ) {{ current.action.label }}
 </template>

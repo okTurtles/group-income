@@ -183,7 +183,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 - `beforeDestroy` → `beforeUnmount` (42), `destroyed` → `unmounted` (4).
 - 🔇 **Add `emits` to every component that emits.** Without it, an event with a native name (`click`, `input`, `change`, `submit`, `close`…) fires the parent's handler **twice** in Vue 3 but once in compat (tested). List in the differences file.
 - `Message`, `MessagePoll`, `MessageNotification`, `MessageInteractive` already have `emits` (done after Step 4). They pass `$props` to `MessageBase`, and compat mixes undeclared listeners into the props once a component re-renders, so reactions were sent twice.
-- `$listeners` → `$attrs`. `ButtonSubmit`, `UsersSelector` and `ProposalTemplate` `await` the parent's handler, so declare it as a prop or read `$attrs.onClick`. `ButtonSubmit` also needs `inheritAttrs: false`, or one click **submits twice**.
+- `$listeners` → `$attrs`. `ButtonSubmit`, `UsersSelector`, `ProposalTemplate` and `Contribution` `await` the parent's handler, so declare it as a prop or read `$attrs.onClick`. `ButtonSubmit` also needs `inheritAttrs: false`, or one click **submits twice**.
 - Remove `.native` (`NotificationCard.vue:26`).
 
 *Switches off:* `OPTIONS_BEFORE_DESTROY`, `OPTIONS_DESTROYED`, `INSTANCE_LISTENERS`, `COMPILER_V_ON_NATIVE`
@@ -229,7 +229,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 - `MessagePoll`, `MessageNotification`, `MessageInteractive` have `inheritAttrs: false`, so the `removed` class from `ChatMain` stops reaching them once `INSTANCE_ATTRS_CLASS_STYLE` is off. Pass it on with `:class='$attrs.class'`.
 - `DesignSystem.vue`: 6 `tr` directly inside another `tr`. Vue 2 corrected them, Vue 3 keeps them, so the forms table is laid out wider.
 - Remove the old `-enter` classes. 🔇 Compat never warns about these, so check each animation by eye. All `transition-group`s already set `tag`.
-- 🔇 `false` no longer removes an attribute: `data-loading` becomes `"false"`. Pass `undefined` (`ButtonSubmit:7`, `PreviewImageArea:49`, `SendArea:174`). `group-chat-message.spec.js:101` asserts it is absent. App CSS uses `="true"`, so styles are fine.
+- 🔇 `false` no longer removes an attribute: `data-loading` becomes `"false"`. Pass `undefined` (`ButtonSubmit:7`, `PreviewImageArea:49`, `SendArea:174`). `BannerGeneral` is done (after Step 4): compat doesn't cover elements directly inside a `transition`. `group-chat-message.spec.js:101` asserts it is absent. App CSS uses `="true"`, so styles are fine.
 - `v-bind='obj'` after explicit attributes now wins over them. 10 components to check, listed in the differences file.
 
 *Switches off:* `TRANSITION_CLASSES`, `TRANSITION_GROUP_ROOT`, `ATTR_FALSE_VALUE`, `ATTR_ENUMERATED_COERCION`, `INSTANCE_ATTRS_CLASS_STYLE`, `COMPILER_V_BIND_OBJECT_ORDER`
@@ -248,6 +248,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 3. ESLint → the plugin's Vue 3 rules. Check `pug-lint-vue` still works.
 4. Update `AGENTS.md`, `Style-Guide.md`, `Information-Flow.md`, `Getting-Started-frontend.md`.
 5. Record final size and test results against Step 0, and fill in the PM numbers in the spec.
+6. Remove `app.config.warnHandler` from `main.ts`. It only keeps the many compat warnings from freezing the page in development.
 
 **Exit:** the spec's "Done when" list. `grunt ci-test:unit` and `grunt ci-test:cypress` pass. Production build checked by hand.
 

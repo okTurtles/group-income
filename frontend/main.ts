@@ -209,6 +209,7 @@ async function startApp () {
     if (process.env.CI) throw err
   }
 
+  // TODO: remove this at the end of the Vue 3 migration, together with `@vue/compat` (the source of most warnings).
   // Vue 3 also passes whole component instances and props to `console.warn()`, and our logger serializes everything
   // it receives (see `captureLogEntry()`), which can freeze the page for a while. Log the warnings as plain text instead.
   // Vue only emits warnings in development. Reference: https://vuejs.org/api/application.html#app-config-warnhandler

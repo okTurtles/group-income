@@ -340,7 +340,10 @@ describe('Proposals - Add members', () => {
     // Expiry check in Group Settings page and Dashboard
     cy.giLogin(`user1-${userId}`, { bypassUI: true })
 
-    cy.clock(Date.now() + 1000 * 86400 * groupInviteLinkExpiry.proposal)
+    // Only override 'Date'. By default, cy.clock() also freezes `requestAnimationFrame()`, which Vue's <transition>
+    // needs, so the settings page would never switch to another tab.
+    // Reference: https://docs.cypress.io/api/commands/clock#Function-names
+    cy.clock(Date.now() + 1000 * 86400 * groupInviteLinkExpiry.proposal, ['Date'])
 
     cy.getByDT('groupSettingsLink').click()
     cy.getByDT('tabInviteLinks').click()

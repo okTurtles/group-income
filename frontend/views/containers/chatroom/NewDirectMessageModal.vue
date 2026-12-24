@@ -245,13 +245,15 @@ export default {
 
         const existingChatRoomID = this.ourGroupDirectMessageFromUserIds(memberIds)
         if (existingChatRoomID) {
-          this.redirect(existingChatRoomID)
+          // The redirect also closes this modal, because the new url has no `modal` query. Don't call closeModal() here:
+          // it would start another navigation, and Vue Router then cancels the redirect that is still pending.
+          return this.redirect(existingChatRoomID)
         } else {
           await this.createDirectMessage(memberIds)
         }
       } else if (this.searchText) {
         if (this.filteredRecents.length) {
-          this.redirect(this.filteredRecents[0].chatRoomID)
+          return this.redirect(this.filteredRecents[0].chatRoomID)
         } else if (this.filteredOthers.length) {
           await this.createDirectMessage(this.filteredOthers[0].contractID)
         }

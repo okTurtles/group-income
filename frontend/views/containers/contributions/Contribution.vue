@@ -166,7 +166,7 @@ export default {
       return this.isFilled ? this.handleSubmit() : this.handleDelete()
     },
     async handleDelete () {
-      await this.$listeners['new-value']('nonMonetaryRemove', this.initialValue)
+      await this.$listeners.newValue('nonMonetaryRemove', this.initialValue)
       this.cancel()
     },
     async handleSubmit () {
@@ -177,11 +177,11 @@ export default {
           const value = this.form.contribution
           this.form.contribution = null
           this.v$.$reset() // workaround #858
-          await this.$listeners['new-value']('nonMonetaryAdd', value)
+          await this.$listeners.newValue('nonMonetaryAdd', value)
           this.isAdding = false
         }
         if (this.isEditing) {
-          await this.$listeners['new-value']('nonMonetaryEdit', {
+          await this.$listeners.newValue('nonMonetaryEdit', {
             replace: this.initialValue,
             with: this.form.contribution
           })
