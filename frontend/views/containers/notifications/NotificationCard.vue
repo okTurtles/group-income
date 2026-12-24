@@ -23,7 +23,7 @@ tooltip(
           data-test='markAllAsRead_In_Tooltip'
         ) Mark all as read
 
-        router-link.link(:to='{ query: { modal: "NotificationModal" }}' @click.native='toggleTooltip')
+        router-link.link(:to='{ query: { modal: "NotificationModal" }}' @click='toggleTooltip')
           i18n See all
 
       modal-close.c-close(:aria-label='L("Close profile")' @close='toggleTooltip')

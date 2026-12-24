@@ -154,7 +154,7 @@ sbp('sbp/selectors/register', {
               if (data.groupID) {
                 sbp('state/vuex/commit', 'setCurrentGroupId', { contractID: data.groupID })
               }
-              sbp('controller/router').push({ path: data.path }).catch(console.warn)
+              sbp('controller/router').push(data.path).catch(console.warn)
               break
             }
             // `sbp` invocations from the SW to the app. Used by the

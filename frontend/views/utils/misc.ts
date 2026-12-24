@@ -1,7 +1,7 @@
 'use strict'
 
 import sbp from '@sbp/sbp'
-import VueRouter from 'vue-router'
+import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 import { L } from '@common/common.js'
 import { withCurrency } from '@model/contracts/shared/currencies.ts'
 
@@ -10,7 +10,6 @@ export function logExceptNavigationDuplicated (err: Error) {
 }
 
 export function ignoreWhenNavigationCancelled (err: unknown, path: string) {
-  const { isNavigationFailure, NavigationFailureType } = VueRouter
   if (isNavigationFailure(err, NavigationFailureType.cancelled)) {
     console.log(`Navigation to ${path} cancelled, and another navigation took place instead`)
   } else {

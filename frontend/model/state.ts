@@ -389,7 +389,7 @@ const mutations = {
       // If we're joining a group, we should not react to group membership
       // changes. Instead, we should remain where we are until the join process
       // is complete.
-      if (sbp('controller/router').history.current.path === '/join') return
+      if (sbp('controller/router').currentRoute.value.path === '/join') return
       sbp('controller/router').push({ path: '/' }).catch(() => {})
     } else if (isNewlyCreated) {
       sbp('controller/router').push({ path: '/pending-approval' }).catch(() => {})

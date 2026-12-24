@@ -227,6 +227,10 @@ async function startApp () {
   // Vue plugins
   installVuePlugins(app)
 
+  // The router resolves the first route asynchronously. Wait for it, so that `$route` is already correct
+  // when the components are created.
+  await router.isReady().catch(e => console.error('Error during the initial navigation:', e))
+
   app.mount('#app-mount')
 }
 

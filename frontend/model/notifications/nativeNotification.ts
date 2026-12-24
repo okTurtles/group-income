@@ -128,7 +128,7 @@ export async function makeNotification ({ title, body, icon, path, groupID, sbpI
       const notification = new Notification(title, { body, icon })
       if (path) {
         notification.onclick = (event) => {
-          sbp('controller/router').push({ path }).catch(console.warn)
+          sbp('controller/router').push(path).catch(console.warn)
         }
       }
     } catch (e) {

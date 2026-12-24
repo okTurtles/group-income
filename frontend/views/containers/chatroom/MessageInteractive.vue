@@ -154,7 +154,7 @@ export default {
       const openProposalIds = Object.keys(this.currentGroupState.proposals)
 
       if (openProposalIds.includes(this.proposal.proposalId)) { // the proposal is currently active
-        this.$router.push({ path: '/dashboard#proposals' })
+        this.$router.push('/dashboard#proposals')
       } else { // the proposal has been archived
         sbp('okTurtles.events/emit', OPEN_MODAL, 'PropositionsAllModal', { targetProposal: this.proposal.proposalId })
       }

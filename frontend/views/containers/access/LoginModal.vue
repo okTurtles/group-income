@@ -40,7 +40,9 @@ export default {
   methods: {
     onPostSubmit () {
       this.$refs.modal.close()
-      this.$router.push({ query: this.$route.query, path: this.$route.query.next ?? '/' }).catch(() => {})
+      // `next` can have its own query and hash, which `push({ path })` would ignore.
+      const { path, query, hash } = this.$router.resolve(this.$route.query.next ?? '/')
+      this.$router.push({ path, query: { ...query, ...this.$route.query }, hash }).catch(() => {})
     },
     onLoginStatusChange (status) {
       switch (status) {

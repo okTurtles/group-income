@@ -148,7 +148,7 @@ export default {
       // so that the user stays in the same page after the browser refresh.
       // (Related GH issue: https://github.com/okTurtles/group-income/issues/1830)
       const path = this.$route.query.next ?? (this.ephemeral.seenWelcomeScreen ? '/dashboard' : '/pending-approval')
-      this.$router.push({ path }).catch(e => ignoreWhenNavigationCancelled(e, path))
+      this.$router.push(path).catch(e => ignoreWhenNavigationCancelled(e, path))
     },
     checkPwaInstallability () {
       this.ephemeral.showPwaPromo = sbp('service-worker/check-pwa-installability')

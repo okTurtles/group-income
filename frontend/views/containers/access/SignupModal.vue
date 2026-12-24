@@ -39,7 +39,9 @@ export default {
   },
   methods: {
     onPostSubmit () {
-      this.$router.push({ query: this.$route.query, path: this.$route.query.next ?? '/' }).catch(logExceptNavigationDuplicated)
+      // `next` can have its own query and hash, which `push({ path })` would ignore.
+      const { path, query, hash } = this.$router.resolve(this.$route.query.next ?? '/')
+      this.$router.push({ path, query: { ...query, ...this.$route.query }, hash }).catch(logExceptNavigationDuplicated)
       this.$refs.modal.close()
     },
     onSignupStatusChange (status) {

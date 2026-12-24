@@ -179,7 +179,7 @@ export default (sbp('sbp/selectors/register', {
     const openProposalIds = Object.keys(rootGetters.currentGroupState.proposals || {})
 
     if (openProposalIds.includes(data.proposalHash)) {
-      sbp('controller/router').push({ path: '/dashboard#proposals' })
+      sbp('controller/router').push('/dashboard#proposals')
     } else {
       sbp('okTurtles.events/emit', OPEN_MODAL, 'PropositionsAllModal', { targetProposal: data.proposalHash })
     }

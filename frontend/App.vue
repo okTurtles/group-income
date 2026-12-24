@@ -153,7 +153,7 @@ export default {
         console.error('Logout event: error deleting settings')
       })
       sbp('state/vuex/reset')
-      router.currentRoute.path !== '/' && router.push({ path: '/' }).catch(console.error)
+      router.currentRoute.value.path !== '/' && router.push({ path: '/' }).catch(console.error)
     })
     sbp('okTurtles.events/once', LOGIN_ERROR, () => {
       // Remove the loading animation that sits on top of the Vue app, so that

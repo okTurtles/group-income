@@ -30,7 +30,7 @@ const RenderMessageWithMarkdown: any = {
       if (entry.tagName) {
         const hasChildren = Array.isArray(entry.children)
         const isCodeElement = entry.tagName === 'CODE'
-        const routerOptions = { isInAppRouter: false, route: {}, href: '' }
+        const routerOptions = { isInAppRouter: false, route: '', href: '' }
 
         if (entry.tagName === 'A' && entry.attributes.href) {
           const { href } = entry.attributes
@@ -40,11 +40,8 @@ const RenderMessageWithMarkdown: any = {
 
           if (isHttpValid && url.href.startsWith(appOrigin)) {
             const path = url.pathname.split(appRouteBase)[1]
-            const query = {}
-            for (const [key, value] of url.searchParams) {
-              query[key] = value
-            }
-            routerOptions.route = { path, query, hash: url.hash }
+            // A string, because the router would encode the hash of a route object again.
+            routerOptions.route = path + url.search + url.hash
             routerOptions.href = this.$router.resolve(routerOptions.route).href
             routerOptions.isInAppRouter = true
           }

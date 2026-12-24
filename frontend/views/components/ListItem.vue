@@ -3,9 +3,8 @@ li.c-item(@click='$emit("click")')
   component.c-item-link.is-unstyled(
     :is='tag'
     :class='itemLinkClasses'
-    :active-class='tag === "router-link" && "is-active"'
     v-bind='$attrs'
-    v-on='$listeners'
+    v-on='itemLinkListeners'
   )
     i(
       v-if='icon'
@@ -42,8 +41,18 @@ export default {
   computed: {
     itemLinkClasses () {
       return {
-        'is-active': this.isActive
+        'is-active': this.isActive || this.isLinkActive
       }
+    },
+    // Vue Router's own `active-class` isn't enough here, because it doesn't consider
+    // eg. '/group-chat' to be active while the user is on '/group-chat/<chatRoomID>'.
+    isLinkActive () {
+      if (this.tag !== 'router-link') return false
+      return `${this.$route.path}/`.startsWith(`${this.$router.resolve(this.$attrs.to).path}/`)
+    },
+    // A click on the link also bubbles up to the root element, which emits 'click' already.
+    itemLinkListeners () {
+      return this.tag === 'router-link' ? {} : this.$listeners
     }
   }
 }

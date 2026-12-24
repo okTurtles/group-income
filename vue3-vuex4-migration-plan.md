@@ -148,11 +148,17 @@ The large one. These have to land together, but can be separate commits if you a
 
 **(c) Router**
 - `createRouter`, `createWebHistory('/app')`. `misc.ts:3,13` needs named imports.
-- Catch-alls: `*` → `/:pathMatch(.*)*`; `/user-settings/*` → `/user-settings/:pathMatch(.*)`. **No trailing `*` on the second**: with it the value is an array, and `UserSettings.vue:49-81` calls `.split('/')`.
+- Catch-alls: `*` → `/:pathMatch(.*)`; `/user-settings/*` → `/user-settings/:pathMatch(.*)`. **No trailing `*` on either**: with it the value is an array, and `UserSettings.vue:49-81` calls `.split('/')`.
 - 🔇 **Invite links, `Join.vue:105`:** `$route.hash` is now already decoded, so decoding it again corrupts it. A `+` in the secret becomes a space, and a group name with `&` is cut off (both tested). **Some invite links would stop working.** Parse `window.location.hash` instead.
-- 🔇 `router.history.current` (`state.ts` ~389) and `router.options.base` (`main.ts`, `RenderMessageWithMarkdown.ts`) are now `undefined`. Use `currentRoute.value` and a constant for `/app`.
+- 🔇 `router.history.current` and `router.options.base` are now `undefined`. Use `currentRoute.value`, and set `options.base` on the router ourselves, because the service worker's `controller/router` has the same field.
+- 🔇 `push({ path })` ignores a `?query` or `#hash` inside `path` (tested). Pass a string instead: login redirects, returning to the page after a refresh, notification clicks, links to `/dashboard#proposals`.
+- 🔇 A route object's `hash` is encoded again, which would break invite links inside chat messages. Also pass a string.
+- 🔇 `active-class`: `/group-chat` is no longer active on `/group-chat/<id>`. `ListItem` works it out itself.
+- 🔇 `ListItem`: a click on a `router-link` would emit `click` twice, so the mobile chat sidebar would close and reopen.
+- Navigation is always asynchronous: wait for `router.isReady()` before mounting.
+- `test/cypress/support/commands.js` also uses `history.current`.
 - `scrollBehavior` returns `{ left, top }`.
-- `lazyPage()` (`lazyLoadedView.ts`): return a Vue 3 component. Router 4 renders pages with compat off, so today's functional wrapper throws `h is not a function` (tested).
+- `lazyPage()` (`lazyLoadedView.ts`): return a component that wraps `defineAsyncComponent()`. Router 4 renders pages with compat off, so today's functional wrapper throws `h is not a function` (tested).
 
 **(d) Store:** `createStore`; `Vue.observable` → `reactive` (`state.ts:107`).
 

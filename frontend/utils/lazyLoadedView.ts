@@ -1,4 +1,4 @@
-import type { App } from 'vue'
+import { defineAsyncComponent, h, type App } from 'vue'
 import ErrorModal from '@views/containers/loading-error/ErrorModal.vue'
 import ErrorPage from '@views/containers/loading-error/ErrorPage.vue'
 import LoadingModal from '@views/containers/loading-error/LoadingModal.vue'
@@ -48,9 +48,9 @@ export function addLazyModalFullScreen (name: string, lazyImport: LazyImport) {
 }
 
 /*
-This method of loading components is documented here and is used to ensure compatibility
-with lazy-loaded routes:
-https://github.com/vuejs/vue-router/pull/2140/files#diff-7d999265ce5b22152fdffee108ca6385
+Returns a route component that shows the `loading` and `error` components while the page is loaded.
+Vue Router doesn't support `defineAsyncComponent()` for routes, so the result is wrapped in another component:
+https://router.vuejs.org/guide/advanced/lazy-loading.html
 
 WARNING: Components loaded with this strategy will **not** have access to in-component guards,
 such as `beforeRouteEnter`, `beforeRouteUpdate`, and `beforeRouteLeave`. If you need to use
@@ -61,14 +61,16 @@ export function lazyPage (
   lazyImport: LazyImport,
   { loading = LoadingPage, error = ErrorPage }: LazyOptions = {}
 ): Fn {
-  const handler = asyncHandler(lazyImport, { loading, error })
-
-  return () => Promise.resolve({
-    functional: true,
-    render (h, { data, children }) {
-      return h(handler, data, children)
-    }
+  // Created only once, so that routes that use the same page also share its component instance.
+  const asyncPage = defineAsyncComponent({
+    loader: () => lazyImport().then((m: any) => m.default ?? m),
+    loadingComponent: loading as any,
+    errorComponent: error as any
   })
+
+  const page = { name: 'LazyPage', render: () => h(asyncPage) }
+
+  return () => Promise.resolve(page)
 }
 
 addLazyModal('AccountRemovalModal', () => import('../views/containers/user-settings/AccountRemovalModal.vue'))

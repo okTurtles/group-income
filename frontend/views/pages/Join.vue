@@ -102,7 +102,9 @@ export default {
   },
   mounted () {
     // For some reason in some Cypress tests it loses the route hash when initialized is called
-    this.ephemeral.hash = new URLSearchParams(this.$route.hash.slice(1))
+    // NOTE: don't use `this.$route.hash` here. It's already decoded, and decoding it again would corrupt
+    // values that contain characters like `+` or `&`.
+    this.ephemeral.hash = new URLSearchParams(window.location.hash.slice(1))
     if (syncFinished || !this.ourIdentityContractId) {
       this.initialize()
     } else {
