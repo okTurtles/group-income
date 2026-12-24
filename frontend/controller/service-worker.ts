@@ -9,6 +9,7 @@ import isPwa from '@utils/isPwa.ts'
 import { HOURS_MILLIS } from '~/frontend/model/contracts/shared/time.ts'
 import { SPMessage } from '@chelonia/lib/SPMessage'
 import { Secret } from '@chelonia/lib/Secret'
+import { cloneDeep } from 'turtledash'
 import { getSubscriptionId } from '@chelonia/lib/functions'
 
 const pwa = {
@@ -350,9 +351,11 @@ sbp('sbp/selectors/register', {
 })
 
 // Events that need to be relayed to the SW
+// NOTE: The data can come from a component or the Vuex state, which Vue 3 wraps in proxies. `postMessage()` can't
+//       send those (it throws a `DataCloneError`), so we send a plain copy made with `cloneDeep()`.
 ;[LOGIN_COMPLETE, SET_APP_LOGS_FILTER].forEach((event) =>
   sbp('okTurtles.events/on', event, (...data) => {
-    navigator.serviceWorker.controller?.postMessage({ type: 'event', subtype: event, data })
+    navigator.serviceWorker.controller?.postMessage({ type: 'event', subtype: event, data: cloneDeep(data) })
   })
 )
 
@@ -365,7 +368,7 @@ sbp('okTurtles.events/on', NEW_CHATROOM_SCROLL_POSITION, (obj: Record<string, un
 sbp('okTurtles.events/on', NEW_CHATROOM_NOTIFICATION_SETTINGS, (obj: Record<string, unknown>) => {
   // Don't send messages from the SW back to the SW to prevent infinite loops
   if (obj.from === 'sw') return
-  navigator.serviceWorker.controller?.postMessage({ type: 'event', subtype: NEW_CHATROOM_NOTIFICATION_SETTINGS, data: [obj] })
+  navigator.serviceWorker.controller?.postMessage({ type: 'event', subtype: NEW_CHATROOM_NOTIFICATION_SETTINGS, data: cloneDeep([obj]) })
 })
 
 const swRpc = (() => {

@@ -8,7 +8,7 @@ import { CHELONIA_RESET, CONTRACTS_MODIFIED, EVENT_HANDLED } from '@chelonia/lib
 import { LOGOUT } from '~/frontend/utils/events.js'
 import { KV_KEYS } from '~/frontend/utils/constants.ts'
 import { ownValue } from '~/frontend/utils/namespaceCache.ts'
-import Vue, { reactive } from 'vue'
+import Vue, { reactive, toRaw } from 'vue'
 import { createStore } from 'vuex'
 import { cloneDeep, debounce } from 'turtledash'
 import { applyStorageRules } from '~/frontend/model/notifications/utils.ts'
@@ -366,7 +366,11 @@ sbp('sbp/selectors/register', {
       if (encrypted) {
         await sbp('gi.db/settings/saveEncrypted', identityContractID, state, encryptionParams)
       } else {
-        await sbp('gi.db/settings/save', identityContractID, state)
+        // Vue 3 wraps the state in proxies, which the browser refuses to store in IndexedDB (`DataCloneError`),
+        // so we save a plain copy. `toRaw()` only unwraps the outermost object, hence `cloneDeep()`, but
+        // copying from the raw object is several times faster than going through the proxies.
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#toraw
+        await sbp('gi.db/settings/save', identityContractID, cloneDeep(toRaw(state)))
       }
     })
   }
