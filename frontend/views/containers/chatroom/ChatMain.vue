@@ -593,7 +593,10 @@ export default {
        * So in this case, we will load messages until the first unread mention
        * and scroll to that message
        */
-      const instance = {}
+      // A unique token, used below to check that the loading state was set by this very call.
+      // It's a symbol rather than an object literal (`{}`), because Vue 3 returns a proxy when an object is read
+      // back from `this.ephemeral`. `this.ephemeral.loadingUp === instance` would never be true with an object literal.
+      const instance = Symbol('render-more-messages')
       const messages = this.messageState.contract.messages || []
       const messageHashToScroll = this.ephemeral.initialScroll.hash
       const shouldLoadMoreEvents = messageHashToScroll && messages.findIndex(msg => msg.hash === messageHashToScroll) < 0

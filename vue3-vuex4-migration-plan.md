@@ -182,6 +182,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 ### Step 5: Lifecycle and events
 - `beforeDestroy` → `beforeUnmount` (42), `destroyed` → `unmounted` (4).
 - 🔇 **Add `emits` to every component that emits.** Without it, an event with a native name (`click`, `input`, `change`, `submit`, `close`…) fires the parent's handler **twice** in Vue 3 but once in compat (tested). List in the differences file.
+- `Message`, `MessagePoll`, `MessageNotification`, `MessageInteractive` already have `emits` (done after Step 4). They pass `$props` to `MessageBase`, and compat mixes undeclared listeners into the props once a component re-renders, so reactions were sent twice.
 - `$listeners` → `$attrs`. `ButtonSubmit`, `UsersSelector` and `ProposalTemplate` `await` the parent's handler, so declare it as a prop or read `$attrs.onClick`. `ButtonSubmit` also needs `inheritAttrs: false`, or one click **submits twice**.
 - Remove `.native` (`NotificationCard.vue:26`).
 
@@ -197,7 +198,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 ### Step 7: Reactivity
 - `Vue.set`/`Vue.delete` → plain assignment and `delete` (45), then remove leftover `import Vue`.
 - 🔇 Array watchers no longer fire on `push`/`splice` without `deep: true` (tested; compat hides it). Candidates are in the differences file.
-- 🔇 `===` between a stored object and its original is now `false`. `includes` and `indexOf` still work.
+- 🔇 `===` between a stored object and its original is now `false`. `ChatMain.vue` is done (after Step 4). `includes` and `indexOf` still work.
 - Refs inside `v-for`: `PaymentsList.vue:105` calls `.forEach` on one, which now holds a single item. Also check `ToastContainer.vue:107` and `ChatMain.vue`.
 
 *Switches off:* `GLOBAL_SET`, `GLOBAL_DELETE`, `INSTANCE_SET`, `INSTANCE_DELETE`, `GLOBAL_OBSERVABLE`, `WATCH_ARRAY`
@@ -225,6 +226,8 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 **Exit:** login redirect (`?next=`), back button, invite links.
 
 ### Step 12: Transitions and attributes
+- `MessagePoll`, `MessageNotification`, `MessageInteractive` have `inheritAttrs: false`, so the `removed` class from `ChatMain` stops reaching them once `INSTANCE_ATTRS_CLASS_STYLE` is off. Pass it on with `:class='$attrs.class'`.
+- `DesignSystem.vue`: 6 `tr` directly inside another `tr`. Vue 2 corrected them, Vue 3 keeps them, so the forms table is laid out wider.
 - Remove the old `-enter` classes. 🔇 Compat never warns about these, so check each animation by eye. All `transition-group`s already set `tag`.
 - 🔇 `false` no longer removes an attribute: `data-loading` becomes `"false"`. Pass `undefined` (`ButtonSubmit:7`, `PreviewImageArea:49`, `SendArea:174`). `group-chat-message.spec.js:101` asserts it is absent. App CSS uses `="true"`, so styles are fine.
 - `v-bind='obj'` after explicit attributes now wins over them. 10 components to check, listed in the differences file.
@@ -232,7 +235,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 *Switches off:* `TRANSITION_CLASSES`, `TRANSITION_GROUP_ROOT`, `ATTR_FALSE_VALUE`, `ATTR_ENUMERATED_COERCION`, `INSTANCE_ATTRS_CLASS_STYLE`, `COMPILER_V_BIND_OBJECT_ORDER`
 
 ### Step 13: Emoji picker and Vuex types
-- `emoji-mart-vue-fast`: use its `/src` entry. The current one works under compat but **crashes on real Vue 3** (tested).
+- `emoji-mart-vue-fast`: use its `/src` entry. Until then, the picker has no search box: compat doesn't render the default content of its search slot. The current one works under compat but **crashes on real Vue 3** (tested).
 - Type `$store`, and remove the vuex `paths` workaround in `tsconfig.json`.
 
 *Switch off:* `RENDER_FUNCTION`

@@ -37,6 +37,13 @@ import PollMixin from '@containers/chatroom/PollMixin.ts'
 
 export default {
   name: 'MessagePoll',
+  // Otherwise Vue 3 also passes the undeclared props (e.g. `isGroupCreator`) on to `message-base`,
+  // which then offers actions this type of message doesn't support.
+  inheritAttrs: false,
+  // Declare the events this component emits, so that Vue doesn't also attach the parent's listeners for them
+  // to the root component (`message-base`). It emits events with the same names, so the parent's handlers would run twice.
+  // Reference: https://vuejs.org/guide/components/attrs.html#v-on-listener-inheritance
+  emits: ['add-emoticon', 'delete-message', 'message-is-editing', 'pin-to-channel', 'unpin-from-channel'],
   mixins: [PollMixin],
   components: {
     MessageBase,

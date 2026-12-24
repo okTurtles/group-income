@@ -14,6 +14,11 @@ import { MESSAGE_NOTIFICATIONS, MESSAGE_VARIANTS } from '@model/contracts/shared
 
 export default {
   name: 'MessageNotification',
+  inheritAttrs: false,
+  // Declare the events this component emits, so that Vue doesn't also attach the parent's listeners for them
+  // to the root component (`message-base`). It emits events with the same names, so the parent's handlers would run twice.
+  // Reference: https://vuejs.org/guide/components/attrs.html#v-on-listener-inheritance
+  emits: ['add-emoticon'],
   components: {
     MessageBase
   },

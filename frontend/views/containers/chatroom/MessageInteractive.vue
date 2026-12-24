@@ -132,6 +132,8 @@ const proposalSeverity = {
 
 export default {
   name: 'MessageInteractive',
+  inheritAttrs: false,
+  emits: ['reply'],
   props: {
     id: String,
     type: String,

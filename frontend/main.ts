@@ -209,6 +209,15 @@ async function startApp () {
     if (process.env.CI) throw err
   }
 
+  // Vue 3 also passes whole component instances and props to `console.warn()`, and our logger serializes everything
+  // it receives (see `captureLogEntry()`), which can freeze the page for a while. Log the warnings as plain text instead.
+  // Vue only emits warnings in development. Reference: https://vuejs.org/api/application.html#app-config-warnhandler
+  if (process.env.NODE_ENV !== 'production') {
+    app.config.warnHandler = (msg, vm, trace) => {
+      console.warn(`[Vue warn]: ${msg}\n${trace}`)
+    }
+  }
+
   // All global registrations on the app happen here.
   app.use(router)
   app.use(store) // make all components aware of the store

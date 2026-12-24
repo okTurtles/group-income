@@ -22,6 +22,21 @@ import { MESSAGE_VARIANTS } from '@model/contracts/shared/constants.js'
 
 export default {
   name: 'Message',
+  // Declare the events this component emits, so that Vue doesn't also attach the parent's listeners for them
+  // to the root component (`message-base`). It emits events with the same names, so the parent's handlers would run twice.
+  // Reference: https://vuejs.org/guide/components/attrs.html#v-on-listener-inheritance
+  emits: [
+    'add-emoticon',
+    'delete-attachment',
+    'delete-message',
+    'edit-message',
+    'message-is-editing',
+    'pin-to-channel',
+    'reply',
+    'retry',
+    'scroll-to-replying-message',
+    'unpin-from-channel'
+  ],
   components: {
     MessageBase
   },
