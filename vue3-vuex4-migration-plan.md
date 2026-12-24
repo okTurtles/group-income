@@ -167,7 +167,7 @@ The large one. These have to land together, but can be separate commits if you a
 - The event relays in `service-worker.ts:355-368`.
 - Already safe: `swRpc` (its serializer makes plain copies) and chat drafts (built from plain values).
 
-**(f) Directives:** `vnode.context` → `binding.instance` in `vError.ts` and `Tooltip.vue`; also `Badge.vue:4` (`$slots.default[0].text`).
+**(f) Directives:** `vnode.context` → `binding.instance` in `vError.ts` and `Tooltip.vue`; also `Badge.vue:4` (`$slots.default[0].text`). 🔇 `Tooltip`'s `anchorToTrigger` also has to remove its element itself, otherwise tooltips moved into their trigger never close (tested).
 
 **(g) Touch:** `vue3-touch-events`, with `swipeTolerance: 30`. 🔇 Its default is 100px against 30px today, so swipes would feel much harder.
 
