@@ -169,7 +169,7 @@ The large one. These have to land together, but can be separate commits if you a
 
 **(f) Directives:** `vnode.context` → `binding.instance` in `vError.ts` and `Tooltip.vue`; also `Badge.vue:4` (`$slots.default[0].text`). 🔇 `Tooltip`'s `anchorToTrigger` also has to remove its element itself, otherwise tooltips moved into their trigger never close (tested).
 
-**(g) Touch:** `vue3-touch-events`, with `swipeTolerance: 30`. 🔇 Its default is 100px against 30px today, so swipes would feel much harder.
+**(g) Touch:** `vue3-touch-events`, with `swipeTolerance: 30`. 🔇 Its default is 100px against 30px today, so swipes would feel much harder. 🔇 `touchhold` is now `hold`. 🔇 It also reports a left swipe while scrolling with a slight sideways drift, so `MessageBase` has to check the vertical distance itself (both tested).
 
 **Exit:** app boots; styles of the components changed in (a) look the same as on Vue 2.7 (checklist in `PROGRESS.md`); `grunt test:unit` passes; full Cypress run, with each failure assigned to a later step. By hand: login, refresh while logged in, logout, two tabs, an invite link whose secret contains `+`, chat with attachments, a **production** build with a `:has()` style. Clear the dev service worker cache first. Record the compat warning count.
 

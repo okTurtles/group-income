@@ -2,8 +2,9 @@
 .c-message.force-motion(
   :class='componentRootClasses'
   @click='$emit("wrapperAction")'
-  v-touch:touchhold='longPressHandler'
-  v-touch:swipe.left='reply'
+  v-touch:hold='longPressHandler'
+  v-touch:press='onTouchStart'
+  v-touch:swipe.left='onSwipeLeft'
 )
   .c-pinned-wrapper(v-if='isAlreadyPinned')
     .c-pinned-icon
@@ -175,7 +176,8 @@ export default {
           enabled: false,
           isShowingAll: false
         },
-        textBeforeEditing: null
+        textBeforeEditing: null,
+        touchStartY: 0
       }
     }
   },
@@ -310,6 +312,17 @@ export default {
     },
     reply () {
       this.$emit('reply')
+    },
+    onTouchStart (e) {
+      this.ephemeral.touchStartY = (e.touches?.[0] || e).clientY
+    },
+    onSwipeLeft (direction, e) {
+      // 'vue3-touch-events' also reports a left swipe when the finger mostly moves up or down,
+      // so without this check, scrolling the chat could start a reply by accident.
+      const endY = (e.changedTouches?.[0] || e).clientY
+      if (Math.abs(endY - this.ephemeral.touchStartY) <= 30) {
+        this.reply()
+      }
     },
     selectEmoticon (emoticon) {
       this.$emit('add-emoticon', emoticon.native || emoticon)

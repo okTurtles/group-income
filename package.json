@@ -191,7 +191,7 @@
     "tweetnacl": "1.0.3",
     "vue": "3.5.47",
     "vue-router": "4.6.5",
-    "vue2-touch-events": "3.0.0",
+    "vue3-touch-events": "5.0.15",
     "vuex": "4.1.0",
     "wicg-inert": "3.1.0",
     "ws": "8.22.0"
