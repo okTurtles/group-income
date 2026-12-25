@@ -342,7 +342,7 @@ module.exports = (grunt) => {
     compilerOptions: {
       comments: false,
       // For @vue/compat. Reference: https://v3-migration.vuejs.org/migration-build.html
-      compatConfig: { MODE: 2, COMPILER_V_ON_NATIVE: false },
+      compatConfig: { MODE: 2, COMPILER_V_BIND_SYNC: false, COMPILER_V_ON_NATIVE: false },
       // Reference: https://vuejs.org/guide/extras/web-components#skipping-component-resolution
       isCustomElement: tag => VIDEOJS_ELEMENTS.includes(tag)
     },

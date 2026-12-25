@@ -4,7 +4,7 @@ proposal-template(
   :title='L("Add new members")'
   :disabled='!ephemeral.isValid'
   :maxSteps='config.steps.length'
-  :currentStep.sync='ephemeral.currentStep'
+  v-model:currentStep='ephemeral.currentStep'
   :variant='shouldGenerateInvitesImmediately ? "addMemberImmediate" : "addMember"'
   @submit='submit'
 )

@@ -3,7 +3,7 @@ proposal-template(
   :title='L("Generic Proposal")'
   :maxSteps='0'
   :disabled='v$.form.$invalid || !this.groupShouldPropose'
-  :currentStep.sync='ephemeral.currentStep'
+  v-model:currentStep='ephemeral.currentStep'
   @submit='submit'
 )
   banner-scoped(ref='formMsg')

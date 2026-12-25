@@ -1056,7 +1056,7 @@ page(
                 | search(
                 |   label='Search for a payment'
                 |   placeholder='Search...'
-                |   value=""
+                |   v-model='form.searchValue'
                 | )
 
             td
@@ -1472,10 +1472,10 @@ page(
         tr
           td.c-top
             pre
-              | copyable-input(v-model='form.copyableInput')
+              | copyable-input(v-model:value='form.copyableInput')
           td
             copyable-input(
-              v-model='form.copyableInput'
+              v-model:value='form.copyableInput'
             )
 
   article#Illustrations

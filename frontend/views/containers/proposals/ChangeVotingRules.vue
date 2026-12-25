@@ -4,7 +4,7 @@ proposal-template(
   :title='title'
   :disabled='false'
   :maxSteps='config.steps.length'
-  :currentStep.sync='ephemeral.currentStep'
+  v-model:currentStep='ephemeral.currentStep'
   @submit='submit'
 )
   .c-step(v-if='ephemeral.currentStep === 0' key='0')

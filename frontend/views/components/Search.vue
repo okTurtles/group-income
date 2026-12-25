@@ -10,16 +10,16 @@ form.c-search-form(@submit.prevent='')
         name='search'
         data-test='search'
         :placeholder='placeholder'
-        :value='value'
-        @keyup.esc='$emit("input", "")'
-        @input='$emit("input", $event.target.value)'
+        :value='modelValue'
+        @keyup.esc='update("")'
+        @input='update($event.target.value)'
         v-focus='autofocus'
       )
       .addons
         .button.c-clear.is-icon-small(
-          v-if='value !== ""'
+          v-if='modelValue !== ""'
           :aria-label='L("Clear search")'
-          @click='$emit("input", "")'
+          @click='update("")'
         )
           i.icon-times
 </template>
@@ -29,9 +29,9 @@ import { L } from '@common/common.js'
 
 export default {
   name: 'Search',
-  emits: ['input'],
+  emits: ['update:modelValue'],
   props: {
-    value: {
+    modelValue: {
       type: String,
       required: false
     },
@@ -48,9 +48,9 @@ export default {
       default: false
     }
   },
-  watch: {
-    value () {
-      this.$emit('input', this.value)
+  methods: {
+    update (value) {
+      this.$emit('update:modelValue', value)
     }
   }
 }

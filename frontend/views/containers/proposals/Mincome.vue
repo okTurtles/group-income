@@ -4,7 +4,7 @@
     :title='L("Change minimum income")'
     :disabled='v$.form.$invalid'
     :maxSteps='config.steps.length'
-    :currentStep.sync='ephemeral.currentStep'
+    v-model:currentStep='ephemeral.currentStep'
     @submit='submit'
   )
 

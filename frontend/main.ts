@@ -206,6 +206,7 @@ async function startApp () {
   // The features of the template compiler are turned off in Gruntfile.js instead.
   // Reference: https://v3-migration.vuejs.org/migration-build.html#compat-configuration
   configureCompat({
+    COMPONENT_V_MODEL: false,
     INSTANCE_LISTENERS: false,
     OPTIONS_BEFORE_DESTROY: false,
     OPTIONS_DESTROYED: false

@@ -4,7 +4,7 @@
     :title='L("Change distribution date")'
     :disabled='v$.form.$invalid || distributionStarted'
     :maxSteps='config.steps.length'
-    :currentStep.sync='ephemeral.currentStep'
+    v-model:currentStep='ephemeral.currentStep'
     :shouldImmediateChange='shouldImmediateChangeDistributionDate'
     @submit='submit'
   )

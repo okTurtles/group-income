@@ -95,7 +95,7 @@ page(
             :titles='tableTitles'
             :paymentsList='paginateList(paymentsFiltered)'
             :paymentsType='ephemeral.activeTab'
-            :selectedTodoItems.sync='ephemeral.selectedTodoItems'
+            v-model:selectedTodoItems='ephemeral.selectedTodoItems'
           )
 
           .c-footer
@@ -121,7 +121,7 @@ page(
               v-else
               :count='paymentsFiltered.length'
               :rowsPerPage='ephemeral.rowsPerPage'
-              :page.sync='ephemeral.currentPage'
+              :page='ephemeral.currentPage'
               @change-page='handlePageChange'
               @change-rows-per-page='handleRowsPerPageChange'
             )
