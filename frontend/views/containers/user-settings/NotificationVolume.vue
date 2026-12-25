@@ -27,6 +27,7 @@ import { debounce } from 'turtledash'
 
 export default {
   name: 'NotificationVolume',
+  emits: ['volume-change'],
   components: {
     SliderContinuous
   },

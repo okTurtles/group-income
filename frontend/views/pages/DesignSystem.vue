@@ -1741,7 +1741,7 @@ export default {
       document.querySelector(hash).scrollIntoView()
     }
   },
-  destroyed () {
+  unmounted () {
     window.removeEventListener('scroll', this.handleScroll)
   },
   methods: {

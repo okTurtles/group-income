@@ -27,6 +27,7 @@ import Tooltip from '@components/Tooltip.vue'
 
 export default {
   name: 'CopyableInput',
+  emits: ['input'],
   components: {
     Tooltip
   },

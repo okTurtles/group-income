@@ -6,6 +6,7 @@
 <script>
 export default {
   name: 'MenuParent',
+  emits: ['menu-close', 'menu-open', 'select'],
   data () {
     return {
       config: {

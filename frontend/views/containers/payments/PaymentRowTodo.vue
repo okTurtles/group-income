@@ -43,6 +43,7 @@ import { withGroupCurrency } from '@view-utils/misc.ts'
 
 export default {
   name: 'PaymentRowTodo',
+  emits: ['change'],
   components: {
     MenuItem,
     PaymentNotReceivedTooltip,

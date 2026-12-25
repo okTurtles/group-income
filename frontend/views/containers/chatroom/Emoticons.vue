@@ -66,7 +66,7 @@ export default {
     window.addEventListener('keyup', this.handleKeyUp)
     window.addEventListener('resize', this.resizeHandler)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', OPEN_EMOTICON)
     window.removeEventListener('keyup', this.handleKeyUp)
     window.removeEventListener('resize', this.resizeHandler)

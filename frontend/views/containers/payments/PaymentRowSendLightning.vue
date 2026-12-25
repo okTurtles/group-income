@@ -38,6 +38,7 @@ import AvatarUser from '@components/AvatarUser.vue'
 
 export default {
   name: 'PaymentRowSendLightning',
+  emits: ['update'],
   components: {
     PaymentRow,
     AvatarUser

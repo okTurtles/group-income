@@ -146,7 +146,7 @@ export default {
   created () {
     this.checkAndSetupPollExpirationTimer()
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.expirationTimeoutId) {
       clearTimeout(this.expirationTimeoutId)
     }

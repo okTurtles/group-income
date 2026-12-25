@@ -1,5 +1,5 @@
 <template lang="pug">
-menu-parent.c-menu(v-on='listeners')
+menu-parent.c-menu(@select='onItemSelect')
   menu-trigger.is-small.c-trigger-btn(:aria-label='buttonText')
     | {{ buttonText }}
     i.icon-angle-down.is-suffix
@@ -24,6 +24,7 @@ import {
 
 export default {
   name: 'ButtonDropdownMenu',
+  emits: ['select'],
   components: {
     MenuParent,
     MenuTrigger,
@@ -71,14 +72,6 @@ export default {
           'item': MenuItem,
           'header': MenuHeader
         }
-      }
-    }
-  },
-  computed: {
-    listeners () {
-      return {
-        ...this.$listeners,
-        select: this.onItemSelect
       }
     }
   }

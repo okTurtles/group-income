@@ -73,6 +73,7 @@ import { dateToPeriodStamp, addTimeToDate, DAYS_MILLIS, humanDate } from '@model
 
 export default {
   name: 'GroupMincome',
+  emits: ['input', 'next'],
   components: {
     Tooltip
   },

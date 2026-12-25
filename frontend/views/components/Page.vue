@@ -74,7 +74,7 @@ export default {
     // TODO - Create a single resize listener to be reused on components
     window.addEventListener('resize', this.config.debounceResize)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.config.debounceResize)
   },
   computed: {

@@ -68,6 +68,7 @@ const getSign = v => v < 0 ? -1 : 1
 
 export default {
   name: 'PreviewImageArea',
+  emits: ['delete-attachment', 'download'],
   mixins: [pointerEventsMixinFactory({ pointerMoveOnWindow: true })],
   components: {
     SliderContinuous
@@ -458,7 +459,7 @@ export default {
   mounted () {
     window.addEventListener('resize', this.config.resizeHandlerDebounced)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.config.resizeHandlerDebounced)
   }
 }

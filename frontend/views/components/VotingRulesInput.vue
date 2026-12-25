@@ -31,6 +31,7 @@ const SUPERMAJORITY = 0.60
 
 export default {
   name: 'VotingRulesInput',
+  emits: ['update'],
   components: {
     BannerSimple,
     SliderContinuous,

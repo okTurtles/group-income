@@ -42,6 +42,7 @@ import { swapMentionIDForDisplayname } from '@model/chatroom/utils.ts'
 
 export default {
   name: 'NotificationList',
+  emits: ['select'],
   props: {
     variant: {
       type: String,

@@ -388,7 +388,7 @@ export default {
     }
     this.initResizeObserver()
   },
-  beforeDestroy () {
+  beforeUnmount () {
     // Destroy various event listeners.
     sbp('okTurtles.events/off', EVENT_HANDLED, this.listenChatRoomActions)
     window.removeEventListener('resize', this.resizeEventHandler)

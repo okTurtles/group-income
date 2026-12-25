@@ -158,7 +158,7 @@ export default {
   created () {
     this.ephemeral.initialImageUrl = this.$route.query.imageUrl
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.ephemeral.initialImageUrl) {
       URL.revokeObjectURL(this.ephemeral.initialImageUrl)
     }

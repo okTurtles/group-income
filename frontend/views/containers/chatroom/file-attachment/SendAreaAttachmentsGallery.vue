@@ -69,7 +69,7 @@ export default {
     this.determineButtonVisibility()
     window.addEventListener('resize', this.config.debouncedButtonVisibilityCheck)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.config.debouncedButtonVisibilityCheck)
   }
 }

@@ -38,6 +38,7 @@ import PollMixin from '@containers/chatroom/PollMixin.ts'
 
 export default {
   name: 'PollToVote',
+  emits: ['cancel-vote-change'],
   mixins: [PollMixin],
   components: {
     BannerScoped,

@@ -140,7 +140,7 @@ export default {
     document.addEventListener('keydown', this.keydownHandler)
     sbp('okTurtles.events/on', DELETE_ATTACHMENT_FEEDBACK, this.onDeleteAttachmentFeedback)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     document.removeEventListener('keydown', this.keydownHandler)
     this.touchMatchMedia.onchange = null
     sbp('okTurtles.events/off', DELETE_ATTACHMENT_FEEDBACK, this.onDeleteAttachmentFeedback)

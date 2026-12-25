@@ -140,6 +140,7 @@ const createRandomId = () => {
 
 export default {
   name: 'CreatePoll',
+  emits: ['created-poll'],
   setup: setupValidation,
   mixins: [
     validationsDebouncedMixins,
@@ -304,7 +305,7 @@ export default {
     window.addEventListener('resize', this.resizeHandler)
     document.addEventListener('keydown', this.trapFocus)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.resizeHandler)
     document.removeEventListener('keydown', this.trapFocus)
 

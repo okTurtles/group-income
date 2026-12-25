@@ -17,6 +17,7 @@ import SettingsMenuTile from '@components/SettingsMenuTile.vue'
 
 export default {
   name: 'UserSettingsTabMenuItem',
+  emits: ['click', 'expand'],
   inject: ['userSettingsTabNames'],
   components: {
     SettingsMenuTile

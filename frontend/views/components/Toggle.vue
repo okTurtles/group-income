@@ -15,6 +15,7 @@ import { mapState, mapGetters } from 'vuex'
 
 export default {
   name: 'Toggle',
+  emits: ['toggle'],
   components: {
     Badge
   },

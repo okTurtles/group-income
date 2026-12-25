@@ -373,7 +373,7 @@ export default {
       this.ephemeral.isMobile = e.matches
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.matchMediaMobile.onchange = null
   }
 }

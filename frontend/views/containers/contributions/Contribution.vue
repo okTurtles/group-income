@@ -85,6 +85,8 @@ export default {
     ButtonSubmit
   },
   props: {
+    // The parent's @new-value handler, declared as a prop so that it can be awaited (see `ButtonSubmit.vue`).
+    onNewValue: Function,
     variant: {
       type: String,
       validator (value) {
@@ -166,7 +168,7 @@ export default {
       return this.isFilled ? this.handleSubmit() : this.handleDelete()
     },
     async handleDelete () {
-      await this.$listeners.newValue('nonMonetaryRemove', this.initialValue)
+      await this.onNewValue('nonMonetaryRemove', this.initialValue)
       this.cancel()
     },
     async handleSubmit () {
@@ -177,11 +179,11 @@ export default {
           const value = this.form.contribution
           this.form.contribution = null
           this.v$.$reset() // workaround #858
-          await this.$listeners.newValue('nonMonetaryAdd', value)
+          await this.onNewValue('nonMonetaryAdd', value)
           this.isAdding = false
         }
         if (this.isEditing) {
-          await this.$listeners.newValue('nonMonetaryEdit', {
+          await this.onNewValue('nonMonetaryEdit', {
             replace: this.initialValue,
             with: this.form.contribution
           })

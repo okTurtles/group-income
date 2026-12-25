@@ -47,6 +47,7 @@
 <script>
 export default {
   name: 'PaymentsPagination',
+  emits: ['change-page', 'change-rows-per-page'],
   props: {
     count: Number,
     page: Number,

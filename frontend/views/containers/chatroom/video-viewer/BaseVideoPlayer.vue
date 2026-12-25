@@ -87,6 +87,7 @@ import { randomHexString } from 'turtledash'
 
 export default {
   name: 'BaseVideoPlayer',
+  emits: ['ended', 'error', 'load', 'pause', 'play'],
   mixins: [mediaPlayerMixin],
   props: {
     src: {

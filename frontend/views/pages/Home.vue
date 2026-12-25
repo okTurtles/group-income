@@ -132,7 +132,7 @@ export default {
       this.openModal('LoginModal')
     }
   },
-  destroyed () {
+  unmounted () {
     sbp('okTurtles.events/off', ACCEPTED_GROUP, this.ephemeral.listener)
   },
   methods: {

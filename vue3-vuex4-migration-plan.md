@@ -185,6 +185,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 - `Message`, `MessagePoll`, `MessageNotification`, `MessageInteractive` already have `emits` (done after Step 4). They pass `$props` to `MessageBase`, and compat mixes undeclared listeners into the props once a component re-renders, so reactions were sent twice.
 - `$listeners` → `$attrs`. `ButtonSubmit`, `UsersSelector`, `ProposalTemplate` and `Contribution` `await` the parent's handler, so declare it as a prop or read `$attrs.onClick`. `ButtonSubmit` also needs `inheritAttrs: false`, or one click **submits twice**.
 - Remove `.native` (`NotificationCard.vue:26`).
+- The switches live in `configureCompat()` in `main.ts`, and in `compatConfig` in `Gruntfile.js` for the ones that start with `COMPILER_`. Add to them in the next steps.
 
 *Switches off:* `OPTIONS_BEFORE_DESTROY`, `OPTIONS_DESTROYED`, `INSTANCE_LISTENERS`, `COMPILER_V_ON_NATIVE`
 **Exit:** by hand, send a payment, submit a proposal and create a group; each action happens once. Full Cypress.
@@ -244,7 +245,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 ## Step 14: Remove compat
 
 1. Set `MODE: 3` globally first and run everything. This is the real test; removing the package afterwards should change nothing.
-2. Remove `@vue/compat` and `frontend/vue-compat.d.ts`; alias `vue` to `vue.runtime.esm-bundler.js` (its `__VUE_*__` build flags are already set). Drop the `BUILD` define (`Gruntfile.js:692`) if nothing uses it.
+2. Remove `@vue/compat`, `frontend/vue-compat.d.ts`, the `configureCompat()` call in `main.ts` and `compatConfig` in `Gruntfile.js`; alias `vue` to `vue.runtime.esm-bundler.js` (its `__VUE_*__` build flags are already set). Drop the `BUILD` define (`Gruntfile.js:692`) if nothing uses it.
 3. ESLint → the plugin's Vue 3 rules. Check `pug-lint-vue` still works.
 4. Update `AGENTS.md`, `Style-Guide.md`, `Information-Flow.md`, `Getting-Started-frontend.md`.
 5. Record final size and test results against Step 0, and fill in the PM numbers in the spec.

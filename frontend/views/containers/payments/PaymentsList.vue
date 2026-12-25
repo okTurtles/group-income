@@ -40,6 +40,7 @@ import { PAYMENTS_RECORDED } from '@utils/events.js'
 
 export default {
   name: 'PaymentsList',
+  emits: ['update:selectedTodoItems'],
   components: {
     AvatarUser,
     Tooltip,
@@ -69,7 +70,7 @@ export default {
   beforeMount () {
     sbp('okTurtles.events/on', PAYMENTS_RECORDED, this.resetTodoSelectionInfo)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', PAYMENTS_RECORDED, this.resetTodoSelectionInfo)
   },
   data () {

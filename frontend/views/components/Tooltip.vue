@@ -353,7 +353,7 @@ export default {
       }
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.triggerDOM.removeEventListener('click', this.toggle)
     this.triggerDOM.removeEventListener('mouseenter', this.show)
     this.triggerDOM.removeEventListener('mouseleave', this.hide)

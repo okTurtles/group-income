@@ -152,7 +152,7 @@ export default {
     window.addEventListener('resize', this.checkWebShareAvailable)
     this.checkWebShareAvailable()
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', CAPTURED_LOGS, this.addLog)
     window.removeEventListener('resize', this.checkWebShareAvailable)
   },

@@ -23,6 +23,7 @@ button.is-unstyled.menu-tile(
 
 export default {
   name: 'SettingsMenuTile',
+  emits: ['click', 'expand', 'fold'],
   props: {
     variant: {
       type: String,

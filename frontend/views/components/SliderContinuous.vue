@@ -32,6 +32,7 @@
 <script>
 export default {
   name: 'SliderContinuous',
+  emits: ['input'],
   props: {
     /** Unique id to connect form and label */
     uid: {

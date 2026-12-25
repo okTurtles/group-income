@@ -84,7 +84,7 @@ export default {
   beforeMount () {
     sbp('okTurtles.events/on', AVATAR_EDITED, this.uploadEditedImage)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', AVATAR_EDITED, this.uploadEditedImage)
   }
 }

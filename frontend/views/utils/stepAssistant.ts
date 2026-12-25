@@ -18,6 +18,7 @@ import { logExceptNavigationDuplicated } from '~/frontend/views/utils/misc.ts'
 
 export default {
   name: 'StepAssistant',
+  emits: ['done'],
   mounted () {
     this.redirect(this.config.steps[this.currentStep])
   },

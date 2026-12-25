@@ -2,7 +2,6 @@
   <div
     ref="scroller"
     v-bind="$attrs"
-    v-on="$listeners"
   >
     <span class="sentinel" ref="startSentinel"></span>
     <div
@@ -78,6 +77,7 @@
 export default {
   name: 'DynamicScroller',
   inheritAttrs: false,
+  emits: ['scroll-end', 'scroll-start'],
   props: {
     items: {
       type: Array,
@@ -113,7 +113,7 @@ export default {
     this.observer.observe(this.$refs.startSentinel)
     this.observer.observe(this.$refs.endSentinel)
   },
-  destroyed () {
+  unmounted () {
     this.observer?.disconnect()
   },
   methods: {

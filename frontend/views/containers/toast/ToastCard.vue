@@ -35,6 +35,7 @@ import { TOAST_VARIANTS } from '@utils/constants.ts'
 
 export default {
   name: 'ToastCard',
+  emits: ['close', 'enter-animation-ended', 'unpause-animation'],
   props: {
     data: {
       // type ToastData from '@view-utils/ui.ts'
@@ -144,7 +145,7 @@ export default {
       this.setupTimeout()
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.ephemeral.closeTimer) {
       clearTimeout(this.ephemeral.closeTimer)
     }

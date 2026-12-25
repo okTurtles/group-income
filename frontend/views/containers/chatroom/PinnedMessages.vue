@@ -62,6 +62,7 @@ import { makeMentionFromUserID, makeChannelMention, getIdFromChannelMention } fr
 
 export default {
   name: 'PinnedMessages',
+  emits: ['scroll-to-pinned-message', 'unpin-message'],
   components: {
     AvatarUser,
     Tooltip,
@@ -185,7 +186,7 @@ export default {
 
     window.addEventListener('resize', this.resizeHandler)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.resizeHandler)
 
     this.matchMediaDesktop.onchange = null

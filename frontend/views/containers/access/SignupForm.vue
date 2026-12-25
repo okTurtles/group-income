@@ -79,6 +79,7 @@ export const usernameValidations = {
 
 export default {
   name: 'SignupForm',
+  emits: ['signup-status'],
   setup: setupValidation,
   mixins: [
     validationsDebouncedMixins

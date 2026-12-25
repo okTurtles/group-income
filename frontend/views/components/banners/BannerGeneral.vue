@@ -29,6 +29,7 @@ import { debounce } from 'turtledash'
 
 export default {
   name: 'BannerGeneral',
+  emits: ['announce'],
   components: {
     TransitionExpand
   },
@@ -48,7 +49,7 @@ export default {
       return pickBanner(this.ephemeral.slots)
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     clearTimeout(this.ephemeral.actionMinBusyTimer)
   },
   watch: {

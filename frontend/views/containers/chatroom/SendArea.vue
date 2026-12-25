@@ -365,6 +365,7 @@ const emojiShortCodeRegex = new RegExp(`(^|\\s)${CHATROOM_EMOJI_INSERTION_SPECIA
 
 export default {
   name: 'SendArea',
+  emits: ['cancelEdit', 'jump-to-latest', 'send', 'stop-replying'],
   mixins: [emoticonsMixins],
   inject: ['chatMainConfig'],
   components: {
@@ -510,7 +511,7 @@ export default {
     sbp('okTurtles.events/on', CHATROOM_USER_TYPING, this.onUserTyping)
     sbp('okTurtles.events/on', CHATROOM_USER_STOP_TYPING, this.onUserStopTyping)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('click', this.onWindowMouseClicked)
     this.config.maskResizeObserver?.disconnect()
     sbp('okTurtles.events/off', CHATROOM_USER_TYPING, this.onUserTyping)

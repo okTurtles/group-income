@@ -110,7 +110,7 @@ export default {
       this.showBanner()
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', INCOME_DETAILS_UPDATE, this.hideBanner)
   },
   methods: {

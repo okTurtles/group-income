@@ -22,6 +22,7 @@ import { debounce } from 'turtledash'
 
 export default {
   name: 'AppSlider',
+  emits: ['callback-range', 'drag-end', 'drag-start', 'input'],
 
   data () {
     return {
@@ -314,7 +315,7 @@ export default {
     })
   },
 
-  beforeDestroy () {
+  beforeUnmount () {
     this.isComponentExists = false
     this.unbindEvents()
   }

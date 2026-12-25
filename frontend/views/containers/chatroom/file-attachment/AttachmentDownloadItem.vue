@@ -118,6 +118,7 @@ import Tooltip from '@components/Tooltip.vue'
 
 export default {
   name: 'AttachmentDownloadItem',
+  emits: ['delete', 'download'],
   components: {
     Tooltip,
     AudioPlayerCard,

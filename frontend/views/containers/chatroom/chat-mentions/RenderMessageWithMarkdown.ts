@@ -103,8 +103,7 @@ const RenderMessageWithMarkdown: any = {
           'custom-markdown-content': true,
           'has-only-emojis': isOnlyEmojis
         },
-        attrs: { ...(this.$attrs || {}) },
-        on: { ...(this.$listeners || {}) }
+        attrs: { ...(this.$attrs || {}) } // In Vue 3, this.$attrs contain event listeners too as a form of on[eventName] (e.g. onClick)
       },
       [
         ...domTree.map(entry => recursiveCall(entry)),

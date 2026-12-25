@@ -153,6 +153,19 @@ import { getFileType } from '@view-utils/filters.ts'
 
 export default {
   name: 'MessageBase',
+  emits: [
+    'add-emoticon',
+    'delete-attachment',
+    'delete-message',
+    'message-edited',
+    'message-is-editing',
+    'pin-to-channel',
+    'reply',
+    'reply-message-clicked',
+    'retry',
+    'unpin-from-channel',
+    'wrapperAction'
+  ],
   mixins: [emoticonsMixins],
   inject: [
     'chatMainConfig',

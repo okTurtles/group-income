@@ -43,6 +43,7 @@ import { Secret } from '@chelonia/lib/Secret'
 
 export default {
   name: 'LoginForm',
+  emits: ['login-status'],
   setup: setupValidation,
   mixins: [
     validationsDebouncedMixins

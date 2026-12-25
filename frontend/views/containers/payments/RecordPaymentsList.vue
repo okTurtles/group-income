@@ -42,6 +42,7 @@ import PaymentRowSendLightning from './PaymentRowSendLightning.vue'
 
 export default {
   name: 'RecordPaymentsList',
+  emits: ['update'],
   components: {
     AvatarUser,
     Tooltip,

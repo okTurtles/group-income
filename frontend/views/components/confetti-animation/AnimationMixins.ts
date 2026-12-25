@@ -350,7 +350,7 @@ const animationMixins = {
       this.animate()
     }, 500)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.stopAnimation()
   }
 }

@@ -210,7 +210,7 @@ export default {
   mounted () {
     document.addEventListener('keydown', this.trapFocus)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.matchMedia.handler) {
       this.matchMedia.handler.onchange = null
     }

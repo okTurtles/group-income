@@ -88,6 +88,7 @@ import { PROFILE_STATUS } from '~/frontend/model/contracts/shared/constants.js'
 
 export default {
   name: 'ProfileCardContent',
+  emits: ['modal-close'],
   mixins: [
     DMMixin
   ],

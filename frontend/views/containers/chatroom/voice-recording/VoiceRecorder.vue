@@ -54,6 +54,7 @@ const MAX_SOUND_PATTERN_COUNT = 35
 
 export default {
   name: 'VoiceRecorder',
+  emits: ['close', 'recording-completed'],
   directives: { onClickaway },
   components: {
     Tooltip
@@ -117,7 +118,7 @@ export default {
 
         // The component can be destroyed while the getUserMedia() promise above is still
         // pending (eg. the user clicks the close button while the permission prompt is still visible).
-        // In that case beforeDestroy() has already done its clean-up and knows nothing about
+        // In that case beforeUnmount() has already done its clean-up and knows nothing about
         // the stream we just received, so the microphone has to be released here instead.
         if (this.ephemeral.isDestroyed) {
           this.releaseAudioStream()
@@ -293,7 +294,7 @@ export default {
   mounted () {
     this.focusContainer()
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.ephemeral.isDestroyed = true
     this.cleanupAudioRecording()
   }

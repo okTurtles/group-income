@@ -59,6 +59,7 @@ import Vue from 'vue'
 
 export default {
   name: 'PaymentMethods',
+  emits: ['component-updated'],
   components: {},
   setup: setupValidation,
   data: () => ({
@@ -130,7 +131,7 @@ export default {
   methods: {
     handleSelectChange (methName, index) {
       // Focus the respective input
-      this.$refs.fields.childNodes[index].getElementsByTagName('input')[0].focus()
+      this.$refs.fields.children[index].getElementsByTagName('input')[0].focus()
       this.emitUpdate()
     },
     getFirstErrorMessage (index) {

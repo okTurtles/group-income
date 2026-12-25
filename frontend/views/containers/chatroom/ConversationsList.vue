@@ -49,6 +49,7 @@ import { L } from '@common/common.js'
 
 export default {
   name: 'ConversationsList',
+  emits: ['new', 'redirect'],
   components: {
     ListItem,
     Avatar

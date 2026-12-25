@@ -27,7 +27,7 @@ import { installVError } from './views/utils/vError.ts'
 import { installVFocus } from './views/utils/vFocus.js'
 import { installVSafeHtml } from './views/utils/vSafeHtml.js'
 import hasAllRequiredFeatures from '@model/featureCheck.ts'
-import Vue, { createApp } from 'vue'
+import Vue, { configureCompat, createApp } from 'vue'
 import './model/notifications/periodicNotifications.ts'
 import { installVuePlugins } from './utils/init-vue-plugins.js'
 import { installLazyComponents } from './utils/lazyLoadedView.ts'
@@ -200,6 +200,16 @@ async function startApp () {
 
   // Clear the temporary files cache on app startup
   sbp('gi.db/filesCache/temporary/clear')
+
+  // Vue 2 features that the app no longer uses. `@vue/compat` keeps each one working until it's turned off here,
+  // which also hides mistakes that only show up in Vue 3. The list goes away together with `@vue/compat`.
+  // The features of the template compiler are turned off in Gruntfile.js instead.
+  // Reference: https://v3-migration.vuejs.org/migration-build.html#compat-configuration
+  configureCompat({
+    INSTANCE_LISTENERS: false,
+    OPTIONS_BEFORE_DESTROY: false,
+    OPTIONS_DESTROYED: false
+  })
 
   const app = createApp(App, { initialSyncs, initialSyncFn, syncFn })
 

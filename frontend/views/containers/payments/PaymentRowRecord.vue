@@ -32,6 +32,7 @@ import PaymentRow from './payment-row/PaymentRow.vue'
 
 export default {
   name: 'PaymentRowRecord',
+  emits: ['update'],
   components: {
     PaymentRow
   },

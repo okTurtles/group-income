@@ -88,7 +88,7 @@ export default {
       }
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.ephemeral.timeoutId) {
       clearTimeout(this.ephemeral.timeoutId)
     }

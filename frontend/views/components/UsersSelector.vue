@@ -43,11 +43,14 @@ import ButtonSubmit from '@components/ButtonSubmit.vue'
 
 export default {
   name: 'UsersSelector',
+  emits: ['change', 'remove'],
   components: {
     AvatarUser,
     ButtonSubmit
   },
   props: {
+    // The parent's @submit handler, declared as a prop so that it can be awaited (see `ButtonSubmit.vue`).
+    onSubmit: Function,
     label: {
       type: String,
       required: true
@@ -109,7 +112,7 @@ export default {
       this.value = this.$refs.input.textContent
     },
     async submitHandler (event) {
-      await this.$listeners.submit(event)
+      await this.onSubmit(event)
     }
   },
   watch: {

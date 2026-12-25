@@ -30,6 +30,7 @@ import { L } from '@common/common.js'
 
 export default {
   name: 'MessageReactions',
+  emits: ['openEmoticon', 'selectEmoticon'],
   components: {
     Tooltip
   },

@@ -146,7 +146,7 @@ export default {
     window.addEventListener('resize', this.config.debounceResize)
     sbp('okTurtles.events/on', CLOSE_NAVIGATION_SIDEBAR, this.foldMenu)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.config.debounceResize)
     sbp('okTurtles.events/off', CLOSE_NAVIGATION_SIDEBAR, this.foldMenu)
   },

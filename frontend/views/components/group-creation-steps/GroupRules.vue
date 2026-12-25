@@ -17,6 +17,7 @@ import VotingRulesInput from '@components/VotingRulesInput.vue'
 
 export default {
   name: 'GroupRules',
+  emits: ['input'],
   props: {
     group: { type: Object },
     v$: { type: Object }

@@ -71,6 +71,16 @@ import { L } from '@common/common.js'
 
 export default {
   name: 'MessageActions',
+  emits: [
+    'deleteMessage',
+    'editMessage',
+    'markAsUnread',
+    'openEmoticon',
+    'pinToChannel',
+    'reply',
+    'retry',
+    'unpinFromChannel'
+  ],
   inject: ['chatMainConfig'],
   components: {
     MenuParent,
@@ -189,7 +199,7 @@ export default {
     }
     this.isDesktopScreen = this.matchMediaDesktop.matches
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.matchMediaDesktop.onchange = null
   },
   methods: {

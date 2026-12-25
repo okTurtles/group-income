@@ -11,6 +11,7 @@ const mixinGeneratorDefaultOpts = {
 
 const pointerEventsMixinFactory = (opts: any = mixinGeneratorDefaultOpts): any => {
   return {
+    emits: ['pinch-in', 'pinch-out'],
     data (): any {
       return {
         pointer: {
@@ -148,7 +149,7 @@ const pointerEventsMixinFactory = (opts: any = mixinGeneratorDefaultOpts): any =
         this.matchMedia.isTouch = !e.matches
       }
     },
-    beforeDestroy () {
+    beforeUnmount () {
       const moveEventEl = opts.pointerMoveOnWindow ? window : this.$el
 
       this.$el.removeEventListener('pointerdown', this.onPointerDown)

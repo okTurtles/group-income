@@ -38,7 +38,7 @@ const modalMixins = {
   mounted () {
     document.addEventListener('keydown', this.trapFocus)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.loading) this.setTemporaryReducedMotion()
     document.removeEventListener('keydown', this.trapFocus)
   },

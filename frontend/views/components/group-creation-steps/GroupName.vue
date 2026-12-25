@@ -56,6 +56,7 @@ import { GROUP_NAME_MAX_CHAR } from '@model/contracts/shared/constants.js'
 
 export default {
   name: 'GroupName',
+  emits: ['input', 'next'],
   props: {
     group: { type: Object },
     v$: { type: Object }
@@ -98,7 +99,7 @@ export default {
       this.updatePictureCanvas(this.groupInitials)
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', AVATAR_EDITED, this.updateGroupPictureByEditor)
 
     if (this.$assistant.ephemeral.groupPictureType !== 'image') {

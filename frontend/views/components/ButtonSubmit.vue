@@ -3,7 +3,7 @@
     :type='type'
     ref='btn'
     v-bind='$attrs'
-    v-on='bindListeners'
+    @click='submit'
     :data-loading='ephemeral.isSubmitting'
     :disabled='disabled || ephemeral.isSubmitting'
   )
@@ -42,8 +42,14 @@ https://github.com/okTurtles/group-income/pull/854/files#r388638068
 */
 export default {
   name: 'ButtonSubmit',
+  inheritAttrs: false,
   props: {
     disabled: Boolean,
+    // The parent's @click handler. Vue passes `@click` as a prop called `onClick`, and declaring it here lets us await
+    // the handler, which `$emit()` can't do. It also keeps the handler out of `$attrs`. Otherwise it would be attached
+    // to the button as well, and run twice per click.
+    // Reference: https://vuejs.org/guide/extras/render-function.html#v-on
+    onClick: Function,
     type: {
       type: String,
       default: 'submit'
@@ -61,12 +67,9 @@ export default {
       }
       this.ephemeral.isSubmitting = true
 
-      // Call the original @click handler.
-      // this.$listeners can await for async handlers.
-      // An advantage over using $emit().
-      // More at: https://stackoverflow.com/questions/60554270/vuejs-difference-between-emit-and-listeners
+      // Call the original @click handler, and wait for it if it's async.
       try {
-        await this.$listeners.click(event)
+        await this.onClick(event)
       } catch (error) {
         console.error('ButtonSubmit exception:', error)
       }
@@ -76,16 +79,6 @@ export default {
     focus () {
       // Used to focus the btn from the parent (ex:GroupCreationModal)
       this.$refs.btn.focus()
-    }
-  },
-  computed: {
-    bindListeners () {
-      return {
-        ...this.$listeners,
-        // overrides passed @click handler with a custom @click handler
-        // so it goes through "isSubmitting guard"
-        click: this.submit
-      }
     }
   }
 }

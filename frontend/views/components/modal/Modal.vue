@@ -43,7 +43,7 @@ export default {
     if (modal) this.openModal(modal)
     if (subcontent) this.openModal(subcontent)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', OPEN_MODAL)
     sbp('okTurtles.events/off', CLOSE_MODAL)
     sbp('okTurtles.events/off', REPLACE_MODAL)

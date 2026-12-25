@@ -29,6 +29,7 @@ import { L } from '@common/common.js'
 
 export default {
   name: 'Search',
+  emits: ['input'],
   props: {
     value: {
       type: String,

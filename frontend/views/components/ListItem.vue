@@ -1,12 +1,9 @@
 <template lang='pug'>
-li.c-item(@click='$emit("click")')
-  //- For a link, no listeners are passed: its click also bubbles up to the root element, which emits 'click' already.
-  //- Don't move this `v-on` into a computed property: `$listeners` isn't reactive, so it would keep the old listeners.
+li.c-item
   component.c-item-link.is-unstyled(
     :is='tag'
     :class='itemLinkClasses'
     v-bind='$attrs'
-    v-on='tag === "router-link" ? {} : $listeners'
   )
     i(
       v-if='icon'
