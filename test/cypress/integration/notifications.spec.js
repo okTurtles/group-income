@@ -98,6 +98,14 @@ const fakePrivateNotifications = [
   }
 ]
 
+const serverMessage = {
+  type: 'SERVER_MESSAGE',
+  data: {
+    message: { text: 'Down for <b>maintenance</b> & updates:\n  - on Saturday' },
+    date: new Date().toISOString().slice(0, 10)
+  }
+}
+
 /* === Helper functions === */
 
 const cyCheckBellsBadge = (expectedCount) => {
@@ -377,6 +385,32 @@ describe('Notifications - markAsUnread and markAllAsUnread', () => {
       cyCheckDreamersBadge(0)
       cyCheckTurtlesBadge(0)
     })
+  })
+
+  it("shows the server admin's text as it is, not as HTML", () => {
+    cy.window().its('sbp').then(sbp => {
+      emitPrivateNotifications([serverMessage], sbp)
+      cyCheckBellsBadge(1)
+      openNotificationCard()
+      cy.get('.c-item-text').first().should(([el]) => {
+        expect(el.innerText).to.equal(serverMessage.data.message.text)
+      })
+    })
+  })
+
+  it('shows a notification that came while no tab was open', () => {
+    cy.window().its('sbp').then(async sbp => {
+      // Only the service worker has it then, and not what the tab has saved
+      const { hash } = sbp('state/vuex/getters').notifications.find(item => item.type === serverMessage.type)
+      sbp('state/vuex/commit', 'removeNotification', hash)
+      await sbp('state/vuex/save')
+      expect(sbp('state/vuex/getters').notifications.some(item => item.hash === hash)).to.equal(false)
+    })
+    cy.reload()
+    cy.getByDT('app').should('have.attr', 'data-logged-in', 'yes')
+    cyCheckBellsBadge(1)
+    openNotificationCard()
+    cy.get('.c-item-text').first().should('contain', 'on Saturday')
   })
 
   it('log out', () => {

@@ -277,6 +277,9 @@ const initialize = async (): Promise<void> => {
     const identityContractID = await sbp('gi.db/settings/load', SETTING_CURRENT_USER)
     if (!identityContractID) return
     await sbp('chelonia/reset', cheloniaState)
+    // Before connecting, so that the first SUB to the identity contract already
+    // proves who the user is. See `gi.actions/identity/login`.
+    sbp('chelonia/pubsub/setIdentity', identityContractID)
     // [SW] If there's an active session, we need to start capture now
     if (typeof WorkerGlobalScope === 'function') {
       await sbp('swLogs/startCapture', identityContractID)

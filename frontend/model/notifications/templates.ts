@@ -1,4 +1,6 @@
 import { SPMessage } from '@chelonia/lib/SPMessage'
+import { SERVER_MESSAGE_CODE } from '@chelonia/lib/pubsub'
+import type { ServerMessage } from '@chelonia/lib/pubsub'
 import type {
   NewProposalType,
   NotificationTemplate
@@ -107,6 +109,28 @@ export default ({
       level: 'danger',
       linkTo: `/app/user-settings/application-logs?errorMsg=${encodeURIComponent(data.message)}`,
       scope: 'app'
+    }
+  },
+  // See `serverMessages.ts`
+  SERVER_MESSAGE ({ message }: { message: ServerMessage, date: string }) {
+    const isCreditWarning = 'code' in message && message.code === SERVER_MESSAGE_CODE.RUNNING_OUT_OF_CREDITS
+    const plaintextBody = 'text' in message
+      ? message.text
+      : isCreditWarning
+        ? L('You are running out of credits and if you do not refill soon, your data is at risk of deletion.')
+        // A code added to the server after this version of the app
+        : L('You have a new message from the server.')
+    return {
+      title: isCreditWarning ? L('Warning') : L('Message from the server'),
+      // The server's admin wrote the text, in their language. It's shown as it
+      // is, so it must not become HTML.
+      body: plaintextBody.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+      plaintextBody,
+      icon: isCreditWarning ? 'exclamation-triangle' : 'cog',
+      level: isCreditWarning ? 'danger' : 'info',
+      linkTo: '',
+      scope: 'user',
+      data: { message }
     }
   },
   CONTRIBUTION_REMINDER (data: { date: string }) {

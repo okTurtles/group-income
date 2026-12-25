@@ -23,6 +23,9 @@ export type Notification = {
   readonly level: NotificationLevel;
   readonly linkTo?: string;
   read: boolean;
+  readonly sbpInvocation?: [string, ...unknown[]];
+  // Set by some templates, e.g. the server's message itself for SERVER_MESSAGE
+  readonly data?: Record<string, unknown>;
   // When the corresponding event happened.
   readonly timestamp: number;
   readonly type: string;
@@ -40,8 +43,10 @@ export type NotificationLevel = 'danger' | 'info';
 export type NotificationScope = 'group' | 'user' | 'app';
 
 export type NotificationTemplate = {
+  readonly title: string;
   readonly avatarUserID?: string;
   readonly body: string;
+  readonly plaintextBody: string;
   readonly icon: string;
   readonly level: NotificationLevel;
   readonly linkTo?: string;

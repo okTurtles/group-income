@@ -3,7 +3,7 @@
 import { deserializer, serializer } from '@chelonia/serdes'
 import { MESSAGE_RECEIVE, MESSAGE_SEND, PROPOSAL_ARCHIVED, GLOBAL_NOTIFICATION_SETTINGS_KEY } from '@model/contracts/shared/constants.js'
 import periodicNotificationEntries from '@model/notifications/mainPeriodicNotificationEntries.ts'
-import { makeNotification } from '@model/notifications/nativeNotification.ts'
+import { showNativeNotification } from '@model/notifications/nativeNotification.ts'
 import '@model/notifications/periodicNotifications.ts'
 import '@model/swCaptureLogs.ts'
 import '@sbp/okturtles.data'
@@ -38,6 +38,7 @@ import {
   RECONNECTION_FAILED, SERIOUS_ERROR, SWITCH_GROUP
 } from '~/frontend/utils/events.js'
 import { CONNECTION_RESTART_SELECTOR, CONNECTION_STATUS_SELECTOR } from '~/frontend/utils/constants.ts'
+import '~/frontend/controller/translations.ts'
 import './push.ts'
 import './sw-namespace.ts'
 
@@ -361,6 +362,9 @@ sbp('okTurtles.events/on', NOTIFICATION_TYPE.VERSION_INFO, (versionInfo) => {
 })
 
 sbp('okTurtles.data/set', 'API_URL', self.location.origin)
+// Notifications are put into words here, not in the tabs, so the SW needs the
+// user's language too. The setup doesn't wait for it: it has to work offline.
+sbp('translations/init', navigator.language)
 setupRootState()
 const setupPromise = setupChelonia().then(() => {
   // `chelonia/kv/*` selectors are now registered; safe to declare slots.
@@ -603,22 +607,7 @@ sbp('okTurtles.events/on', NEW_CHATROOM_SCROLL_POSITION, ({ chatRoomID, messageH
 })
 
 sbp('okTurtles.events/on', NOTIFICATION_EMITTED, (notification) => {
-  const rootState = sbp('state/vuex/state')
-  const rootGetters = sbp('state/vuex/getters')
-  const icon = notification.avatarUserID && rootGetters.ourContactProfilesById[notification.avatarUserID]?.picture
-    ? rootGetters.ourContactProfilesById[notification.avatarUserID].picture
-    : (notification.groupID && rootState[notification.groupID])
-        ? rootGetters.groupSettingsForGroup(rootState[notification.groupID]).groupPicture
-        : undefined
-
-  makeNotification({
-    icon: icon || undefined,
-    title: notification.title,
-    body: notification.plaintextBody,
-    groupID: notification.groupID,
-    path: notification.linkTo,
-    sbpInvocation: notification.sbpInvocation
-  }).catch(e => {
+  showNativeNotification(notification).catch(e => {
     console.error('Error displaying native notification', e)
   })
 })

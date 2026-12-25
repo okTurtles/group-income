@@ -17,6 +17,7 @@ import '@chelonia/lib/local-selectors'
 // import '@chelonia/lib/persistent-actions' // Commented out as persistentActions are not being used
 import './controller/app/index.js'
 import './controller/backend.ts'
+import './controller/translations.ts'
 import { connectionBannerContent, createConnectionBannerController } from './controller/connectionBanner.ts'
 import { requestConnectionRestart, restartConnectionInBackground } from './controller/connectionStatus.ts'
 import { applyNamespaceUpdateToVuex } from './controller/namespace.ts'

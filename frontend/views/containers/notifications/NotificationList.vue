@@ -223,6 +223,8 @@ export default {
 }
 
 .c-item-text {
+  // The server's admin can write several lines
+  white-space: pre-wrap;
   word-break: break-word;
   word-wrap: break-word;
 }

@@ -2,6 +2,7 @@
 import sbp from '@sbp/sbp'
 import { Buffer } from 'buffer'
 import { throttle } from 'turtledash'
+import type { Notification as AppNotification } from './types.ts'
 
 // This module runs in both a browser window and the service worker, so `self` is
 // a `Window` in one context and a `ServiceWorkerGlobalScope` in the other.
@@ -103,9 +104,31 @@ export async function requestNotificationPermission (
   }
 }
 
-export async function makeNotification ({ title, body, icon, path, groupID, sbpInvocation }: {
+// Shows one of the notifications in the app's list. Showing the same one again
+// replaces it, because its hash is the `tag`.
+export function showNativeNotification (notification: AppNotification): Promise<void> {
+  const rootState = sbp('state/vuex/state')
+  const rootGetters = sbp('state/vuex/getters')
+  const icon = notification.avatarUserID && rootGetters.ourContactProfilesById[notification.avatarUserID]?.picture
+    ? rootGetters.ourContactProfilesById[notification.avatarUserID].picture
+    : (notification.groupID && rootState[notification.groupID])
+        ? rootGetters.groupSettingsForGroup(rootState[notification.groupID]).groupPicture
+        : undefined
+
+  return makeNotification({
+    icon: icon || undefined,
+    title: notification.title,
+    body: notification.plaintextBody,
+    groupID: notification.groupID,
+    path: notification.linkTo,
+    sbpInvocation: notification.sbpInvocation,
+    tag: notification.hash
+  })
+}
+
+export async function makeNotification ({ title, body, icon, path, groupID, sbpInvocation, tag }: {
   title: string, body: string, icon?: any, path?: string, groupID?: string,
-  sbpInvocation?: any[]
+  sbpInvocation?: any[], tag?: string
 }): Promise<void> {
   if (typeof Notification !== 'function') return
   if (typeof icon === 'object' && icon.manifestCid) {
@@ -125,7 +148,7 @@ export async function makeNotification ({ title, body, icon, path, groupID, sbpI
       if (navigator.vendor === 'Apple Computer, Inc.') {
         throw new Error('Safari requires a service worker for the notification to be displayed')
       }
-      const notification = new Notification(title, { body, icon })
+      const notification = new Notification(title, { body, icon, tag })
       if (path) {
         notification.onclick = (event) => {
           sbp('controller/router').push({ path }).catch(console.warn)
@@ -133,7 +156,7 @@ export async function makeNotification ({ title, body, icon, path, groupID, sbpI
       }
     } catch (e) {
       return navigator.serviceWorker?.ready.then(registration => {
-        return registration.showNotification(title, { body, icon, data: { groupID, path, sbpInvocation } })
+        return registration.showNotification(title, { body, icon, tag, data: { groupID, path, sbpInvocation } })
       }).catch(console.warn)
     }
   } else {
@@ -144,7 +167,7 @@ export async function makeNotification ({ title, body, icon, path, groupID, sbpI
         return
       }
       return self.registration.showNotification(title,
-        { body, icon, data: { groupID, path, sbpInvocation } }
+        { body, icon, tag, data: { groupID, path, sbpInvocation } }
       ).catch(console.warn)
     })
   }

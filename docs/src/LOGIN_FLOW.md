@@ -231,9 +231,10 @@ originates in `actions/identity.ts`.
 ###### `app/identity.ts`
 
 The handler in `app/identity.ts` will react to a `LOGIN` event and load a copy of
-the app local state from IndexedDB. Once this is done, this handler will emit
-either of `LOGIN_COMPLETE` or `LOGIN_ERROR`, depending on whether an error
-occurred or not.
+the app local state from IndexedDB. It then adds the notifications that only the
+service worker has, such as those that came while no tab was open. Once this is
+done, this handler will emit either of `LOGIN_COMPLETE` or `LOGIN_ERROR`,
+depending on whether an error occurred or not.
 
 ###### `pages/Join.vue`
 

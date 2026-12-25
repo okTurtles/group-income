@@ -1,11 +1,13 @@
 import { L } from '@common/common.js'
 import { PUBSUB_INSTANCE } from '@controller/instance-keys.js'
-import { makeNotification } from '@model/notifications/nativeNotification.ts'
+import { makeNotification, showNativeNotification } from '@model/notifications/nativeNotification.ts'
+import templates from '@model/notifications/templates.ts'
 import sbp from '@sbp/sbp'
 import setupChelonia from '~/frontend/setupChelonia.ts'
-import { NOTIFICATION_TYPE, PUBSUB_RECONNECTION_SUCCEEDED, REQUEST_TYPE } from '@chelonia/lib/pubsub'
+import { NOTIFICATION_TYPE, PUBSUB_RECONNECTION_SUCCEEDED, REQUEST_TYPE, isServerMessage } from '@chelonia/lib/pubsub'
 import { DEVICE_SETTINGS } from '@utils/constants.ts'
 import { createPushReporter } from './pushReporter.ts'
+import { addServerMessage } from './serverMessages.ts'
 
 // This module runs only in the service worker, where `self` is a
 // `ServiceWorkerGlobalScope`. But TypeScript's lib.dom assumes it is a `Window`,
@@ -69,6 +71,22 @@ self.addEventListener('push', function (event) {
           body: L('New group activity. An iOS bug prevents us from saying what it is.')
         })
       }
+    }))
+  } else if (data.type === NOTIFICATION_TYPE.SERVER_MESSAGE) {
+    const message = data.data
+    if (!isServerMessage(message)) {
+      console.warn('[push event] Ignoring a malformed server message:', message)
+      return
+    }
+    event.waitUntil(setupChelonia().then(() => addServerMessage(message)).then((notification) => {
+      // Adding it has shown it natively already, unless it had come over pubsub
+      // before. Shown here again (it's replaced), because browsers expect every
+      // push to show a notification, and may stop the SW before the first one.
+      if (notification) return showNativeNotification(notification)
+    }).catch((e) => {
+      console.error('Error processing a server message', e)
+      const { title, plaintextBody } = templates.SERVER_MESSAGE({ message })
+      return makeNotification({ title, body: plaintextBody })
     }))
   } else if (data.type === 'recurring') {
     event.waitUntil(

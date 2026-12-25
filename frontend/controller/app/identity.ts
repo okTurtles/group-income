@@ -10,6 +10,9 @@ import { Secret } from '@chelonia/lib/Secret'
 import { EVENT_HANDLED } from '@chelonia/lib/events'
 import { boxKeyPair, buildRegisterSaltRequest, buildUpdateSaltRequestEc, computeCAndHc, decryptContractSalt, hash, hashPassword, randomNonce } from '@chelonia/lib/zkpp'
 import { SETTING_CHELONIA_STATE } from '@model/database.ts'
+import { ADD_NOTIFICATION } from '@model/notifications/mutationKeys.js'
+import { MAX_AGE_READ } from '@model/notifications/storageConstants.js'
+import { age } from '@model/notifications/utils.ts'
 import { CURVE25519XSALSA20POLY1305, EDWARDS25519SHA512BATCH, deriveKeyFromPassword, serializeKey } from '@chelonia/crypto'
 import { handleFetchResult } from '../utils/misc.ts'
 
@@ -134,6 +137,15 @@ sbp('okTurtles.events/on', LOGIN, async ({ identityContractID, encryptionParams,
         // End exclude contracts
         sbp('state/vuex/postUpgradeVerification', state)
       }
+
+      // Notifications that came while no tab was open (for example, over web
+      // push), or during this login, are only in the Chelonia state. Old ones
+      // are left out, since this tab may have removed them already.
+      const { items } = sbp('state/vuex/state').notifications
+      const missing = (cheloniaState.notifications?.items ?? []).filter((notification) => {
+        return age(notification) < MAX_AGE_READ && !items.some(({ hash }) => hash === notification.hash)
+      })
+      missing.forEach((notification) => sbp('state/vuex/commit', ADD_NOTIFICATION, notification))
 
       if (encryptionParams) {
         sbp('state/vuex/commit', 'login', { identityContractID, encryptionParams })
