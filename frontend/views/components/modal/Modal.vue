@@ -1,7 +1,7 @@
 <template lang='pug'>
   div
-    component(:is='isOpening(content) ? null : content' ref='content' v-bind='childData[content]')
-    component(v-if='activeSubContent && !isOpening(activeSubContent)' :is='activeSubContent' ref='subcontent' v-bind='childData[activeSubContent]')
+    component(:is='isOpening(content) ? null : content' v-bind='childData[content]')
+    component(v-if='activeSubContent && !isOpening(activeSubContent)' :is='activeSubContent' v-bind='childData[activeSubContent]')
 </template>
 <script>
 import sbp from '@sbp/sbp'
@@ -200,7 +200,6 @@ export default {
       } else {
         this.replacement = componentName
         // At the moment you can only replace a modal if it's the main one by design
-        // Use direct children instead of sbp to wait for animation out
         if (queries) {
           this.replacementQueries[componentName] = queries
         }
@@ -208,7 +207,7 @@ export default {
           this.replacementChildData[componentName] = childData
         }
 
-        this.$refs[this.activeSubContent ? 'subcontent' : 'content'].$children[0].close()
+        this.unloadModal()
       }
     },
     setModalQueries (componentName, queries) {

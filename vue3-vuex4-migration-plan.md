@@ -209,9 +209,10 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 
 ### Step 8: Render functions, async and functional components
 - `i18n` as a Vue 3 function, keeping the sanitizer and `rel="noopener noreferrer"`.
-- `TransitionExpand`, `RenderMessageWithMarkdown.ts`, `vStyle.js` → `h()`.
+- `RenderMessageWithMarkdown.ts` → `h()`. `TransitionExpand` → a normal component with a template.
+- Remove `vStyle.js`. `AppStyles.vue`, its only user, renders the tag with `component(is='style')`.
 - `lazyLoadedView.ts` → `defineAsyncComponent`, keeping the loading and error views.
-- `Modal.vue:202` calls `$children[0].close()` through the async wrapper; `ProposalVoteOptions.vue:87` uses `$parent.$refs`. Replace both.
+- `Modal.vue:202` calls `$children[0].close()` through the async wrapper → `this.unloadModal()`, which is what `close()` ends up calling. `ProposalVoteOptions.vue:87` uses `$parent.$refs`, which still works in Vue 3, so it stays.
 - `$scopedSlots` → `$slots` (8).
 
 *Switches off:* `COMPONENT_FUNCTIONAL`, `COMPONENT_ASYNC`, `INSTANCE_CHILDREN`, `INSTANCE_SCOPED_SLOTS`. Leave `RENDER_FUNCTION` on until Step 13.
@@ -234,6 +235,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 - Remove the old `-enter` classes. 🔇 Compat never warns about these, so check each animation by eye. All `transition-group`s already set `tag`.
 - 🔇 `false` no longer removes an attribute: `data-loading` becomes `"false"`. Pass `undefined` (`ButtonSubmit:7`, `PreviewImageArea:49`, `SendArea:174`). `BannerGeneral` is done (after Step 4): compat doesn't cover elements directly inside a `transition`. `group-chat-message.spec.js:101` asserts it is absent. App CSS uses `="true"`, so styles are fine.
 - `v-bind='obj'` after explicit attributes now wins over them. 10 components to check, listed in the differences file.
+- `i18n.js`: remove `I18n.compatConfig` once `INSTANCE_ATTRS_CLASS_STYLE` is off.
 
 *Switches off:* `TRANSITION_CLASSES`, `TRANSITION_GROUP_ROOT`, `ATTR_FALSE_VALUE`, `ATTR_ENUMERATED_COERCION`, `INSTANCE_ATTRS_CLASS_STYLE`, `COMPILER_V_BIND_OBJECT_ORDER`
 

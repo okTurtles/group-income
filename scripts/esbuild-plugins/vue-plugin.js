@@ -148,16 +148,7 @@ export function injectStyles (component, id, styles) {
       document.head.appendChild(element)
     }
   }
-  if (component.functional) {
-    // Functional components have no lifecycle hooks.
-    const { render } = component
-    component.render = function (...args) {
-      inject()
-      return render.apply(this, args)
-    }
-  } else {
-    component.beforeCreate = [].concat(component.beforeCreate || [], inject)
-  }
+  component.beforeCreate = [].concat(component.beforeCreate || [], inject)
 }
 `
 

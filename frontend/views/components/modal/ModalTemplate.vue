@@ -12,19 +12,19 @@
     transition(name='slide-left' appear @after-leave='unload')
       .c-modal-content(ref='card' v-if='modalIsActive')
         header.c-modal-header(
-          :class='{ "has-subtitle": $scopedSlots.subtitle }'
-          v-if='$scopedSlots.title || $scopedSlots.subtitle'
+          :class='{ "has-subtitle": $slots.subtitle }'
+          v-if='$slots.title || $slots.subtitle'
         )
           modal-close(@close='close' :back-on-mobile='backOnMobile' v-if='!modalForceAction')
-          h2.is-subtitle(v-if='$scopedSlots.subtitle')
+          h2.is-subtitle(v-if='$slots.subtitle')
             slot(name='subtitle')
-          h1.is-title-1(v-if='$scopedSlots.title' data-test='modal-header-title')
+          h1.is-title-1(v-if='$slots.title' data-test='modal-header-title')
             slot(name='title')
 
         section.c-modal-body
           slot
 
-        footer.c-modal-footer(v-if='$scopedSlots.footer')
+        footer.c-modal-footer(v-if='$slots.footer')
           slot(name='footer')
 </template>
 

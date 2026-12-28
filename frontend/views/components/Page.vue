@@ -1,5 +1,5 @@
 <template lang='pug'>
-div(:data-test='pageTestName + "-page"' :class='$scopedSlots.sidebar ? "p-with-sidebar" : "p-no-sidebar"')
+div(:data-test='pageTestName + "-page"' :class='$slots.sidebar ? "p-with-sidebar" : "p-no-sidebar"')
   header.p-header(
     :class='miniHeader ? "p-mini-header" : ""'
   )
@@ -13,7 +13,7 @@ div(:data-test='pageTestName + "-page"' :class='$scopedSlots.sidebar ? "p-with-s
         slot(name='title')
 
     toggle(
-      v-if='$scopedSlots.sidebar'
+      v-if='$slots.sidebar'
       @toggle='toggleMenu'
       v-bind='toggleProps'
       :show-badge='true'
@@ -25,7 +25,7 @@ div(:data-test='pageTestName + "-page"' :class='$scopedSlots.sidebar ? "p-with-s
     slot
 
   section.p-sidebar(
-    v-if='$scopedSlots.sidebar'
+    v-if='$slots.sidebar'
     :class='{ "is-active": ephemeral.isActive }'
   )
     i18n.sr-only(tag='h2') Page details

@@ -12,14 +12,14 @@ type LazyOptions = { loading?: unknown, error?: unknown };
 // and registered globally by installLazyComponents().
 const lazyComponents: Record<string, ReturnType<typeof asyncHandler>> = {}
 
-// See https://v2.vuejs.org/v2/guide/components-dynamic-async.html#Async-Components
+// See https://vuejs.org/guide/components/async.html
 function asyncHandler (lazyImport: LazyImport, { loading, error }: LazyOptions = {}) {
-  return () => ({
+  return defineAsyncComponent({
     // HACK: sometimes a bundler bug makes it necessary to use
     // `.then(m => m.default ?? m)` when importing a module with `import()`.
-    component: lazyImport().then(m => m.default ?? m),
-    loading,
-    error
+    loader: () => lazyImport().then((m: any) => m.default ?? m),
+    loadingComponent: loading as any,
+    errorComponent: error as any
   })
 }
 
@@ -29,7 +29,7 @@ export function addLazyComponent (name: string, lazyImport: LazyImport, { loadin
 
 export function installLazyComponents (app: App) {
   for (const name in lazyComponents) {
-    app.component(name, lazyComponents[name] as any)
+    app.component(name, lazyComponents[name])
   }
 }
 
@@ -62,11 +62,7 @@ export function lazyPage (
   { loading = LoadingPage, error = ErrorPage }: LazyOptions = {}
 ): Fn {
   // Created only once, so that routes that use the same page also share its component instance.
-  const asyncPage = defineAsyncComponent({
-    loader: () => lazyImport().then((m: any) => m.default ?? m),
-    loadingComponent: loading as any,
-    errorComponent: error as any
-  })
+  const asyncPage = asyncHandler(lazyImport, { loading, error })
 
   const page = { name: 'LazyPage', render: () => h(asyncPage) }
 

@@ -32,7 +32,6 @@ import './model/notifications/periodicNotifications.ts'
 import { installVuePlugins } from './utils/init-vue-plugins.js'
 import { installLazyComponents } from './utils/lazyLoadedView.ts'
 import { registerVideojsTranslations } from '@view-utils/videojs.ts'
-import { installVStyle } from './views/utils/vStyle.js'
 
 console.info('APP_VERSION:', process.env.APP_VERSION)
 console.info('GI_GIT_VERSION:', process.env.GI_GIT_VERSION)
@@ -215,12 +214,16 @@ async function startApp () {
   // The features of the template compiler are turned off in Gruntfile.js instead.
   // Reference: https://v3-migration.vuejs.org/migration-build.html#compat-configuration
   configureCompat({
+    COMPONENT_ASYNC: false,
+    COMPONENT_FUNCTIONAL: false,
     COMPONENT_V_MODEL: false,
     GLOBAL_DELETE: false,
     GLOBAL_OBSERVABLE: false,
     GLOBAL_SET: false,
+    INSTANCE_CHILDREN: false,
     INSTANCE_DELETE: false,
     INSTANCE_LISTENERS: false,
+    INSTANCE_SCOPED_SLOTS: false,
     INSTANCE_SET: false,
     OPTIONS_BEFORE_DESTROY: false,
     OPTIONS_DATA_MERGE: false,
@@ -259,7 +262,6 @@ async function startApp () {
   installVError(app)
   installVFocus(app)
   installVSafeHtml(app)
-  installVStyle(app)
 
   // Vue plugins
   installVuePlugins(app)
