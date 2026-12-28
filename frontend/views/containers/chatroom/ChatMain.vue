@@ -139,7 +139,7 @@ import sbp from '@sbp/sbp'
 import { mapGetters } from 'vuex'
 import { SPMessage } from '@chelonia/lib/SPMessage'
 import { L, LError } from '@common/common.js'
-import Vue from 'vue'
+import { toRaw } from 'vue'
 import Avatar from '@components/Avatar.vue'
 import Message from './Message.vue'
 import MessageInteractive, { interactiveMessage } from './MessageInteractive.vue'
@@ -842,12 +842,12 @@ export default {
     },
     setContractState (state) {
       state.messages = sortMessages(state.messages)
-      Vue.set(this.messageState, 'contract', state)
+      this.messageState.contract = state
     },
     clearFailureOfDeliveredMessage (state, messageHash) {
       const message = state.messages[findMessageIdx(messageHash, state.messages)]
       if (!message?.hasFailed || message.pending) return
-      Vue.delete(message, 'hasFailed')
+      delete message.hasFailed
       this.releaseFailedMessageAttachments(messageHash)
     },
     // While setMessages is debounced, the rendered list can still be an older
@@ -872,17 +872,20 @@ export default {
       })
     },
     markMessageAsFailed (hasChatroomSwitchedSince, messageHash, attachments) {
-      Vue.delete(this.ephemeral.uploadingAttachments, messageHash)
+      delete this.ephemeral.uploadingAttachments[messageHash]
       return this.updateContractMessage(hasChatroomSwitchedSince, messageHash, 'marking a message as failed', (message) => {
         if (!isUnsentMessage(message)) return
-        Vue.set(message, 'hasFailed', true)
+        message.hasFailed = true
 
         if (attachments?.length > 0 && !this.ephemeral.failedMessagesAttachments[message.hash]) {
           // Attachments are kept so that they can be used again for the next re-attempt.
           this.ephemeral.failedMessagesAttachments[message.hash] = attachments
         }
       }).then(() => {
-        if (this.ephemeral.failedMessagesAttachments[messageHash] !== attachments) {
+        // `toRaw()` on both sides, because Vue 3 returns a proxy when the kept attachments are read back, while
+        // `attachments` is either the original array (first attempt) or that proxy (when resending).
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#toraw
+        if (toRaw(this.ephemeral.failedMessagesAttachments[messageHash]) !== toRaw(attachments)) {
           revokeAttachmentURLs(attachments)
         }
       })
@@ -1024,7 +1027,7 @@ export default {
                 this.setContractState(await sbp('chelonia/in/processMessage', message, this.messageState.contract))
                 temporaryMessage = this.messageState.contract.messages.find((m) => m.hash === message.hash())
                 if (temporaryMessage) {
-                  Vue.set(this.ephemeral.uploadingAttachments, temporaryMessage.hash, true)
+                  this.ephemeral.uploadingAttachments[temporaryMessage.hash] = true
                   removeRetriedMessage()
                 }
               })
@@ -1039,7 +1042,7 @@ export default {
             // NOTE: remove temporary message which is created before uploading attachments
             if (temporaryMessage) {
               const messageHash = temporaryMessage.hash
-              Vue.delete(this.ephemeral.uploadingAttachments, messageHash)
+              delete this.ephemeral.uploadingAttachments[messageHash]
               const messages = this.messageState.contract.messages
               const msgIndex = findMessageIdx(messageHash, messages)
               if (msgIndex < 0) return
@@ -1231,10 +1234,10 @@ export default {
       const showAsResending = (copy) => {
         // A copy that isn't failed anymore was delivered in the meantime
         if (!copy?.hasFailed) return
-        Vue.delete(copy, 'hasFailed')
+        delete copy.hasFailed
         // Also for a failed message that was edited, which is no longer pending,
         // so that it can be marked as failed again
-        Vue.set(copy, 'pending', true)
+        copy.pending = true
       }
       const showCopiesAsResending = () => {
         this.forEachMessageList((messages) => showAsResending(messages[findMessageIdx(message.hash, messages)]))
@@ -1287,7 +1290,7 @@ export default {
       const contractID = this.ephemeral.renderingChatRoomId
       const hasChatroomSwitchedSince = this.hasChatroomSwitchedSince
       const previousText = message.text
-      Vue.set(this.ephemeral.savingEdits, messageHash, true)
+      this.ephemeral.savingEdits[messageHash] = true
 
       sbp('gi.actions/chatroom/editMessage', {
         contractID,
@@ -1317,7 +1320,7 @@ export default {
           closeable: true
         })
       }).finally(() => {
-        if (!hasChatroomSwitchedSince()) Vue.delete(this.ephemeral.savingEdits, messageHash)
+        if (!hasChatroomSwitchedSince()) delete this.ephemeral.savingEdits[messageHash]
       })
     },
     pinToChannel (message) {
@@ -1526,10 +1529,10 @@ export default {
       const { mhash } = this.$route.query
       this.ephemeral.initialScroll.hash = mhash || this.currentChatRoomScrollPosition || readUntilPosition
       this.ephemeral.messagesInitiated = !!messageState.messages.length && (!this.ephemeral.initialScroll.hash || !!messageState.messages.find(m => m.hash === this.ephemeral.initialScroll.hash))
-      Vue.set(this.messageState, 'contract', messageState)
+      this.messageState.contract = messageState
       // At this point, we've not fetched any messages dynamically, so `fetched`
       // is set to false.
-      Vue.set(this.messageState, 'fetched', false)
+      this.messageState.fetched = false
       if (!this.ephemeral.messagesInitiated) {
         try {
           await this.loadMoreMessages(chatRoomID, hasChatroomSwitchedSince)
@@ -1581,7 +1584,7 @@ export default {
       this.ephemeral.initialScroll.hash = null
       this.ephemeral.renderingChatRoomId = null
       this.latestEvents = []
-      Vue.set(this.messageState, 'contract', messageState)
+      this.messageState.contract = messageState
     },
     rerenderEvents (topMessage) {
       if (!this.ephemeral.messagesInitiated) return

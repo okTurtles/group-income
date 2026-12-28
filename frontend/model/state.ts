@@ -8,7 +8,7 @@ import { CHELONIA_RESET, CONTRACTS_MODIFIED, EVENT_HANDLED } from '@chelonia/lib
 import { LOGOUT } from '~/frontend/utils/events.js'
 import { KV_KEYS } from '~/frontend/utils/constants.ts'
 import { ownValue } from '~/frontend/utils/namespaceCache.ts'
-import Vue, { reactive, toRaw } from 'vue'
+import { reactive, toRaw } from 'vue'
 import { createStore } from 'vuex'
 import { cloneDeep, debounce } from 'turtledash'
 import { applyStorageRules } from '~/frontend/model/notifications/utils.ts'
@@ -142,21 +142,21 @@ sbp('sbp/selectors/register', {
     // `isAppIdle` used to be stored as `idleVue.isIdle`, which was set by the 'idle-vue' library.
     // For the Vue 3 upgrade, we replaced the library with our own idleTracker.ts, which is adapted from the library
     // and has only the logic we need.
-    if ('idleVue' in state) Vue.delete(state, 'idleVue')
-    if (!('isAppIdle' in state)) Vue.set(state, 'isAppIdle', false)
+    if ('idleVue' in state) delete state.idleVue
+    if (!('isAppIdle' in state)) state.isAppIdle = false
 
     // Remove orphaned top-level keys left over from the pre-revamp KV plumbing.
     // Their values now live under rootState._kv (mirrored into Vuex by
     // `chelonia/externalStateSetup`). Nothing reads these anymore, but persisted
     // snapshots still carry them, so delete on sight to stop re-persisting them.
     ;['preferences', 'lastLoggedIn', 'kvStoreStatus'].forEach((k) => {
-      if (k in state) Vue.delete(state, k)
+      if (k in state) delete state[k]
     })
     if (state.notifications && 'status' in state.notifications) {
-      Vue.delete(state.notifications, 'status')
+      delete state.notifications.status
     }
     if (state.chatroom && 'unreadMessages' in state.chatroom) {
-      Vue.delete(state.chatroom, 'unreadMessages')
+      delete state.chatroom.unreadMessages
     }
 
     // Fix missing `namespaceLookups`. See issue
@@ -388,7 +388,7 @@ const mutations = {
   // false)
   setCurrentGroupId (state, { contractID: currentGroupId, forceRefresh, isNewlyCreated }) {
     // TODO: unsubscribe from events for all members who are not in this group
-    Vue.set(state, 'currentGroupId', currentGroupId)
+    state.currentGroupId = currentGroupId
     if (!currentGroupId || forceRefresh) {
       // If we're joining a group, we should not react to group membership
       // changes. Instead, we should remain where we are until the join process

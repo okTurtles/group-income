@@ -119,7 +119,6 @@
 </template>
 
 <script>
-import Vue from 'vue'
 import sbp from '@sbp/sbp'
 import { mapGetters } from 'vuex'
 import { L } from '@common/common.js'
@@ -223,10 +222,10 @@ export default {
       e.stopPropagation()
 
       const newOptionId = createRandomId()
-      Vue.set(this.form.options, this.optionCount, {
+      this.form.options[this.optionCount] = {
         id: newOptionId,
         value: ''
-      })
+      }
 
       this.$nextTick(() => {
         const newInputEl = this.$refs.optList?.querySelector('.c-option-item:last-of-type > .input')
@@ -239,10 +238,10 @@ export default {
         const index = this.form.options.findIndex(opt => opt.id === id)
         this.form.options.splice(index, 1)
       } else if (this.optionCount === 1) {
-        Vue.set(this.form.options, 0, {
+        this.form.options[0] = {
           id: createRandomId(),
           value: ''
-        })
+        }
       }
     },
     async submit () {

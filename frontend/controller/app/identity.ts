@@ -3,7 +3,6 @@
 import { GIErrorUIRuntimeError, L, LError, LTags } from '@common/common.js'
 import { cloneDeep } from 'turtledash'
 import sbp from '@sbp/sbp'
-import Vue from 'vue'
 import { Buffer } from 'buffer'
 import { LOGIN, LOGIN_COMPLETE, LOGIN_ERROR, OPEN_MODAL } from '~/frontend/utils/events.js'
 import { Secret } from '@chelonia/lib/Secret'
@@ -81,14 +80,12 @@ sbp('okTurtles.events/on', LOGIN, async ({ identityContractID, encryptionParams,
       // Exclude contracts from the state
         if (state.contracts) {
           Object.keys(state.contracts).forEach(k => {
-          // Vue.delete not needed as the entire object will replace the state
             delete state[k]
           })
         }
         // Augment state with Chelonia state
         Object.keys(cheloniaState.contracts).forEach(k => {
           if (cheloniaState[k]) {
-          // Vue.set not needed as the entire object will replace the state
             state[k] = cheloniaState[k]
           }
         })
@@ -110,26 +107,29 @@ sbp('okTurtles.events/on', LOGIN, async ({ identityContractID, encryptionParams,
       } else {
       // Else, if `state` was not given, just sync add contracts from Chelonia
       // to the current Vuex state
+        // NOTE: `vuexState` is the reactive proxy that Vue 3 creates for the Vuex state, so the UI reacts to the plain
+        // assignments and `delete`s below, including the ones that add or remove keys.
+        // Reference: https://vuejs.org/guide/essentials/reactivity-fundamentals.html#reactive-proxy-vs-original-1
         const state = vuexState
         // Exclude contracts from the state
         if (state.contracts) {
           Object.keys(state.contracts).forEach(k => {
-            Vue.delete(state, k)
+            delete state[k]
           })
         }
         Object.keys(cheloniaState.contracts).forEach(k => {
           if (cheloniaState[k]) {
-            Vue.set(state, k, cheloniaState[k])
+            state[k] = cheloniaState[k]
           }
         })
-        Vue.set(state, 'contracts', cheloniaState.contracts)
+        state.contracts = cheloniaState.contracts
         if (cheloniaState.namespaceLookups) {
-          Vue.set(state, 'namespaceLookups', cheloniaState.namespaceLookups)
+          state.namespaceLookups = cheloniaState.namespaceLookups
         }
         // Seed the KV mirror from the live Chelonia state (see the branch above
         // for why this is needed).
         if (cheloniaState._kv) {
-          Vue.set(state, '_kv', cheloniaState._kv)
+          state._kv = cheloniaState._kv
         }
         // End exclude contracts
         sbp('state/vuex/postUpgradeVerification', state)

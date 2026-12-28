@@ -198,11 +198,13 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 
 ### Step 7: Reactivity
 - `Vue.set`/`Vue.delete` → plain assignment and `delete` (45), then remove leftover `import Vue`.
-- 🔇 Array watchers no longer fire on `push`/`splice` without `deep: true` (tested; compat hides it). Candidates are in the differences file.
-- 🔇 `===` between a stored object and its original is now `false`. `ChatMain.vue` is done (after Step 4). `includes` and `indexOf` still work.
-- Refs inside `v-for`: `PaymentsList.vue:105` calls `.forEach` on one, which now holds a single item. Also check `ToastContainer.vue:107` and `ChatMain.vue`.
+- 🔇 Array watchers no longer fire on `push`/`splice` without `deep: true` (tested; compat hides it). Checked: the only array watcher is `form.filter` in `AppLogs.vue`, and its checkboxes assign a new array.
+- 🔇 `===` between a stored object and its original is now `false`: `ChatMain.vue`, `AppLogs.vue`, `bannerSlots.ts`, `SendArea.vue`. `includes` and `indexOf` still work.
+- Refs inside `v-for` still give an array in Vue 3.5, so nothing to change.
+- Components stored in `data()` need `markRaw`, or Vue makes them reactive and warns: `RecordPaymentsList`, `ButtonDropdownMenu`, `DesignSystem`.
+- 🔇 Mixin `data` is merged shallowly. Checked: the only shared key is `config` in `GroupCreationModal`, whose `steps` replaces the mixin's empty one either way.
 
-*Switches off:* `GLOBAL_SET`, `GLOBAL_DELETE`, `INSTANCE_SET`, `INSTANCE_DELETE`, `GLOBAL_OBSERVABLE`, `WATCH_ARRAY`
+*Switches off:* `GLOBAL_SET`, `GLOBAL_DELETE`, `INSTANCE_SET`, `INSTANCE_DELETE`, `GLOBAL_OBSERVABLE`, `WATCH_ARRAY`, `OPTIONS_DATA_MERGE`
 **Exit:** by hand, failed message and retry, edit, delete, reactions, switching chatrooms. Cypress: group-chat specs, group-paying.
 
 ### Step 8: Render functions, async and functional components
@@ -247,7 +249,7 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 1. Set `MODE: 3` globally first and run everything. This is the real test; removing the package afterwards should change nothing.
 2. Remove `@vue/compat`, `frontend/vue-compat.d.ts`, the `configureCompat()` call in `main.ts` and `compatConfig` in `Gruntfile.js`; alias `vue` to `vue.runtime.esm-bundler.js` (its `__VUE_*__` build flags are already set). Drop the `BUILD` define (`Gruntfile.js:692`) if nothing uses it.
 3. ESLint → the plugin's Vue 3 rules. Check `pug-lint-vue` still works.
-4. Update `AGENTS.md`, `Style-Guide.md`, `Information-Flow.md`, `Getting-Started-frontend.md`.
+4. Update `AGENTS.md`, `Style-Guide.md`, `Information-Flow.md` (it still shows `Vue.set`), `Getting-Started-frontend.md`, and the comments about Vue in `common.js` and `periodicNotifications.ts`.
 5. Record final size and test results against Step 0, and fill in the PM numbers in the spec.
 6. Remove `app.config.warnHandler` from `main.ts`. It only keeps the many compat warnings from freezing the page in development.
 

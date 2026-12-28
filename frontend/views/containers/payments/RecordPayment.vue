@@ -77,7 +77,6 @@ import SvgSuccess from '@svgs/success.svg'
 import { dateToMonthstamp } from '@model/contracts/shared/time.ts'
 import ModalBaseTemplate from '@components/modal/ModalBaseTemplate.vue'
 import RecordPaymentsList from '@containers/payments/RecordPaymentsList.vue'
-import Vue from 'vue'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import BannerSimple from '@components/banners/BannerSimple.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
@@ -158,10 +157,10 @@ export default {
       this.$refs.modal.close()
     },
     updateRecord ({ index, ...data }) {
-      Vue.set(this.form.paymentsToRecord, index, {
+      this.form.paymentsToRecord[index] = {
         ...this.form.paymentsToRecord[index],
         ...data
-      })
+      }
     },
     async submit () {
       const groupCurrency = this.groupMincomeCurrency

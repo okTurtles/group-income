@@ -27,7 +27,7 @@ import { installVError } from './views/utils/vError.ts'
 import { installVFocus } from './views/utils/vFocus.js'
 import { installVSafeHtml } from './views/utils/vSafeHtml.js'
 import hasAllRequiredFeatures from '@model/featureCheck.ts'
-import Vue, { configureCompat, createApp } from 'vue'
+import { configureCompat, createApp } from 'vue'
 import './model/notifications/periodicNotifications.ts'
 import { installVuePlugins } from './utils/init-vue-plugins.js'
 import { installLazyComponents } from './utils/lazyLoadedView.ts'
@@ -96,7 +96,16 @@ async function startApp () {
   }
 
   // Set up event listeners to keep local (Vuex) and Chelonia states in sync
-  sbp('chelonia/externalStateSetup', { stateSelector: 'state/vuex/state', reactiveSet: Vue.set, reactiveDel: Vue.delete })
+  // NOTE: `Reflect.set` and `Reflect.deleteProperty` are the Vue 3 equivalents of `Vue.set()` and `Vue.delete()`, which
+  // were removed because Vue 3 tracks added and deleted keys by itself. Technically, plain `state.a = b` and
+  // `delete state.a` are just as reactive, but we pass these explicitly, rather than relying on Chelonia's defaults,
+  // to make sure that the UI always reacts to the changes Chelonia makes.
+  // Reference: https://v3-migration.vuejs.org/breaking-changes/#removed-apis
+  sbp('chelonia/externalStateSetup', {
+    stateSelector: 'state/vuex/state',
+    reactiveSet: Reflect.set,
+    reactiveDel: Reflect.deleteProperty
+  })
 
   // [SW] The following is be needed to keep namespace registrations in sync
   // between the SW and each tab. It is not needed if everything is running in
@@ -207,9 +216,16 @@ async function startApp () {
   // Reference: https://v3-migration.vuejs.org/migration-build.html#compat-configuration
   configureCompat({
     COMPONENT_V_MODEL: false,
+    GLOBAL_DELETE: false,
+    GLOBAL_OBSERVABLE: false,
+    GLOBAL_SET: false,
+    INSTANCE_DELETE: false,
     INSTANCE_LISTENERS: false,
+    INSTANCE_SET: false,
     OPTIONS_BEFORE_DESTROY: false,
-    OPTIONS_DESTROYED: false
+    OPTIONS_DATA_MERGE: false,
+    OPTIONS_DESTROYED: false,
+    WATCH_ARRAY: false
   })
 
   const app = createApp(App, { initialSyncs, initialSyncFn, syncFn })

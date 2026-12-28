@@ -1538,6 +1538,7 @@ page(
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import sbp from '@sbp/sbp'
 import '@views/utils/ui.ts'
 import Page from '@components/Page.vue'
@@ -1605,7 +1606,10 @@ export default {
             usage: 'Used on text elements'
           }
         ],
-        svgs: [
+        // Vue makes everything in `data()` reactive, but component definitions never change, so they don't need it and
+        // Vue warns about it. `markRaw` tells Vue to leave them as they are.
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#markraw
+        svgs: markRaw([
           {
             component: SvgAccess,
             name: 'SvgAccess',
@@ -1671,7 +1675,7 @@ export default {
             name: 'SvgAttachment',
             sprite: 'Chat'
           }
-        ],
+        ]),
         buttonDropdownMenuOpts: [
           { type: 'header', name: 'Group Members' },
           { type: 'item', id: 'add-new-member', name: 'Add new member', icon: 'comment' },

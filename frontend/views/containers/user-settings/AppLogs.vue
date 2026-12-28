@@ -343,8 +343,11 @@ export default {
       switch (this.form.source) {
         case 'combined': {
           this.ephemeral.ready = false
-          const tempLogs = []
-          this.ephemeral.logs = tempLogs
+          this.ephemeral.logs = []
+          // Read back rather than using the array assigned above, because Vue 3 returns a proxy here, which is never
+          // `===` to the original array.
+          // Reference: https://vuejs.org/guide/essentials/reactivity-fundamentals.html#reactive-proxy-vs-original
+          const tempLogs = this.ephemeral.logs
           sbp('swLogs/get').then((logs) => {
             // This check ensures that we're not working on a stale request
             // If the reference to this.ephemeral.logs has changed, it means
@@ -371,8 +374,11 @@ export default {
         }
         case 'serviceworker': {
           this.ephemeral.ready = false
-          const tempLogs = []
-          this.ephemeral.logs = tempLogs
+          this.ephemeral.logs = []
+          // Read back rather than using the array assigned above, because Vue 3 returns a proxy here, which is never
+          // `===` to the original array.
+          // Reference: https://vuejs.org/guide/essentials/reactivity-fundamentals.html#reactive-proxy-vs-original
+          const tempLogs = this.ephemeral.logs
           sbp('swLogs/get').then((logs) => {
             // This check ensures that we're not working on a stale request
             // If the reference to this.ephemeral.logs has changed, it means

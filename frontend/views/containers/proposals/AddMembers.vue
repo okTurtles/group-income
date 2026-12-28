@@ -47,7 +47,6 @@ proposal-template(
 
 <script>
 import sbp from '@sbp/sbp'
-import Vue from 'vue'
 import { mapState, mapGetters } from 'vuex'
 import { PROPOSAL_INVITE_MEMBER } from '@model/contracts/shared/constants.js'
 import ProposalTemplate from './ProposalTemplate.vue'
@@ -106,7 +105,7 @@ export default {
     },
     addInviteeSlot (e) {
       this.ephemeral.invitesCount += 1
-      Vue.nextTick(() => {
+      this.$nextTick(() => {
         const inviteeSlots = this.$refs.fieldset.getElementsByTagName('label')
         const newInviteeSlot = inviteeSlots[inviteeSlots.length - 1]
         newInviteeSlot && newInviteeSlot.focus()

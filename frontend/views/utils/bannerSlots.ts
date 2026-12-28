@@ -37,7 +37,10 @@ export const emptyBannerSlots = (): BannerSlots => ({ danger: null, connection: 
 export const setSlot = (slots: BannerSlots, slot: BannerSlot, message: string | null | undefined, icon: string, action?: BannerAction | null | undefined): BannerEntry | null | undefined => {
   const entry = message ? (action ? { message, icon, action } : { message, icon }) : null
   slots[slot] = entry
-  return entry
+  // Not `entry` itself: `slots` is reactive in BannerGeneral.vue, so reading the slot returns a Vue proxy, which is
+  // never `===` to the original object. `clearSlots()` compares the returned entry with the slot.
+  // Reference: https://vuejs.org/guide/essentials/reactivity-fundamentals.html#reactive-proxy-vs-original
+  return slots[slot]
 }
 
 // The slots `gi.ui/clearBanner` clears. The other slots have a single owner

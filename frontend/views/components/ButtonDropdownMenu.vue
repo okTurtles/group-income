@@ -18,6 +18,7 @@ menu-parent.c-menu(@select='onItemSelect')
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import {
   MenuParent, MenuContent, MenuTrigger, MenuItem, MenuHeader
 } from '@components/menu'
@@ -68,10 +69,13 @@ export default {
   data () {
     return {
       config: {
-        components: {
+        // Vue makes everything in `data()` reactive, but component definitions never change, so they don't need it and
+        // Vue warns about it. `markRaw` tells Vue to leave them as they are.
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#markraw
+        components: markRaw({
           'item': MenuItem,
           'header': MenuHeader
-        }
+        })
       }
     }
   }

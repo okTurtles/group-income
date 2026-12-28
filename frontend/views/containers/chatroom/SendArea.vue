@@ -305,6 +305,7 @@
 <script>
 import sbp from '@sbp/sbp'
 import { L, LTags } from '@common/common.js'
+import { toRaw } from 'vue'
 import { mapGetters } from 'vuex'
 import emoticonsMixins from './EmoticonsMixins.ts'
 import CreatePoll from './CreatePoll.vue'
@@ -1370,7 +1371,8 @@ export default {
         ? selectMentionOptions(this.memberMentionCandidates, this.allMentionCandidate, keyword, MAX_MENTION_RESULTS)
         : selectMentionOptions(this.channelMentionCandidates, null, keyword, MAX_MENTION_RESULTS)
 
-      const prevOptions = this.ephemeral.segmentInsertion.options
+      // `toRaw()` because Vue 3 wraps the items in proxies when they are read, which are never `===` to `options` items.
+      const prevOptions = toRaw(this.ephemeral.segmentInsertion.options)
       if (options.length !== prevOptions.length || options.some((item, i) => item !== prevOptions[i])) {
         this.ephemeral.segmentInsertion.options = options
       }

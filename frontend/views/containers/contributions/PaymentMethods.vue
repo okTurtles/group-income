@@ -55,7 +55,6 @@ import { setupValidation } from '@view-utils/setupValidation.ts'
 import { L } from '@common/common.js'
 import { maxLength, required } from '@vuelidate/validators'
 import { GROUP_PAYMENT_METHOD_MAX_CHAR } from '@model/contracts/shared/constants.js'
-import Vue from 'vue'
 
 export default {
   name: 'PaymentMethods',
@@ -105,19 +104,19 @@ export default {
 
     if (savedMethodsCount === 0) {
       // set the minimum necessary to show the first empty field.
-      Vue.set(this.form.methods, 0, {
+      this.form.methods[0] = {
         name: 'choose',
         value: ''
-      })
+      }
       return
     }
 
     for (let index = 0; index < savedMethodsCount; index++) {
       const method = this.savedMethods[index]
-      Vue.set(this.form.methods, index, {
+      this.form.methods[index] = {
         name: method.name,
         value: method.value
-      })
+      }
     }
   },
   computed: {
@@ -138,10 +137,10 @@ export default {
       return this.v$.form.methods[index].value.$errors[0]?.$validator || ''
     },
     handleAddMethod () {
-      Vue.set(this.form.methods, this.methodsCount, {
+      this.form.methods[this.methodsCount] = {
         name: 'choose',
         value: ''
-      })
+      }
       this.emitUpdate()
     },
     removeMethod (index) {
@@ -152,10 +151,10 @@ export default {
         this.form.methods.splice(index, 1)
       } else {
         // Reset the method if it's the only one
-        Vue.set(this.form.methods, 0, {
+        this.form.methods[0] = {
           name: 'choose',
           value: ''
-        })
+        }
       }
       this.emitUpdate()
     },

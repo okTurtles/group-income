@@ -1,5 +1,6 @@
 /* eslint-env mocha */
 import assert from 'node:assert/strict'
+import { reactive } from 'vue'
 import { BANNER_SLOTS, clearSlots, emptyBannerSlots, pickBanner, setSlot } from './bannerSlots.ts'
 
 const entry = (message, icon = 'wifi') => ({ message, icon })
@@ -112,6 +113,14 @@ describe('bannerSlots', () => {
     const sync = setSlot(slots, 'transient', 'Loading events from server...', 'wifi')
     clearSlots(slots)
     assert.equal(pickBanner(slots)?.message, 'Loading events from server...')
+    clearSlots(slots, sync)
+    assert.equal(pickBanner(slots), null)
+  })
+
+  it('clears the sync banner when the slots are reactive, as in BannerGeneral', () => {
+    // Reading a slot returns a Vue proxy, which is never `===` to the original entry
+    const slots = reactive(emptyBannerSlots())
+    const sync = setSlot(slots, 'transient', 'Loading events from server...', 'wifi')
     clearSlots(slots, sync)
     assert.equal(pickBanner(slots), null)
   })
