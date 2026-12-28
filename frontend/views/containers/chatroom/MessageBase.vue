@@ -502,6 +502,10 @@ export default {
   .c-pinned-icon {
     width: 2.5rem;
     text-align: right;
+
+    @include until($chat-narrow-screen) {
+      width: $chat-avatar-size-mobile;
+    }
   }
 }
 
@@ -524,6 +528,11 @@ export default {
   pointer-events: none;
   user-select: none;
   opacity: 0;
+
+  @include until($chat-narrow-screen) {
+    width: $chat-avatar-size-mobile;
+    font-size: 0.675rem;
+  }
 }
 
 .c-avatar {
@@ -539,8 +548,8 @@ export default {
   &.is-md {
     @include until($chat-narrow-screen) {
       margin-top: 0.325rem;
-      width: 2.125rem;
-      height: 2.125rem;
+      width: $chat-avatar-size-mobile;
+      height: $chat-avatar-size-mobile;
     }
   }
 }
@@ -639,6 +648,10 @@ export default {
 
     &.should-indent {
       padding-left: 4.25rem;
+
+      @include until($chat-narrow-screen) {
+        padding-left: 3.625rem;
+      }
     }
 
     button.c-truncate-toggle {

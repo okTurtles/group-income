@@ -25,12 +25,15 @@ $size_medium: $size_3;
 $size_large: $size_2;
 $size_extra-large: $size_1;
 
+// misc
 $radius: 3px;
 $radius-large: 5px;
 
 $transitionSpeed: 300ms;
 
 $rightSideWidth: 16.5rem;
+
+$chat-avatar-size-mobile: 2.125rem; // avatar column width in chat messages, below $chat-narrow-screen
 
 // IMPORTANT!
 // This file, and any files included below, cannot contain any CSS
