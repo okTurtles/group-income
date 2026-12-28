@@ -17,7 +17,9 @@ const loadSettings = (): Partial<Record<MediaSetting, number | boolean>> => {
 
 const mediaPlayerMixin = {
   mounted () {
-    this.restoreSettings(['volume', 'muted'])
+    if (!this.isMinimalMode) {
+      this.restoreSettings(['volume', 'muted'])
+    }
   },
   methods: {
     restoreSettings (keys: MediaSetting[]) {
