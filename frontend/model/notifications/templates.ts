@@ -112,7 +112,7 @@ export default ({
     }
   },
   // See `serverMessages.ts`
-  SERVER_MESSAGE ({ message }: { message: ServerMessage, date: string }) {
+  SERVER_MESSAGE ({ message }: { message: ServerMessage }) {
     const isCreditWarning = 'code' in message && message.code === SERVER_MESSAGE_CODE.RUNNING_OUT_OF_CREDITS
     const plaintextBody = 'text' in message
       ? message.text

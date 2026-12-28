@@ -16,30 +16,16 @@ import type { Notification } from '@model/notifications/types.ts'
 import { age } from '@model/notifications/utils.ts'
 import sbp from '@sbp/sbp'
 import { deepEqualJSONType } from 'turtledash'
-import { callWithTimeout } from '../../utils/timers.ts'
-
-const TRANSLATIONS_TIMEOUT = 5e3
 
 // Adds the message to the user's notifications, which also shows it natively,
-// and resolves to its notification. That's the one already there if the same
+// and returns its notification. That's the one already there if the same
 // message came within the last day. The server repeats the credit warning over
-// two weeks, days apart, and each of those is a new one.
-export const addServerMessage = async (message: ServerMessage): Promise<Notification | undefined> => {
-  // It's for whoever is logged in now, and for nobody once they have logged
-  // out, even if someone else has logged in while the translations loaded
-  const identityContractID = sbp('chelonia/rootState').loggedIn?.identityContractID
-  if (!identityContractID) return
-  // A push can wake up the service worker, and its translations may not have
-  // loaded yet. In English is better than not at all.
-  await callWithTimeout(
-    () => sbp('translations/init', navigator.language),
-    TRANSLATIONS_TIMEOUT,
-    'Timed out loading translations'
-  ).catch((e) => {
-    console.warn('[serverMessages] Showing a server message without translations', e)
-  })
+// two weeks, days apart, and each of those is a new one. Called once Chelonia
+// is set up, which waits for the translations (`setupChelonia.ts`).
+export const addServerMessage = (message: ServerMessage): Notification | undefined => {
+  // For whoever is logged in now, and for nobody once they have logged out
   const rootState = sbp('chelonia/rootState')
-  if (rootState.loggedIn?.identityContractID !== identityContractID) return
+  if (!rootState.loggedIn) return
   const find = (): Notification | undefined => rootState.notifications.items.find((item: Notification) =>
     item.type === 'SERVER_MESSAGE' &&
     age(item) < DAYS_MILLIS &&
@@ -58,7 +44,9 @@ export const addServerMessage = async (message: ServerMessage): Promise<Notifica
 }
 
 sbp('okTurtles.events/on', PUBSUB_SERVER_MESSAGE, (_client: unknown, message: ServerMessage) => {
-  addServerMessage(message).catch((e) => {
+  try {
+    addServerMessage(message)
+  } catch (e) {
     console.error('[serverMessages] Error adding a server message', e)
-  })
+  }
 })

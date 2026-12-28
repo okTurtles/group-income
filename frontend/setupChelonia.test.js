@@ -317,13 +317,14 @@ const ageServerMessages = async (days) => {
 
 // One SW lifetime: a cold start woken up by `wake`, until setup is done and
 // state saves have settled.
-const lifetime = async ({ wake, messageListeners, shown, stateWrites }) => {
+const lifetime = async ({ wake, messageListeners, shown, stateWrites, language, stringsDelay }) => {
   const sbp = loadSbp()
   const { SETTING_CHELONIA_STATE } = require(path.join(ROOT, 'frontend/model/database.ts'))
   const { NEW_CHATROOM_SCROLL_POSITION } = require(path.join(ROOT, 'frontend/utils/events.js'))
   const deliver = (data) => {
     messageListeners.forEach((fn) => fn({ data, source: { id: 'tab', postMessage () {} } }))
   }
+  if (language) serveStrings(language, stringsDelay)
 
   require(path.join(ROOT, 'frontend/controller/serviceworkers/sw-primary.ts'))
   deliver({
@@ -341,6 +342,21 @@ const lifetime = async ({ wake, messageListeners, shown, stateWrites }) => {
   await new Promise((resolve) => setTimeout(resolve, 200))
   await sbp('okTurtles.eventQueue/queueEvent', SETTING_CHELONIA_STATE, () => {})
   return { setup, shown, stateWrites }
+}
+
+// The user's language, and a server that answers only with the strings files,
+// after `delay` ms. The first `failures` requests for them fail, like offline.
+const serveStrings = (language, delay, failures = 0) => {
+  Object.defineProperty(navigator, 'language', { value: language, configurable: true })
+  const unreachableFetch = globalThis.fetch
+  globalThis.fetch = (url, ...args) => {
+    const file = /\/assets\/strings\/(\w+\.json)$/.exec(url)?.[1]
+    if (!file) return unreachableFetch(url, ...args)
+    if (failures-- > 0) return Promise.reject(new TypeError('Failed to fetch'))
+    return new Promise((resolve) => {
+      setTimeout(() => resolve(new Response(fs.readFileSync(path.join(ROOT, 'strings', file)))), delay)
+    })
+  }
 }
 
 const waitFor = async (what, condition, timeout = 15e3) => {
@@ -445,25 +461,16 @@ const reconnection = async ({ messageListeners, pages }) => {
 // server one after the other, each `via` 'push' or 'pubsub'. The ones over
 // pubsub are emitted like the pubsub client does, since the server is
 // unreachable.
-const serverMessages = async ({ messageListeners, pushListeners, shown, messages, language, stringsDelay, brokenIndexedDB }) => {
+const serverMessages = async ({ messageListeners, pushListeners, shown, messages, language, stringsDelay, stringsFailures, brokenIndexedDB }) => {
   const sbp = loadSbp()
-  const { PUBSUB_SERVER_MESSAGE } = require('@chelonia/lib/pubsub')
+  const { PUBSUB_ERROR, PUBSUB_SERVER_MESSAGE } = require('@chelonia/lib/pubsub')
   const { PUBSUB_INSTANCE } = require(path.join(ROOT, 'frontend/controller/instance-keys.js'))
   if (brokenIndexedDB) self.indexedDB.open = () => { throw new Error('IndexedDB is broken') }
-  Object.defineProperty(navigator, 'language', { value: language, configurable: true })
-  // The strings files, the only thing this server answers with
-  const unreachableFetch = globalThis.fetch
-  globalThis.fetch = (url, ...args) => {
-    const file = /\/assets\/strings\/(\w+\.json)$/.exec(url)?.[1]
-    if (!file) return unreachableFetch(url, ...args)
-    return new Promise((resolve) => {
-      setTimeout(() => resolve(new Response(fs.readFileSync(path.join(ROOT, 'strings', file)))), stringsDelay)
-    })
-  }
+  serveStrings(language, stringsDelay, stringsFailures)
 
   require(path.join(ROOT, 'frontend/controller/serviceworkers/sw-primary.ts'))
   const steps = []
-  for (const { via, data, switchAccount } of messages) {
+  for (const { via, data, reconnect } of messages) {
     const before = shown.length
     if (via === 'push') {
       // Until this settles, the browser keeps the SW running
@@ -476,11 +483,14 @@ const serverMessages = async ({ messageListeners, pushListeners, shown, messages
     } else {
       const client = () => sbp('okTurtles.data/get', PUBSUB_INSTANCE)
       await waitFor('the pubsub client', client)
+      if (reconnect) {
+        // After a pubsub error, Chelonia is set up again
+        const previous = client()
+        sbp('okTurtles.events/emit', PUBSUB_ERROR)
+        await waitFor('a new pubsub client', () => client() && client() !== previous)
+      }
       sbp('okTurtles.events/emit', PUBSUB_SERVER_MESSAGE, client(), data)
-      // Like Alice logging out and Bob logging in on the same device
-      if (switchAccount) sbp('chelonia/rootState').loggedIn = { identityContractID: BOB }
-      // Until the translations have loaded too
-      await new Promise((resolve) => setTimeout(resolve, 200 + (stringsDelay ?? 0)))
+      await new Promise((resolve) => setTimeout(resolve, 200))
     }
     steps.push(shown.slice(before))
   }
@@ -555,7 +565,7 @@ const runJob = ({ job, idbDir, wake, seedOptions, pages, ...options }) => {
   if (job === 'serverMessages') return serverMessages({ messageListeners, pushListeners, shown, ...options })
   if (job === 'authorizedSubs') return authorizedSubs()
   if (job === 'loginCalls') return loginCalls()
-  return lifetime({ wake, messageListeners, shown, stateWrites })
+  return lifetime({ wake, messageListeners, shown, stateWrites, ...options })
 }
 
 // ---------------------------------------------------------------------------
@@ -590,8 +600,8 @@ if (!isMainThread) {
     let idbDir
     const seedSession = (seedOptions) => runInWorker({ job: 'seed', idbDir, seedOptions })
     const loadSavedState = () => runInWorker({ job: 'read', idbDir })
-    const startServiceWorker = async (wake) => {
-      const result = await runInWorker({ job: 'lifetime', idbDir, wake })
+    const startServiceWorker = async (wake, options) => {
+      const result = await runInWorker({ job: 'lifetime', idbDir, wake, ...options })
       assert.equal(result.setup, 'ready', 'the SW finished setting up')
       return result
     }
@@ -615,6 +625,13 @@ if (!isMainThread) {
 
       const second = await startServiceWorker('ping')
       assert.deepEqual(second.shown, [], 'restarting the SW shows no notification again')
+    })
+
+    it("shows the notifications due when the SW starts in the user's language (#2897)", async function () {
+      await seedSession()
+      const { shown } = await startServiceWorker('ping', { language: 'fr-FR', stringsDelay: 1000 })
+      assert.equal(shown.filter(isNearDistributionEnd).length, 0, 'none in English')
+      assert.equal(shown.filter((n) => n.body.startsWith("Il reste moins d'une semaine")).length, 1)
     })
 
     it('never overwrites the saved state before restoring it, even if a tab event wakes up the SW', async function () {
@@ -737,10 +754,12 @@ if (!isMainThread) {
       assert.ok(shown.length > 0 && shown.every(({ title }) => title === 'Warning'))
     })
 
-    it('does not give it to the next user who logs in while the translations load', async function () {
-      const { steps, items } = await receive([{ via: 'pubsub', data: CREDITS, switchAccount: true }], { language: 'fr-FR', stringsDelay: 1000 })
-      assert.deepEqual(steps, [[]])
-      assert.deepEqual(items, [])
+    it('loads the translations when it connects again, if they could not load before', async function () {
+      const { items } = await receive([
+        { via: 'pubsub', data: { text: 'Hello' } }, { via: 'pubsub', data: CREDITS, reconnect: true }
+      ], { language: 'fr-FR', stringsFailures: 1 })
+      assert.equal(items.find(({ data }) => data.message.text).title, 'Message from the server')
+      assert.equal(items.find(({ data }) => data.message.code).title, 'Avertissement')
     })
 
     it('shows nothing once the user has logged out', async function () {

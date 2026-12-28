@@ -20,6 +20,7 @@ import { SETTING_CHELONIA_STATE, SETTING_CURRENT_USER } from './model/database.t
 import { JOURNAL_REDACTIONS } from './model/journal/redactions.ts'
 import { clearStaleJournals } from './model/journal/migration.ts'
 import { PUBSUB_MAX_RECONNECTION_DELAY } from './utils/constants.ts'
+import { callWithTimeout } from './utils/timers.ts'
 import { CHATROOM_USER_STOP_TYPING, CHATROOM_USER_TYPING, CHELONIA_STATE_MODIFIED, CONNECTION_STATUS_CHANGED, LOGGING_OUT, LOGIN_COMPLETE, LOGOUT, SERIOUS_ERROR } from './utils/events.js'
 
 // This module runs in both a browser window and the service worker, so `self` is
@@ -562,6 +563,21 @@ const connectAndSync = () => {
   syncLoggedInContracts()
 }
 
+// Notifications are put into words where Chelonia runs, so the service worker
+// needs the user's language too, and a push can wake it up with no page open.
+// Waited for before restoring the session and connecting, which bring the
+// events that make notifications, but not for long, since the app has to work
+// offline too: English is better than nothing. It does nothing once they have
+// loaded, and tries again on the next setup if they haven't.
+const TRANSLATIONS_TIMEOUT = 5e3
+const loadTranslations = () => callWithTimeout(
+  () => sbp('translations/init', navigator.language),
+  TRANSLATIONS_TIMEOUT,
+  'Timed out loading translations'
+).catch((e) => {
+  console.warn('[setupChelonia] Going on without translations', e)
+})
+
 // This implements a 'singleton promise' or 'lazy intialization' of setupChelonia.
 // The idea is that `setupChelonia` be called only once, regardless of how many
 // actual invocations actually happen (unless the last invocation resolved
@@ -583,7 +599,7 @@ export default ((() => {
   }
   const singletonFn = () => {
     if (!promise) {
-      promise = ensureInitialized().then(connectAndSync).catch((e) => {
+      promise = loadTranslations().then(ensureInitialized).then(connectAndSync).catch((e) => {
         console.error('[setupChelonia] Error during chelonia setup', e)
         promise = undefined // Reset on error
         throw e // Re-throw the error

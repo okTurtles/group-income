@@ -28,7 +28,7 @@
               avatar-user(:contractID='item.avatarUserID' size='md')
               i(v-if='item.icon' :class='`icon-${item.icon} ${iconBg(item.level)}`')
             span.c-item-content
-              span.c-item-text(v-safe-html='swapMemberMention(item.body)')
+              span.c-item-text(v-safe-html='itemText(item)')
               span.c-item-date.has-text-1.has-text-small {{ ageTag(item) }}
 </template>
 
@@ -108,8 +108,10 @@ export default {
     markAsRead (item) {
       sbp('gi.notifications/markAsRead', item)
     },
-    swapMemberMention (text) {
-      return swapMentionIDForDisplayname(text, {
+    itemText (item) {
+      // The server's admin wrote it, and it's shown as it is
+      if (item.type === 'SERVER_MESSAGE') return item.body
+      return swapMentionIDForDisplayname(item.body, {
         escaped: false,
         forChat: false
       })

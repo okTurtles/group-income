@@ -362,9 +362,6 @@ sbp('okTurtles.events/on', NOTIFICATION_TYPE.VERSION_INFO, (versionInfo) => {
 })
 
 sbp('okTurtles.data/set', 'API_URL', self.location.origin)
-// Notifications are put into words here, not in the tabs, so the SW needs the
-// user's language too. The setup doesn't wait for it: it has to work offline.
-sbp('translations/init', navigator.language)
 setupRootState()
 const setupPromise = setupChelonia().then(() => {
   // `chelonia/kv/*` selectors are now registered; safe to declare slots.

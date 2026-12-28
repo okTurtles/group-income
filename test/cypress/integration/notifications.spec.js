@@ -387,13 +387,16 @@ describe('Notifications - markAsUnread and markAllAsUnread', () => {
     })
   })
 
-  it("shows the server admin's text as it is, not as HTML", () => {
+  it("shows the server admin's text as it is, not as HTML or mentions", () => {
     cy.window().its('sbp').then(sbp => {
-      emitPrivateNotifications([serverMessage], sbp)
+      // How a mention of the user looks in a chat message
+      const mention = `@${sbp('state/vuex/state').loggedIn.identityContractID}`
+      const text = `${serverMessage.data.message.text}, ${mention}`
+      emitPrivateNotifications([{ ...serverMessage, data: { ...serverMessage.data, message: { text } } }], sbp)
       cyCheckBellsBadge(1)
       openNotificationCard()
       cy.get('.c-item-text').first().should(([el]) => {
-        expect(el.innerText).to.equal(serverMessage.data.message.text)
+        expect(el.innerText).to.equal(text)
       })
     })
   })
