@@ -195,6 +195,11 @@ export default {
   background: $primary_2;
   flex-shrink: 0;
 
+  @include until($chat-narrow-screen) {
+    width: $chat-avatar-size-mobile;
+    height: $chat-avatar-size-mobile;
+  }
+
   &.is-warning {
     background-color: $warning_2;
   }

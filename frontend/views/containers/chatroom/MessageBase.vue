@@ -422,8 +422,6 @@ export default {
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";
 
-$avatar-size-mobile: 2.125rem;
-
 .c-message {
   padding: 0.5rem 1rem;
   scroll-margin: 20px;
@@ -506,7 +504,7 @@ $avatar-size-mobile: 2.125rem;
     text-align: right;
 
     @include until($chat-narrow-screen) {
-      width: $avatar-size-mobile;
+      width: $chat-avatar-size-mobile;
     }
   }
 }
@@ -532,7 +530,7 @@ $avatar-size-mobile: 2.125rem;
   opacity: 0;
 
   @include until($chat-narrow-screen) {
-    width: $avatar-size-mobile;
+    width: $chat-avatar-size-mobile;
     font-size: 0.675rem;
   }
 }
@@ -550,8 +548,8 @@ $avatar-size-mobile: 2.125rem;
   &.is-md {
     @include until($chat-narrow-screen) {
       margin-top: 0.325rem;
-      width: $avatar-size-mobile;
-      height: $avatar-size-mobile;
+      width: $chat-avatar-size-mobile;
+      height: $chat-avatar-size-mobile;
     }
   }
 }

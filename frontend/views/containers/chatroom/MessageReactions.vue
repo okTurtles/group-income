@@ -84,6 +84,10 @@ export default {
   display: flex;
   flex-wrap: wrap;
 
+  @include until($chat-narrow-screen) {
+    padding-left: $chat-avatar-size-mobile + 0.5rem; // avatar + gap
+  }
+
   &.for-type-poll {
     @include phone {
       padding-left: 0;
