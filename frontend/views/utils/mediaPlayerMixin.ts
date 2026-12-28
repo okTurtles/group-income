@@ -17,6 +17,7 @@ const loadSettings = (): Partial<Record<MediaSetting, number | boolean>> => {
 
 const mediaPlayerMixin = {
   mounted () {
+    // The minimal player has no mute/volume controls, so a restored mute couldn't be undone.
     if (!this.isMinimalMode) {
       this.restoreSettings(['volume', 'muted'])
     }
