@@ -565,6 +565,10 @@ module.exports = (grunt) => {
     const done = this.async()
     const command = grunt.option('browser') === 'debug' ? 'open' : 'run'
 
+    // Run the browser in 'en-US' whatever the OS language is. test/cypress/support/index.js only overrides
+    // `navigator.languages` in the page, not in the service worker, which creates e.g. the notifications.
+    process.env.ELECTRON_EXTRA_LAUNCH_ARGS ??= '--lang=en-US'
+
     // https://docs.cypress.io/guides/guides/module-api.html
     const options = {
       run: {
