@@ -422,6 +422,8 @@ export default {
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";
 
+$avatar-size-mobile: 2.125rem;
+
 .c-message {
   padding: 0.5rem 1rem;
   scroll-margin: 20px;
@@ -524,6 +526,11 @@ export default {
   pointer-events: none;
   user-select: none;
   opacity: 0;
+
+  @include until($chat-narrow-screen) {
+    width: $avatar-size-mobile;
+    font-size: 0.675rem;
+  }
 }
 
 .c-avatar {
@@ -539,8 +546,8 @@ export default {
   &.is-md {
     @include until($chat-narrow-screen) {
       margin-top: 0.325rem;
-      width: 2.125rem;
-      height: 2.125rem;
+      width: $avatar-size-mobile;
+      height: $avatar-size-mobile;
     }
   }
 }
