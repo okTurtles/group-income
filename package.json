@@ -1,6 +1,6 @@
 {
   "name": "group-income",
-  "version": "2.9.3",
+  "version": "2.9.4",
   "private": true,
   "description": "Group Income is a decentralized and private (end-to-end encrypted) financial safety net for you and your friends.",
   "scripts": {
@@ -149,7 +149,7 @@
     "@babel/runtime": "7.23.8",
     "@chelonia/cli": "3.6.1",
     "@chelonia/crypto": "1.0.1",
-    "@chelonia/lib": "2.2.1",
+    "@chelonia/lib": "2.2.2",
     "@chelonia/multiformats": "1.0.0",
     "@chelonia/serdes": "1.0.1",
     "@sbp/okturtles.data": "0.1.7",
