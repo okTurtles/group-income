@@ -504,6 +504,10 @@ $avatar-size-mobile: 2.125rem;
   .c-pinned-icon {
     width: 2.5rem;
     text-align: right;
+
+    @include until($chat-narrow-screen) {
+      width: $avatar-size-mobile;
+    }
   }
 }
 
@@ -646,6 +650,10 @@ $avatar-size-mobile: 2.125rem;
 
     &.should-indent {
       padding-left: 4.25rem;
+
+      @include until($chat-narrow-screen) {
+        padding-left: 3.625rem;
+      }
     }
 
     button.c-truncate-toggle {
