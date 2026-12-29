@@ -38,15 +38,15 @@ function removeListener (el: HTMLElement) {
 }
 
 export const onClickaway = {
-  bind (el: HTMLElement, binding: any) {
+  beforeMount (el: HTMLElement, binding: any) {
     addListener(el, binding.value)
   },
-  update (el: HTMLElement, binding: any) {
+  updated (el: HTMLElement, binding: any) {
     if (binding.value === binding.oldValue) return
     removeListener(el)
     addListener(el, binding.value)
   },
-  unbind (el: HTMLElement) {
+  unmounted (el: HTMLElement) {
     removeListener(el)
   }
 }

@@ -217,6 +217,7 @@ async function startApp () {
     COMPONENT_ASYNC: false,
     COMPONENT_FUNCTIONAL: false,
     COMPONENT_V_MODEL: false,
+    CUSTOM_DIR: false,
     GLOBAL_DELETE: false,
     GLOBAL_OBSERVABLE: false,
     GLOBAL_SET: false,

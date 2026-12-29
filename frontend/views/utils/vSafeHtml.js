@@ -57,7 +57,7 @@ const transform = (el, binding) => {
 
 export function installVSafeHtml (app) {
   app.directive('safe-html', {
-    bind: transform,
-    update: transform
+    beforeMount: transform,
+    updated: transform
   })
 }

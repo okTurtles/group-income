@@ -22,13 +22,12 @@ import type { App } from 'vue'
 //         )
 
 export function installVError (app: App) {
-  // `as any` because these are Vue 2's hook names, which Vue 3's types don't know.
   app.directive('error', {
-    inserted (el, binding) {
+    mounted (el, binding) {
       if (!binding.arg) {
         throw new Error(`v-error: missing argument on ${el.outerHTML}`)
       }
-      if (!binding.instance.v$.form[binding.arg]) {
+      if (!(binding.instance as any).v$.form[binding.arg]) {
         throw new Error(`v-error: vuelidate doesn't have validation for ${binding.arg}`)
       }
       const opts = binding.value || {}
@@ -39,8 +38,8 @@ export function installVError (app: App) {
       pErr.classList.add('error', 'is-hidden')
       el.insertAdjacentElement('afterend', pErr)
     },
-    update (el, binding) {
-      const field = binding.instance.v$.form[binding.arg]
+    updated (el, binding) {
+      const field = (binding.instance as any).v$.form[binding.arg]
       // While an async rule is running, the field isn't known to be invalid yet.
       if (field.$error && !field.$pending) {
         // $errors also has the errors of nested fields. The name of a rule is its error message.
@@ -51,8 +50,8 @@ export function installVError (app: App) {
         el.nextElementSibling.classList.add('is-hidden')
       }
     },
-    unbind (el) {
+    unmounted (el) {
       el.nextElementSibling.remove()
     }
-  } as any)
+  })
 }

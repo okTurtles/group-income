@@ -58,7 +58,7 @@ export default {
   // TODO move this into slider component if we have more than one
   directives: {
     observer: {
-      inserted: (el, { value, arg }) => {
+      mounted: (el, { value, arg }) => {
         try {
           const io = new window.IntersectionObserver( // Intersection Observer API: https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API
             (elements) => {
@@ -78,7 +78,7 @@ export default {
           console.error(error.message, '\n polyfill: https://github.com/w3c/IntersectionObserver')
         }
       },
-      unbind (el) {
+      unmounted (el) {
         el.giUnbind()
       }
     }

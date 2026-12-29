@@ -264,7 +264,7 @@ export default {
     // it's appended to the 'div.l-page' page element, away from every other elements
     // so no element CSS can influence tooltip styles (position, size)
     appendToBody: {
-      inserted (el, bindings) {
+      mounted (el, bindings) {
         document.body.appendChild(el)
 
         const $this = bindings.instance // Vue component instance
@@ -301,7 +301,7 @@ export default {
           $this.focusEl(el)
         }
       },
-      unbind (el, bindings) {
+      unmounted (el, bindings) {
         const $this = bindings.instance
         if (el.parentNode) {
           el.parentNode.removeChild(el)
@@ -317,7 +317,7 @@ export default {
       }
     },
     anchorToTrigger: {
-      inserted (el, bindings) {
+      mounted (el, bindings) {
         const $this = bindings.instance
         if ($this.triggerElementSelector) {
           // Append the tooltip to a particular element (which is specified by a selector)
@@ -326,7 +326,7 @@ export default {
 
         $this.adjustPosition()
       },
-      unbind (el) {
+      unmounted (el) {
         // Vue only removes the tooltip from where it was originally rendered, so once it's been
         // moved into the trigger element above, we have to remove it ourselves.
         el.remove()

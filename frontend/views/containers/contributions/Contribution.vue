@@ -194,7 +194,7 @@ export default {
   },
   directives: {
     focus: {
-      inserted (el, binding, vnode) {
+      mounted (el, binding, vnode) {
         // This was the only working way I've found to set "contribution" as defaultValue
         if (binding.value) { el.value = binding.value }
         el.focus()

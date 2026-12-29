@@ -222,6 +222,9 @@ Compat has a switch per feature. **When a step finishes a category, turn its swi
 
 *Switch off:* `CUSTOM_DIR`
 
+### Step 10: Vuelidate
+Moved to Step 3b and done there. The number is kept so the steps still match the spec.
+
 ### Step 11: Router cleanup
 - A cancelled or repeated `push` now **resolves** with a failure instead of rejecting (tested), so `logExceptNavigationDuplicated` and `ignoreWhenNavigationCancelled` never run. Remove or rework them.
 - `GroupJoinModal.vue:92` calls `history.pushState(null, …)`, which drops the state router 4 keeps there. Use `router.replace`.

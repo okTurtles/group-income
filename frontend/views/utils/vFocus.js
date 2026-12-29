@@ -2,7 +2,7 @@
 export function installVFocus (app) {
   app.directive('focus', {
     // When the bound element is inserted into the DOM...
-    inserted: (el, args) => {
+    mounted: (el, args) => {
       // Focus the element
       if (!args || args.value !== false) el.focus()
     }
