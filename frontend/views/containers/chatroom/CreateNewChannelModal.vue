@@ -146,7 +146,7 @@ export default {
   },
   computed: {
     ...mapState(['currentGroupId']),
-    ...mapGetters(['groupSettings', 'groupChatRooms']),
+    ...mapGetters(['groupSettings', 'groupChatRooms', 'currentChatRoomId']),
     maxNameCharacters () {
       return CHATROOM_NAME_LIMITS_IN_CHARS
     },
@@ -200,7 +200,7 @@ export default {
       const { name, description } = this.form
       try {
         this.$refs.formMsg.clean()
-        await sbp('gi.app/group/addAndJoinChatRoom', {
+        const chatRoomID = await sbp('gi.app/group/addAndJoinChatRoom', {
           contractID: this.currentGroupId,
           data: {
             attributes: {
@@ -211,7 +211,20 @@ export default {
             }
           }
         })
-        this.close()
+
+        if (this.currentChatRoomId === chatRoomID) {
+          // At this point, the app's state has already switched to the new chatroom, but the navigation
+          // to it is still pending (push in vue-router 4 is async).
+          // Running the modal's close() here would start another navigation and cancel it.
+          // So instead, run router.replace() to navigate to the new chatroom.
+          // The new url here has no `modal` query, so this also closes the modal.
+          this.$router.replace({
+            name: 'GroupChatConversation',
+            params: { chatRoomID }
+          }).catch(console.error)
+        } else {
+          this.close()
+        }
       } catch (e) {
         this.$refs.formMsg.danger(L('Failed to create chat channel. {reportError}', LError(e)))
       }

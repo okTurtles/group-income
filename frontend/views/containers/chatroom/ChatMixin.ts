@@ -154,9 +154,17 @@ const ChatMixin: any = {
     }
   },
   watch: {
-    'currentChatRoomId' (to: string, from: string) {
-      if (to) {
-        this.redirectChat(to)
+    'currentChatRoomId': {
+      // Redirect as soon as the chatroom changes.
+      // The default 'pre' flush mode would run the watcher a bit later, so when some code
+      // switches the group and then navigates away (e.g. clicking a payment notification),
+      // this redirect would come last and cancel that navigation.
+      // 'sync' here ensures the chatroom redirection happens in the correct order in such cases.
+      flush: 'sync',
+      handler (to: string, from: string) {
+        if (to) {
+          this.redirectChat(to)
+        }
       }
     },
     'ourGroupDirectMessages': {

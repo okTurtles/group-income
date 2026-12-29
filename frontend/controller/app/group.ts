@@ -71,6 +71,20 @@ sbp('okTurtles.events/on', ERROR_JOINING_CHATROOM, ({ identityContractID, groupC
   })
 })
 
+// Clicking a notification sometimes switches to another group first
+// (e.g. clicking a 'Mincome changed' notification for group B while in group A).
+// If the group chat page is open at that point, the redirect to the new group's
+// chatroom (see ChatMixin.ts) conflicts with opening a modal, which also involves router.push(),
+// and it leads to a bug where the URL stays on the previous group's chatroom.
+// To avoid this conflict, this helper leaves the chatroom for the dashboard.
+// Call it after switching the group and before opening the modal.
+const navigateToDashboardIfInChatroom = async () => {
+  const router = sbp('controller/router')
+  if (router.currentRoute.value.path.startsWith('/group-chat')) {
+    await router.push('/dashboard').catch(console.error)
+  }
+}
+
 // handle incoming group-related events that are sent from the service worker
 sbp('okTurtles.events/on', JOINED_GROUP, ({ identityContractID, groupContractID }) => {
   const rootState = sbp('state/vuex/state')
@@ -169,10 +183,11 @@ export default (sbp('sbp/selectors/register', {
       sbp('okTurtles.events/emit', OPEN_MODAL, 'AddMembers')
     }
   },
-  'gi.app/group/checkAndSeeProposal': function ({ contractID, data }: GIActionParams) {
+  'gi.app/group/checkAndSeeProposal': async function ({ contractID, data }: GIActionParams) {
     const rootGetters = sbp('state/vuex/getters')
     const rootState = sbp('state/vuex/state')
-    if (rootState.currentGroupId !== contractID) {
+    const shouldSwitchGroup = rootState.currentGroupId !== contractID
+    if (shouldSwitchGroup) {
       sbp('state/vuex/commit', 'setCurrentGroupId', { contractID })
     }
 
@@ -181,6 +196,7 @@ export default (sbp('sbp/selectors/register', {
     if (openProposalIds.includes(data.proposalHash)) {
       sbp('controller/router').push('/dashboard#proposals')
     } else {
+      if (shouldSwitchGroup) await navigateToDashboardIfInChatroom()
       sbp('okTurtles.events/emit', OPEN_MODAL, 'PropositionsAllModal', { targetProposal: data.proposalHash })
     }
   },
@@ -188,6 +204,7 @@ export default (sbp('sbp/selectors/register', {
     const rootState = sbp('state/vuex/state')
     if (rootState.currentGroupId !== contractID) {
       sbp('state/vuex/commit', 'setCurrentGroupId', { contractID })
+      await navigateToDashboardIfInChatroom()
     }
     const promptOptions = data.increased
       ? {
