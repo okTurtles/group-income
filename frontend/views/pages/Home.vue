@@ -77,7 +77,6 @@ import ButtonSubmit from '@components/ButtonSubmit.vue'
 import RenderMessageWithMarkdown from '@containers/chatroom/chat-mentions/RenderMessageWithMarkdown.ts'
 import SvgCreateGroup from '@svgs/create-group.svg'
 import SvgJoinGroup from '@svgs/join-group.svg'
-import { ignoreWhenNavigationCancelled } from '~/frontend/views/utils/misc.ts'
 
 export default {
   name: 'Home',
@@ -126,8 +125,8 @@ export default {
   },
   mounted () {
     this.ephemeral.seenWelcomeScreen = this.seenWelcomeScreen
-    if (this.isLoggedIn && this.currentGroupId) {
-      this.navigateToGroupPage()
+    if (this.isLoggedIn && (this.currentGroupId || this.$route.query.next)) {
+      this.navigateAfterLogin()
     } else if (this.$route.query.next) {
       this.openModal('LoginModal')
     }
@@ -139,7 +138,7 @@ export default {
     openModal (mode) {
       sbp('okTurtles.events/emit', OPEN_MODAL, mode)
     },
-    navigateToGroupPage () {
+    navigateAfterLogin () {
       // NOTE:
       // When browser refresh is triggered, there is an issue that Vue router prematurely decides ('loginGuard' there) that
       // the user is not signed in when in actual reality user-login is still being processed and then
@@ -148,7 +147,7 @@ export default {
       // so that the user stays in the same page after the browser refresh.
       // (Related GH issue: https://github.com/okTurtles/group-income/issues/1830)
       const path = this.$route.query.next ?? (this.ephemeral.seenWelcomeScreen ? '/dashboard' : '/pending-approval')
-      this.$router.push(path).catch(e => ignoreWhenNavigationCancelled(e, path))
+      this.$router.push(path).catch(console.error)
     },
     checkPwaInstallability () {
       this.ephemeral.showPwaPromo = sbp('service-worker/check-pwa-installability')
@@ -166,12 +165,15 @@ export default {
       // welcome screen hasn't been approved
       this.ephemeral.seenWelcomeScreen = this.seenWelcomeScreen
       if (to && this.isLoggedIn) {
-        this.navigateToGroupPage()
+        this.navigateAfterLogin()
       }
     },
     isLoggedIn (to) {
-      if (to && this.currentGroupId) {
-        this.navigateToGroupPage()
+      // After a browser refresh, this page can open `LoginModal` before the user's session is restored (see the note in
+      // `navigateAfterLogin()`). A user without a group has to be taken to `next` too, otherwise that modal stays open
+      // even though they are logged in.
+      if (to && (this.currentGroupId || this.$route.query.next)) {
+        this.navigateAfterLogin()
       }
     }
   }

@@ -1,6 +1,5 @@
 import sbp from '@sbp/sbp'
 import { mapGetters, mapState } from 'vuex'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 import { L } from '@common/common.js'
 
 const DMMixin: any = {
@@ -69,7 +68,7 @@ const DMMixin: any = {
       this.$router.push({
         name: 'GroupChatConversation',
         params: { chatRoomID }
-      }).catch(logExceptNavigationDuplicated)
+      }).catch(console.error)
     }
   }
 }

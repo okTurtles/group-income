@@ -89,7 +89,11 @@ export default {
     },
     updateIndicator (i) {
       this.ephemeral.indicator = i
-      history.pushState(null, null, `#${this.config[i]}`)
+      // Vue Router keeps its own data in `history.state`, so the URL must be changed through the router rather than
+      // with `history.pushState()`. `query` has to be passed too, otherwise '?modal=GroupJoinModal' would be dropped
+      // from the URL and the modal would close.
+      // (reference: https://router.vuejs.org/guide/migration/#Usage-of-history-state)
+      this.$router.replace({ query: this.$route.query, hash: `#${this.config[i]}` }).catch(console.error)
     }
   }
 }

@@ -24,7 +24,6 @@ import sbp from '@sbp/sbp'
 import { mapState } from 'vuex'
 import ModalBaseTemplate from '@components/modal/ModalBaseTemplate.vue'
 import NotificationList from './NotificationList.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
 export default {
   name: 'NotificationModal',
@@ -44,7 +43,7 @@ export default {
   },
   methods: {
     clickSettings () {
-      this.$router.push({ path: '/user-settings/notifications' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/notifications' }).catch(console.error)
     },
     markAllNotificationsAsRead () {
       sbp('gi.notifications/markAllAsRead', this.currentGroupId)

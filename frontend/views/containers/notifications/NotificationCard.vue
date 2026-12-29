@@ -35,7 +35,6 @@ import { mapState, mapGetters } from 'vuex'
 import ModalClose from '@components/modal/ModalClose.vue'
 import Tooltip from '@components/Tooltip.vue'
 import NotificationList from './NotificationList.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
 export default {
   name: 'NotificationCard',
@@ -49,7 +48,7 @@ export default {
       this.$refs.tooltip.toggle()
     },
     handleSettingsClick () {
-      this.$router.push({ path: '/user-settings/notifications' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/notifications' }).catch(console.error)
       this.toggleTooltip()
     },
     markAllNotificationsAsRead () {

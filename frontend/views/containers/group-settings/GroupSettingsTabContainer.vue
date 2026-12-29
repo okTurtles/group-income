@@ -10,7 +10,6 @@
 </template>
 
 <script>
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 import UpdateGroupProfile from './UpdateGroupProfile.vue'
 import UpdateGroupCurrency from './UpdateGroupCurrency.vue'
 import InvitationsTable from './InvitationsTable.vue'
@@ -37,7 +36,7 @@ export default {
   },
   methods: {
     backToMenu () {
-      this.$router.push({ name: 'GroupSettings' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ name: 'GroupSettings' }).catch(console.error)
     }
   },
   watch: {

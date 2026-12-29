@@ -2,7 +2,7 @@ import sbp from '@sbp/sbp'
 import { h } from 'vue'
 import { L } from '@common/common.js'
 import { renderMarkdown } from '@view-utils/markdown-utils.ts'
-import { validateURL, logExceptNavigationDuplicated } from '@view-utils/misc.ts'
+import { validateURL } from '@view-utils/misc.ts'
 import { OPEN_TOUCH_LINK_HELPER } from '@utils/events.js'
 import { htmlStringToDomObjectTree } from './chat-mentions-utils.ts'
 import RenderMessageText from './RenderMessageText.vue'
@@ -59,7 +59,7 @@ const RenderMessageWithMarkdown: any = {
               class: 'link',
               href: routerOptions.href,
               onClick: (e) => {
-                routerOptions.route && this.$router.push(routerOptions.route).catch(logExceptNavigationDuplicated)
+                routerOptions.route && this.$router.push(routerOptions.route).catch(console.error)
                 e?.preventDefault()
               },
               onTouchhold: (e) => {

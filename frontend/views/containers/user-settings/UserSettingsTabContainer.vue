@@ -13,7 +13,6 @@
 </template>
 
 <script>
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 import UserProfile from './UserProfile.vue'
 import NotificationSettings from './NotificationSettings.vue'
 import AppearanceSettings from './appearance/AppearanceSettings.vue'
@@ -40,7 +39,7 @@ export default {
   },
   methods: {
     backToMenu () {
-      this.$router.push({ name: 'UserSettings' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ name: 'UserSettings' }).catch(console.error)
     }
   },
   watch: {

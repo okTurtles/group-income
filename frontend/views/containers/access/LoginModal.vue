@@ -39,10 +39,11 @@ export default {
   },
   methods: {
     onPostSubmit () {
+      // Closing the modal also navigates, to remove the modal's query from the URL. Vue Router navigations are
+      // asynchronous and a new one cancels the pending one, so `push()` must come before close().
+      const next = this.$route.query.next ?? '/'
       this.$refs.modal.close()
-      // `next` can have its own query and hash, which `push({ path })` would ignore.
-      const { path, query, hash } = this.$router.resolve(this.$route.query.next ?? '/')
-      this.$router.push({ path, query: { ...query, ...this.$route.query }, hash }).catch(() => {})
+      this.$router.push(next).catch(console.error)
     },
     onLoginStatusChange (status) {
       switch (status) {

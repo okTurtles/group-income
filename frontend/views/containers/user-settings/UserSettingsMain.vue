@@ -82,7 +82,6 @@
 import sbp from '@sbp/sbp'
 import { OPEN_MODAL } from '@utils/events.js'
 import UserSettingsTabMenuItem from './UserSettingsTabMenuItem.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
 export default {
   name: 'UserSettingsMain',
@@ -131,7 +130,7 @@ export default {
       }
     },
     onAcknowledgementsClick () {
-      this.$router.push({ path: '/user-settings/acknowledgements' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/acknowledgements' }).catch(console.error)
     },
     async handleLogout () {
       try {

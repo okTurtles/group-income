@@ -81,7 +81,6 @@ import { EXPORT_JSON_INDENT } from '@model/journal/exportSize.ts'
 import { omit } from 'turtledash'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 import { requestConnectionStatus } from '~/frontend/controller/connectionStatus.ts'
 import { exportedConnection } from './exportedConnection.ts'
 
@@ -228,7 +227,7 @@ export default {
       }
     },
     openTroubleshooting () {
-      this.$router.push({ path: '/user-settings/troubleshooting' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/troubleshooting' }).catch(console.error)
     },
     async downloadOrShareLogs () {
       let actionType = this.ephemeral.useWebShare ? 'share' : 'download'
