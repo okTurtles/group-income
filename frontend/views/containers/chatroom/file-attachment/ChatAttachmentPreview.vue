@@ -96,6 +96,7 @@ import sbp from '@sbp/sbp'
 import AttachmentDownloadItem from './AttachmentDownloadItem.vue'
 import MediaPreviewInTextArea from './MediaPreviewInTextArea.vue'
 import SendAreaAttachmentsGallery from './SendAreaAttachmentsGallery.vue'
+import { remainingObjectURLs } from './remainingObjectURLs.ts'
 import Tooltip from '@components/Tooltip.vue'
 import { MESSAGE_VARIANTS, CHATROOM_ATTACHMENT_TYPES } from '@model/contracts/shared/constants.js'
 import { getFileExtension, getFileType, checkBrowserVideoMimeTypeSupport } from '@view-utils/filters.ts'
@@ -458,16 +459,7 @@ export default {
 
         if (fromList.length > toList.length) {
           if (fromList.length === currentObjectURLList.length) {
-            const oldObjectURLMapping = {}
-
-            fromList.forEach((attachment, index) => {
-              if (attachment.downloadData) {
-                oldObjectURLMapping[attachment.downloadData.manifestCid] = currentObjectURLList[index]
-              }
-            })
-            this.mediaObjectURLList[mediaType] = toList.map(
-              attachment => attachment.downloadData ? oldObjectURLMapping[attachment.downloadData.manifestCid] : null
-            ).filter(Boolean)
+            this.mediaObjectURLList[mediaType] = remainingObjectURLs(fromList, toList, currentObjectURLList)
 
             // revoke object URLs that are no longer needed
             currentObjectURLList.filter(url => url && !this.mediaObjectURLList[mediaType].includes(url)).forEach(url => {
