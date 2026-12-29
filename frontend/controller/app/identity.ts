@@ -5,14 +5,14 @@ import { cloneDeep } from 'turtledash'
 import sbp from '@sbp/sbp'
 import Vue from 'vue'
 import { Buffer } from 'buffer'
+import { KV_KEYS } from '~/frontend/utils/constants.ts'
 import { LOGIN, LOGIN_COMPLETE, LOGIN_ERROR, OPEN_MODAL } from '~/frontend/utils/events.js'
 import { Secret } from '@chelonia/lib/Secret'
 import { EVENT_HANDLED } from '@chelonia/lib/events'
 import { boxKeyPair, buildRegisterSaltRequest, buildUpdateSaltRequestEc, computeCAndHc, decryptContractSalt, hash, hashPassword, randomNonce } from '@chelonia/lib/zkpp'
 import { SETTING_CHELONIA_STATE } from '@model/database.ts'
 import { ADD_NOTIFICATION } from '@model/notifications/mutationKeys.js'
-import { MAX_AGE_READ } from '@model/notifications/storageConstants.js'
-import { age } from '@model/notifications/utils.ts'
+import { applyStorageRules } from '@model/notifications/utils.ts'
 import { CURVE25519XSALSA20POLY1305, EDWARDS25519SHA512BATCH, deriveKeyFromPassword, serializeKey } from '@chelonia/crypto'
 import { handleFetchResult } from '../utils/misc.ts'
 
@@ -139,13 +139,16 @@ sbp('okTurtles.events/on', LOGIN, async ({ identityContractID, encryptionParams,
       }
 
       // Notifications that came while no tab was open (for example, over web
-      // push), or during this login, are only in the Chelonia state. Old ones
-      // are left out, since this tab may have removed them already.
-      const { items } = sbp('state/vuex/state').notifications
-      const missing = (cheloniaState.notifications?.items ?? []).filter((notification) => {
-        return age(notification) < MAX_AGE_READ && !items.some(({ hash }) => hash === notification.hash)
-      })
-      missing.forEach((notification) => sbp('state/vuex/commit', ADD_NOTIFICATION, notification))
+      // push), or during this login, are only in the Chelonia state. That one
+      // keeps them all, so leave out the ones that `state/vuex/save` would
+      // remove from this tab.
+      const { notifications: { items }, _kv } = sbp('state/vuex/state')
+      const hashes = new Set(items.map(({ hash }) => hash))
+      const missing = (cheloniaState.notifications?.items ?? []).filter(({ hash }) => !hashes.has(hash))
+      const status = _kv?.[identityContractID]?.[KV_KEYS.NOTIFICATIONS]?.value
+      applyStorageRules([...items, ...missing], status)
+        .filter(({ hash }) => !hashes.has(hash))
+        .forEach((notification) => sbp('state/vuex/commit', ADD_NOTIFICATION, notification))
 
       if (encryptionParams) {
         sbp('state/vuex/commit', 'login', { identityContractID, encryptionParams })

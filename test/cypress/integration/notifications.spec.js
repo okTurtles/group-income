@@ -401,17 +401,33 @@ describe('Notifications - markAsUnread and markAllAsUnread', () => {
     })
   })
 
-  it('shows a notification that came while no tab was open', () => {
+  it('shows the notifications that came while no tab was open', () => {
+    const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
+    const ofType = (sbp) => sbp('state/vuex/getters').notifications.filter(item => item.type === serverMessage.type)
     cy.window().its('sbp').then(async sbp => {
-      // Only the service worker has it then, and not what the tab has saved
-      const { hash } = sbp('state/vuex/getters').notifications.find(item => item.type === serverMessage.type)
-      sbp('state/vuex/commit', 'removeNotification', hash)
+      // The tab shows an unread one as read after 60 days, and removes it after 180
+      for (const days of [200, 90]) {
+        await sbp('gi.notifications/emit', serverMessage.type, { message: { text: `${days} days old` }, createdDate: daysAgo(days) })
+      }
+    })
+    // The service worker sends them to the tab separately from its answer
+    cy.window().its('sbp').should(sbp => {
+      expect(ofType(sbp).map(({ body }) => body)).to.include('90 days old')
+    })
+    cy.window().its('sbp').then(async sbp => {
+      // Only the service worker has them then, and not what the tab has saved
+      ofType(sbp).forEach(({ hash }) => sbp('state/vuex/commit', 'removeNotification', hash))
       await sbp('state/vuex/save')
-      expect(sbp('state/vuex/getters').notifications.some(item => item.hash === hash)).to.equal(false)
+      expect(ofType(sbp)).to.have.length(0)
     })
     cy.reload()
     cy.getByDT('app').should('have.attr', 'data-logged-in', 'yes')
     cyCheckBellsBadge(1)
+    cy.window().its('sbp').should(sbp => {
+      const bodies = sbp('state/vuex/state').notifications.items.map(({ body }) => body)
+      expect(bodies).to.include('90 days old')
+      expect(bodies).not.to.include('200 days old')
+    })
     openNotificationCard()
     cy.get('.c-item-text').first().should('contain', 'on Saturday')
   })

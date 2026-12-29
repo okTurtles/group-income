@@ -730,6 +730,20 @@ if (!isMainThread) {
       assert.ok(items.some(({ hash }) => hash === first.hash))
     })
 
+    it('shows it again when the pubsub one comes days after the push, like the next warning', async function () {
+      await receive([{ via: 'push', data: CREDITS }])
+      await runInWorker({ job: 'age', idbDir, days: 3 })
+      const { steps: [shown], items } = await receive([{ via: 'pubsub', data: CREDITS }])
+      assert.equal(shown.length, 1)
+      assert.equal(items.length, 2)
+    })
+
+    it('does not take a message for one that has only part of it', async function () {
+      const both = { ...CREDITS, text: 'Hello' }
+      const { items } = await receive([{ via: 'pubsub', data: CREDITS }, { via: 'pubsub', data: both }, { via: 'pubsub', data: both }])
+      assert.deepEqual(items.map(({ body }) => body).sort(), ['Hello', CREDITS_TEXT])
+    })
+
     it("shows the admin's text as it is, never as HTML", async function () {
       const text = 'Down <b>today</b> & tomorrow\n  - <img src=x onerror=alert(1)>'
       const { steps: [[shown]], items: [item] } = await receive([{ via: 'pubsub', data: { text } }])
