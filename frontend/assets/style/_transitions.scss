@@ -14,7 +14,6 @@
   transition: opacity 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
-.fade-enter,
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
@@ -30,7 +29,6 @@
   overflow: hidden;
 }
 
-.slidedown-enter,
 .slidedown-enter-from,
 .slidedown-leave-to {
   max-height: 0;
@@ -50,7 +48,6 @@
   transition: max-height 0.3s ease, opacity 0.3s ease 0.2s;
 }
 
-.replace-list-enter,
 .replace-list-enter-from,
 .replace-list-leave-to {
   max-height: 0;
@@ -75,7 +72,6 @@
 }
 
 .slide-prev-leave-to,
-.slide-next-enter,
 .slide-next-enter-from {
   @include tablet {
     opacity: 0;
@@ -83,7 +79,6 @@
   }
 }
 
-.slide-prev-enter,
 .slide-prev-enter-from,
 .slide-next-leave-to {
   @include tablet {
@@ -100,7 +95,6 @@
   transition: opacity 0.3s cubic-bezier(1, 0.5, 0.8, 1), transform 0.3s cubic-bezier(1, 0.5, 0.8, 1);
 }
 
-.slide-fade-enter,
 .slide-fade-enter-from,
 .slide-fade-leave-to {
   opacity: 0;
@@ -112,7 +106,6 @@
   transition: transform 0.3s;
 }
 
-.slide-left-enter,
 .slide-left-enter-from,
 .slide-left-leave-to {
   transform: translate3d(100%, 0, 0);
@@ -123,7 +116,6 @@
 }
 
 @include desktop {
-  .slide-left-enter,
   .slide-left-enter-from {
     animation: zoom 0.3s;
   }
@@ -211,16 +203,13 @@
 
 // menu structure transitions
 
-.in-left-out-right-enter,
 .in-left-out-right-enter-from,
 .in-left-out-right-leave-to,
-.in-right-out-left-enter,
 .in-right-out-left-enter-from,
 .in-right-out-left-leave-to {
   opacity: 0;
 }
 
-.in-left-out-right-enter,
 .in-left-out-right-enter-from,
 .in-right-out-left-leave-to {
   transform: translateX(-35%);
@@ -230,7 +219,6 @@
   }
 }
 
-.in-right-out-left-enter,
 .in-right-out-left-enter-from,
 .in-left-out-right-leave-to {
   transform: translateX(35%);

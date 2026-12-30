@@ -1,6 +1,7 @@
 <template lang='pug'>
 message-base.c-message-poll(
   v-bind='$props'
+  :class='$attrs.class'
   @delete-message='deleteMessage'
   @add-emoticon='addEmoticon($event)'
   @pin-to-channel='$emit("pin-to-channel")'

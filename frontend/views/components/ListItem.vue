@@ -1,9 +1,9 @@
 <template lang='pug'>
-li.c-item
+li.c-item(:class='$attrs.class')
   component.c-item-link.is-unstyled(
     :is='tag'
     :class='itemLinkClasses'
-    v-bind='$attrs'
+    v-bind='linkAttrs'
   )
     i(
       v-if='icon'
@@ -15,6 +15,7 @@ li.c-item
 </template>
 
 <script>
+import { omit } from 'turtledash'
 import Badge from './Badge.vue'
 
 export default {
@@ -36,8 +37,14 @@ export default {
       required: false
     }
   },
+  // The parent's `class` is for the `li`, and everything else (`to`, `data-test`, listeners etc.) is for the element inside it.
+  // `$attrs` contains both, so `linkAttrs` below leaves the `class` out.
+  // Reference: https://vuejs.org/guide/components/attrs.html#disabling-attribute-inheritance
   inheritAttrs: false,
   computed: {
+    linkAttrs () {
+      return omit(this.$attrs, ['class'])
+    },
     itemLinkClasses () {
       return {
         'is-active': this.isActive || this.isLinkActive

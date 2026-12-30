@@ -1,5 +1,6 @@
 <template lang='pug'>
 message-base(v-bind='$props'
+  :class='$attrs.class'
   @wrapperAction='action'
   @reply='$emit("reply")'
 )

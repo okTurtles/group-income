@@ -48,9 +48,6 @@ I18n.props = {
 // The attributes are already passed to `h()` above. Without this, Vue would add them to the element once more,
 // and they would override the `rel` that we set.
 I18n.inheritAttrs = false
-// `@vue/compat` leaves `class` and `style` out of `attrs` by default, as Vue 2 did.
-// TODO: remove in Step 12, when `INSTANCE_ATTRS_CLASS_STYLE` is switched off in `main.ts`.
-I18n.compatConfig = { INSTANCE_ATTRS_CLASS_STYLE: false }
 
 export function installI18n (app) {
   app.config.globalProperties.L = L

@@ -85,7 +85,6 @@
       @keyup='handleKeyup'
       @input='config.debouncedHandleInput'
       @paste='handlePaste'
-      v-bind='$attrs'
     )
 
     chat-attachment-preview(
@@ -171,7 +170,7 @@
         i18n.button.is-small.is-loader(
           tag='button'
           data-test='saveEditing'
-          :data-loading='isSavingEdit'
+          :data-loading='isSavingEdit || undefined'
           @click='sendMessage'
         ) Save changes
 

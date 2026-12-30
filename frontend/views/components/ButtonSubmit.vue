@@ -4,7 +4,7 @@
     ref='btn'
     v-bind='$attrs'
     @click='submit'
-    :data-loading='ephemeral.isSubmitting'
+    :data-loading='ephemeral.isSubmitting || undefined'
     :disabled='disabled || ephemeral.isSubmitting'
   )
     slot

@@ -1,7 +1,6 @@
 <template lang='pug'>
 component.c-message-text(
   :is='tag'
-  v-bind='$attrs'
   :class='{ "is-replying": isReplyingMessage, "has-trailing-ellipsis": showTrailingEllipsis }'
 )
   template(v-for='objText in textObjects')

@@ -1008,113 +1008,113 @@ page(
               label.checkbox
                 input.input(type='checkbox' name='browser' value='Edge' disabled)
                 span Internet Explorer
-          tr
-            td
-              h3.is-title-3 Switch
-          tr
-            td
-              pre
-                | label
-                |   i18n.sr-only Send donation
-                |   input.switch(
-                |     type='checkbox'
-                |     name='switch'
-                |     @change=''
-                |   )
-            td
-              label
-                i18n.sr-only Send donation
-                input.switch(
-                  type='checkbox'
-                )
+        tr
+          td
+            h3.is-title-3 Switch
+        tr
+          td
+            pre
+              | label
+              |   i18n.sr-only Send donation
+              |   input.switch(
+              |     type='checkbox'
+              |     name='switch'
+              |     @change=''
+              |   )
+          td
+            label
+              i18n.sr-only Send donation
+              input.switch(
+                type='checkbox'
+              )
         tr
           td
             tr
               h3.is-title-3 Selectsolo
-          tr
-            td
-              pre
-                | .selectsolo
-                |   select.select
-                |     option 10 results
+        tr
+          td
+            pre
+              | .selectsolo
+              |   select.select
+              |     option 10 results
 
-            td
-              .selectsolo
-                select.select
-                  option(
-                    v-for='count in [10, 20, 30]'
-                    :index='count'
-                    :value='count'
-                  ) {{ count }} results
+          td
+            .selectsolo
+              select.select
+                option(
+                  v-for='count in [10, 20, 30]'
+                  :index='count'
+                  :value='count'
+                ) {{ count }} results
         tr
           td
             tr
               h3.is-title-3 Search (component)
-          tr
-            td
-              pre
-                | search(
-                |   label='Search for a payment'
-                |   placeholder='Search...'
-                |   v-model='form.searchValue'
-                | )
+        tr
+          td
+            pre
+              | search(
+              |   label='Search for a payment'
+              |   placeholder='Search...'
+              |   v-model='form.searchValue'
+              | )
 
-            td
-              search(
-                label='Search for a payment'
-                placeholder='Search...'
-                v-model='form.searchValue'
-              )
+          td
+            search(
+              label='Search for a payment'
+              placeholder='Search...'
+              v-model='form.searchValue'
+            )
         tr
           td
             tr
               h3.is-title-3 UsersSelector (component)
-          tr
-            td
-              pre
-                | users-selector(
-                |   label='Search for users'
-                |   :userIDs='["contractID 1", "contractID 2", "contractID 3"]'
-                |   defaultValue='contractID 1'
-                |   :autofocus='true'
-                |   @change='onChange'
-                |   @remove='onRemove'
-                |   @submit='onSubmit'
-                | )
+        tr
+          td
+            pre
+              | users-selector(
+              |   label='Search for users'
+              |   :userIDs='["contractID 1", "contractID 2", "contractID 3"]'
+              |   defaultValue='contractID 1'
+              |   :autofocus='true'
+              |   @change='onChange'
+              |   @remove='onRemove'
+              |   @submit='onSubmit'
+              | )
 
-            td
-              users-selector(
-                label='Search for users'
-                :userIDs='form.searchUserIDs'
-                defaultValue='contractID 1'
-              )
+          td
+            users-selector(
+              label='Search for users'
+              :userIDs='form.searchUserIDs'
+              defaultValue='contractID 1'
+            )
         tr
           td
             tr
               h3.is-title-3 SliderContinuous (component)
-          tr
-            td
-              pre
-                | slider-continuous(
-                |   uid='dsSlider'
-                |   label='How many tabs are opened?'
-                |   min='3'
-                |   max='50'
-                |   unit=' tabs'
-                |   :value='form.sliderValue'
-                |   @input='handleSliderInput'
-                | )
+        tr
+          td
+            pre
+              | slider-continuous(
+              |   uid='dsSlider'
+              |   label='How many tabs are opened?'
+              |   min='3'
+              |   max='50'
+              |   unit=' tabs'
+              |   :value='form.sliderValue'
+              |   @input='handleSliderInput'
+              | )
 
-            td
-              slider-continuous(
-                uid='dsSlider'
-                label='How many tabs do you have opened?'
-                min='3'
-                max='50'
-                unit=' tabs'
-                :value='form.sliderValue'
-                @input='(e) => form.sliderValue = e.target.value'
-              )
+          td
+            slider-continuous(
+              uid='dsSlider'
+              label='How many tabs do you have opened?'
+              min='3'
+              max='50'
+              unit=' tabs'
+              :value='form.sliderValue'
+              @input='(e) => form.sliderValue = e.target.value'
+            )
   article#tabs
     section.card
       h2.is-title-2.card-header Tabs

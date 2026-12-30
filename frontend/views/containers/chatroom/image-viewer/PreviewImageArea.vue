@@ -46,7 +46,7 @@
         :aria-label='L("Delete")'
         :disabled='deleting'
         :class='{ "is-loader": deleting }'
-        :data-loading='deleting'
+        :data-loading='deleting || undefined'
         @click.stop='$emit("delete-attachment")'
       )
         i.icon-trash-alt(v-if='!deleting')

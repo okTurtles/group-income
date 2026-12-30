@@ -1,5 +1,5 @@
 <template lang='pug'>
-message-base(v-bind='$props' @add-emoticon='addEmoticon($event)')
+message-base(v-bind='$props' :class='$attrs.class' @add-emoticon='addEmoticon($event)')
   template(#body='')
     .c-notification
       p.c-text(v-if='message')
