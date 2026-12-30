@@ -6,7 +6,7 @@ import sbp from '@sbp/sbp'
 import '@chelonia/lib'
 import './model/sw-database.ts'
 import type { SPMessage } from '@chelonia/lib/SPMessage'
-import { NOTIFICATION_TYPE, PUBSUB_ERROR, PUBSUB_RECONNECTION_FAILED, PUBSUB_RECONNECTION_SCHEDULED, PUBSUB_STATE_CHANGED, PUBSUB_SUBSCRIPTION_FAILED, REQUEST_TYPE } from '@chelonia/lib/pubsub'
+import { NOTIFICATION_TYPE, PUBSUB_ERROR, PUBSUB_RECONNECTION_FAILED, PUBSUB_RECONNECTION_SCHEDULED, PUBSUB_RECONNECTION_SUCCEEDED, PUBSUB_STATE_CHANGED, PUBSUB_SUBSCRIPTION_FAILED, REQUEST_TYPE } from '@chelonia/lib/pubsub'
 import { CONTRACTS_MODIFIED } from '@chelonia/lib/events'
 import { groupContractsByType, syncContractsInOrder } from './controller/actions/utils.ts'
 import { isContractDeletedError } from './controller/actions/namespaceCacheList.ts'
@@ -196,6 +196,9 @@ const registerListeners = () => {
     if (added.length) filterOutForeignIdentityKv(added) // see `filterOutForeignIdentityKv`
   })
   sbp('okTurtles.events/on', PUBSUB_STATE_CHANGED, () => connectionMonitor.update())
+  // Every time the socket opens. The translations are still missing if this
+  // started without a network.
+  sbp('okTurtles.events/on', PUBSUB_RECONNECTION_SUCCEEDED, () => loadTranslations())
   sbp('okTurtles.events/on', PUBSUB_SUBSCRIPTION_FAILED, () => connectionMonitor.update())
   // Pauses reconnecting while no page is open, once an attempt failed (the
   // event's `nth` tells a failed attempt from a lost connection)
@@ -565,18 +568,18 @@ const connectAndSync = () => {
 
 // Notifications are put into words where Chelonia runs, so the service worker
 // needs the user's language too, and a push can wake it up with no page open.
-// Waited for before restoring the session and connecting, which bring the
-// events that make notifications, but not for long, since the app has to work
-// offline too: English is better than nothing. It does nothing once they have
-// loaded, and tries again on the next setup if they haven't.
-const TRANSLATIONS_TIMEOUT = 5e3
-const loadTranslations = () => callWithTimeout(
+// Waited for before connecting, which brings the events that make
+// notifications, but not for long, since the app has to work offline too:
+// English is better than nothing. It does nothing once they have loaded. In a
+// queue, because periodic notifications wait for all of them.
+const TRANSLATIONS_TIMEOUT = 3e3
+const loadTranslations = () => sbp('okTurtles.eventQueue/queueEvent', 'translations/init', () => callWithTimeout(
   () => sbp('translations/init', navigator.language),
   TRANSLATIONS_TIMEOUT,
   'Timed out loading translations'
 ).catch((e) => {
   console.warn('[setupChelonia] Going on without translations', e)
-})
+}))
 
 // This implements a 'singleton promise' or 'lazy intialization' of setupChelonia.
 // The idea is that `setupChelonia` be called only once, regardless of how many
@@ -599,7 +602,8 @@ export default ((() => {
   }
   const singletonFn = () => {
     if (!promise) {
-      promise = loadTranslations().then(ensureInitialized).then(connectAndSync).catch((e) => {
+      // Restoring the session doesn't wait for the network: tabs may be using it
+      promise = Promise.all([loadTranslations(), ensureInitialized()]).then(connectAndSync).catch((e) => {
         console.error('[setupChelonia] Error during chelonia setup', e)
         promise = undefined // Reset on error
         throw e // Re-throw the error

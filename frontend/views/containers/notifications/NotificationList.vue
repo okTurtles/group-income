@@ -28,6 +28,8 @@
               avatar-user(:contractID='item.avatarUserID' size='md')
               i(v-if='item.icon' :class='`icon-${item.icon} ${iconBg(item.level)}`')
             span.c-item-content
+              //- Nothing else says who wrote it
+              strong.c-item-title(v-if='item.type === "SERVER_MESSAGE"') {{ item.title }}
               span.c-item-text(v-safe-html='itemText(item)')
               span.c-item-date.has-text-1.has-text-small {{ ageTag(item) }}
 </template>
@@ -212,6 +214,10 @@ export default {
 .c-item-content {
   flex-grow: 1;
   margin-left: 0.5rem;
+}
+
+.c-item-title {
+  display: block;
 }
 
 .c-item-date {

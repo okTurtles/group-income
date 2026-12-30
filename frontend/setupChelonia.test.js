@@ -463,7 +463,7 @@ const reconnection = async ({ messageListeners, pages }) => {
 // unreachable.
 const serverMessages = async ({ messageListeners, pushListeners, shown, messages, language, stringsDelay, stringsFailures, brokenIndexedDB }) => {
   const sbp = loadSbp()
-  const { PUBSUB_ERROR, PUBSUB_SERVER_MESSAGE } = require('@chelonia/lib/pubsub')
+  const { PUBSUB_RECONNECTION_SUCCEEDED, PUBSUB_SERVER_MESSAGE } = require('@chelonia/lib/pubsub')
   const { PUBSUB_INSTANCE } = require(path.join(ROOT, 'frontend/controller/instance-keys.js'))
   if (brokenIndexedDB) self.indexedDB.open = () => { throw new Error('IndexedDB is broken') }
   serveStrings(language, stringsDelay, stringsFailures)
@@ -484,10 +484,9 @@ const serverMessages = async ({ messageListeners, pushListeners, shown, messages
       const client = () => sbp('okTurtles.data/get', PUBSUB_INSTANCE)
       await waitFor('the pubsub client', client)
       if (reconnect) {
-        // After a pubsub error, Chelonia is set up again
-        const previous = client()
-        sbp('okTurtles.events/emit', PUBSUB_ERROR)
-        await waitFor('a new pubsub client', () => client() && client() !== previous)
+        // What the pubsub client emits when its socket opens
+        sbp('okTurtles.events/emit', PUBSUB_RECONNECTION_SUCCEEDED, client())
+        await new Promise((resolve) => setTimeout(resolve, 200))
       }
       sbp('okTurtles.events/emit', PUBSUB_SERVER_MESSAGE, client(), data)
       await new Promise((resolve) => setTimeout(resolve, 200))
@@ -499,6 +498,21 @@ const serverMessages = async ({ messageListeners, pushListeners, shown, messages
     steps,
     items: sbp('chelonia/rootState').notifications.items.filter((item) => item.type === 'SERVER_MESSAGE')
   }
+}
+
+// Whether the translations had loaded when the session was restored, and when
+// the SW connected
+const translationsOrder = async () => {
+  const sbp = loadSbp()
+  const { PUBSUB_INSTANCE } = require(path.join(ROOT, 'frontend/controller/instance-keys.js'))
+  const { L } = require(path.join(ROOT, 'frontend/common/common.js'))
+  const loaded = () => L('Warning') === 'Avertissement'
+  serveStrings('fr-FR', 2000)
+  require(path.join(ROOT, 'frontend/controller/serviceworkers/sw-primary.ts'))
+  await waitFor('the session', () => sbp('chelonia/rootState').loggedIn)
+  const whenRestored = loaded()
+  await waitFor('the pubsub client', () => sbp('okTurtles.data/get', PUBSUB_INSTANCE))
+  return { whenRestored, whenConnected: loaded() }
 }
 
 // Which contracts this SW subscribes to with an authorization, i.e., who it
@@ -563,6 +577,7 @@ const runJob = ({ job, idbDir, wake, seedOptions, pages, ...options }) => {
   if (job === 'age') return ageServerMessages(options.days)
   if (job === 'reconnection') return reconnection({ messageListeners, pages })
   if (job === 'serverMessages') return serverMessages({ messageListeners, pushListeners, shown, ...options })
+  if (job === 'translationsOrder') return translationsOrder()
   if (job === 'authorizedSubs') return authorizedSubs()
   if (job === 'loginCalls') return loginCalls()
   return lifetime({ wake, messageListeners, shown, stateWrites, ...options })
@@ -774,6 +789,10 @@ if (!isMainThread) {
       ], { language: 'fr-FR', stringsFailures: 1 })
       assert.equal(items.find(({ data }) => data.message.text).title, 'Message from the server')
       assert.equal(items.find(({ data }) => data.message.code).title, 'Avertissement')
+    })
+
+    it('waits for the translations to connect, but not to restore the session', async function () {
+      assert.deepEqual(await runInWorker({ job: 'translationsOrder', idbDir }), { whenRestored: false, whenConnected: true })
     })
 
     it('shows nothing once the user has logged out', async function () {

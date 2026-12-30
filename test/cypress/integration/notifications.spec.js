@@ -398,6 +398,7 @@ describe('Notifications - markAsUnread and markAllAsUnread', () => {
       cy.get('.c-item-text').first().should(([el]) => {
         expect(el.innerText).to.equal(text)
       })
+      cy.get('.c-item-title').should('have.text', 'Message from the server')
     })
   })
 

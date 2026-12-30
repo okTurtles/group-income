@@ -1147,7 +1147,8 @@ export default (sbp('sbp/selectors/register', {
                 proposalType: PROPOSAL_REMOVE_MEMBER,
                 proposalData: {
                   memberID,
-                  reason: L("Automated ban because they're sending malformed messages resulting in: {error}", { error: error.message }),
+                  // Not translated: the whole group sees it, not only this user
+                  reason: `Automated ban because they're sending malformed messages resulting in: ${error.message}`,
                   automated: true
                 },
                 votingRule: contractState.settings.proposals[PROPOSAL_REMOVE_MEMBER].rule,
