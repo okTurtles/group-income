@@ -260,25 +260,40 @@ Moved to Step 3b and done there. The number is kept so the steps still match the
 
 **Exit:** the spec's "Done when" list. `grunt ci-test:unit` and `grunt ci-test:cypress` pass. Production build checked by hand.
 
-## Steps 15–16 (optional): TypeScript in `.vue` files
-
-Better decided after Step 14.
+## Steps 15–17: TypeScript and `<script setup>` in `.vue` files
 
 ### Step 15: Support `lang='ts'`
-- `vue-plugin.js`: compile `<script lang='ts'>` blocks. It passes every script to esbuild as plain JS today.
-- Add `vue-tsc` to `npm run typecheck`, because `tsc` can't read `.vue` files. Script blocks only, not Pug templates.
-- Turn on `noImplicitThis` in `tsconfig.json`. Without it, `this` is `any` inside components. `frontend/vuex.d.ts` (Step 13) then gives `this.$store` its type.
-  This is the biggest part: it reports 160 errors in 15 existing `.ts` files (checked 2026-12-30), mostly mixins, `stepAssistant.ts` and `pointerEventsMixins.ts`. Wrapping the mixins in `defineComponent()` should fix many of them.
-- Convert one or two simple components first to prove it works.
+- `vue-plugin.js`: compile `<script lang='ts'>` blocks. Before this step, it passed every script to esbuild as plain JS.
+- ESLint: use the TypeScript parser for these blocks.
+- Add `vue-tsc` to `npm run typecheck`, because `tsc` can't read `.vue` files. Script blocks only, not Pug templates. It needs its own config (`tsconfig.vue.json`) with `checkJs` off, otherwise it reports about 700 errors in the components that are still JavaScript.
+- Convert `BannerGeneral.vue` to prove it works, and add a short section to the style guide.
 
-### Step 16: Restore the types removed from `.vue` files
+**Exit:** `npm run typecheck` checks the converted component, and the rest of the build output doesn't change.
+
+**Later, not in this PR:** turn on `noImplicitThis` in `tsconfig.json`, ideally after Pinia. Without it, `this` is `any` inside components. `frontend/vuex.d.ts` (Step 13) then gives `this.$store` its type.
+  This is the biggest part: it reports 160 errors in 15 existing `.ts` files (checked 2026-12-30), mostly mixins, `stepAssistant.ts` and `pointerEventsMixins.ts`. Wrapping the mixins in `defineComponent()` should fix many of them.
+
+### Step 16 (optional): Restore the types removed from `.vue` files
 - The Flow → TypeScript migration (`2f491ac27`) removed them. That commit's diff still has all of them.
 - Most of the changes (186 files) are the `export default ({ ... }: Object)` cast, which says nothing about types. Nothing to restore there.
-- 11 files lost real annotations, mostly method parameters and return types: `AppLogs`, `ChatMain`, `NotificationList`, `ChatMembersAllModal`, `UsersSelector`, `Background`, `BannerGeneral`, `DynamicScroller`, `UserSettingsMain`, `GlobalDashboard`, `GroupChat`. Convert these to `lang='ts'` with `defineComponent()`.
+- 11 files lost real annotations (`BannerGeneral` is done in Step 15), mostly method parameters and return types: `AppLogs`, `ChatMain`, `NotificationList`, `ChatMembersAllModal`, `UsersSelector`, `Background`, `BannerGeneral`, `DynamicScroller`, `UserSettingsMain`, `GlobalDashboard`, `GroupChat`. Convert these to `lang='ts'` with `defineComponent()`.
 - Finish the `TODO` about the banner types from `bannerSlots`.
 - Limits: values from `mapState`/`mapGetters` stay `any` until Pinia, and types from mixins are less precise.
 
-**Exit:** those 11 components pass `vue-tsc`, and the app behaves the same.
+**Exit:** those components pass `vue-tsc`, and the app behaves the same.
+
+### Step 17: Support `<script setup>`
+Doesn't depend on Step 16. The Options API components stay as they are; this only makes `<script setup>` possible for new ones.
+- `vue-plugin.js`: compile `<script setup>` with `compileScript()` from `@vue/compiler-sfc`, and pass the variables it finds to `compileTemplate()`. Today the plugin only reads the normal `<script>`, so a `<script setup>` block is dropped **without a build error**. Support `lang='ts'` here too. Normal `<script>` blocks keep going through the current code.
+- ESLint: `no-unused-vars` reports everything that only the template uses (imported components, functions, refs), because ESLint can't read our Pug templates (tested). Find a fix that keeps the rule on for the other components.
+- Convert `SettingsMenuTile.vue`:
+  - Keep `const ephemeral = reactive({ expanded: false })`, so the template doesn't change and the `data()` rule carries over.
+  - `defineExpose({ toggleExpanded })`: `UserSettingsTabMenuItem.vue` calls it through a ref, and `<script setup>` components are closed by default.
+- Style guide: a short section on `<script setup>`, including how the `form` / `config` / `ephemeral` rule applies.
+
+*By hand:* User settings and Group settings: open and close the tiles, the scroll when one opens, the disabled and danger tiles, and chat notification settings (they open the tiles through the ref).
+
+**Exit:** the settings pages behave the same, and the build output of the other components doesn't change.
 
 ---
 

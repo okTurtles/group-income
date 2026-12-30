@@ -380,7 +380,7 @@ module.exports = (grunt) => {
       gitconfig: 'git config --local include.path ../.gitconfig',
       puglint: '"./node_modules/.bin/pug-lint-vue" frontend/views',
       stylelint: 'node ./node_modules/stylelint/bin/stylelint.js --cache "frontend/assets/style/**/*.{css,sass,scss}" "frontend/views/**/*.vue"',
-      typecheck: '"./node_modules/.bin/tsc" --noEmit',
+      typecheck: '"./node_modules/.bin/tsc" --noEmit && "./node_modules/.bin/vue-tsc" --noEmit -p tsconfig.vue.json',
       // Test files:
       // - anything in the `/test` folder, e.g. integration tests;
       // - anything that ends with `.test.js` or `.test.ts`, e.g. unit tests for SBP domains kept in the domain folder.

@@ -30,9 +30,8 @@ export type DisplayedBanner = {
 export const emptyBannerSlots = (): BannerSlots => ({ danger: null, connection: null, transient: null })
 
 // Sets a slot (or empties it, without a message) and returns its entry. The
-// slot is typed so that a typo fails `tsc` instead of adding a key that Vue
-// doesn't track and `pickBanner` ignores (`.vue` files aren't type-checked,
-// so this doesn't apply there). The action, if any, goes with the message:
+// slot is typed so that a typo fails the type check instead of adding a key
+// that `pickBanner` ignores. The action, if any, goes with the message:
 // setting the slot again without one removes it.
 export const setSlot = (slots: BannerSlots, slot: BannerSlot, message: string | null | undefined, icon: string, action?: BannerAction | null | undefined): BannerEntry | null | undefined => {
   const entry = message ? (action ? { message, icon, action } : { message, icon }) : null

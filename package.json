@@ -12,14 +12,17 @@
     "eslint": "eslint \"**/*.{js,ts,vue}\"",
     "eslintfix": "eslint \"**/*.{js,ts,vue}\" --fix",
     "i18n": "node scripts/i18n.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && vue-tsc --noEmit -p tsconfig.vue.json",
     "double": "PORT_SHIFT=1 grunt dev",
     "stylelint": "stylelint 'frontend/**/*.{css,scss,vue}' --fix"
   },
   "eslintConfig": {
     "root": true,
     "parserOptions": {
-      "parser": "@babel/eslint-parser"
+      "parser": {
+        "js": "@babel/eslint-parser",
+        "ts": "@typescript-eslint/parser"
+      }
     },
     "extends": [
       "plugin:cypress/recommended",
@@ -76,6 +79,14 @@
               "allowTaggedTemplates": true
             }
           ]
+        }
+      },
+      {
+        "files": [
+          "**/*.vue"
+        ],
+        "globals": {
+          "Fn": "readonly"
         }
       },
       {
@@ -224,6 +235,7 @@
     "stylelint": "13.8.0",
     "stylelint-config-standard": "20.0.0",
     "typescript": "6.0.3",
-    "vue-cli-plugin-pug": "2.0.0"
+    "vue-cli-plugin-pug": "2.0.0",
+    "vue-tsc": "3.4.1"
   }
 }

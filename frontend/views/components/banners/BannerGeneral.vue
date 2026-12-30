@@ -21,13 +21,14 @@
       ) {{ current.action.label }}
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import TransitionExpand from '@components/TransitionExpand.vue'
 import { clearSlots, emptyBannerSlots, pickBanner, setSlot } from '@view-utils/bannerSlots.ts'
 // TODO: use the banner types from bannerSlots.ts after the Vue 3 migration
 import { debounce } from 'turtledash'
 
-export default {
+export default defineComponent({
   name: 'BannerGeneral',
   emits: ['announce'],
   components: {
@@ -105,7 +106,9 @@ export default {
         this.ephemeral.actionRunning = false
       }
     },
-    debouncedShow ({ message, icon, seconds, clearWhen }) {
+    debouncedShow ({ message, icon, seconds, clearWhen }: {
+      message: Fn, icon: string, seconds: number, clearWhen: Fn
+    }) {
       let clearBannerTimer
       let shownEntry
       return debounce((...args) => {
@@ -128,7 +131,7 @@ export default {
       }, 1000 * seconds)
     }
   }
-}
+})
 </script>
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";

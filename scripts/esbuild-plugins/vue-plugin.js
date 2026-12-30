@@ -68,6 +68,7 @@ const compile = async ({ filename, source, compilerOptions, production }) => {
     // See the example in the README: https://github.com/vuejs/core/tree/main/packages/compiler-sfc#api
     const id = createHash('sha256').update(filename + source).digest('hex').slice(0, 8)
     const scoped = styles.some(style => style.scoped)
+    const isTS = !!script && script.lang === 'ts'
 
     const templateResult = template && compileTemplate({
       source: template.content,
@@ -102,8 +103,11 @@ const compile = async ({ filename, source, compilerOptions, production }) => {
     // - the example in the compiler's README: https://github.com/vuejs/core/tree/main/packages/compiler-sfc#api
     // - Vue's official Vite plugin: https://github.com/vitejs/vite-plugin-vue/blob/main/packages/plugin-vue/src/main.ts
     return {
+      // `rewriteDefault` only finds the `export default` and leaves the types in, so for `<script lang='ts'>`
+      // it has to parse TypeScript, and esbuild has to remove the types afterwards (it doesn't check them, `vue-tsc` does).
+      loader: isTS ? 'ts' : 'js',
       contents: [
-        rewriteDefault(script ? script.content : 'export default {}', '__component__'),
+        rewriteDefault(script ? script.content : 'export default {}', '__component__', isTS ? ['typescript'] : []),
         templateResult && templateResult.code.replace('export function render(', 'function __render__('),
         templateResult && '__component__.render = __render__',
         scoped && `__component__.__scopeId = 'data-v-${id}'`,

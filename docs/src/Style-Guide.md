@@ -354,6 +354,29 @@ There are two primary _kinds_ of state in Group Income:
   - The `latestContractState()` function in `state.js` should be used in situations where data from a contract chain is needed momentarily, but might not need to be saved forever. It will fetch all of the events in a contract and use them to build up a final state for that contract. For example, `latestContractState()` is used in `Join.vue` to show avatars for group members in a group the user is considering joining. Since the user might decide not to join a group, we do not subscribe to the `IdentityContract`s of any of those users and do not persist any of that information (until the user actually joins the group).
   - All ephemeral state should be stored in a Vue component's `data ()` section. There is almost no exception to this.
 
+### Using TypeScript in `.vue` files
+
+New components can be written in TypeScript with `<script lang='ts'>`. Existing ones can stay in JavaScript until there's a reason to convert them. See `BannerGeneral.vue` for an example.
+
+```html
+<script lang='ts'>
+import { defineComponent } from 'vue'
+import type { BannerAction } from '@view-utils/bannerSlots.ts'
+
+export default defineComponent({
+  name: 'MyComponent',
+  methods: {
+    show (message: string, action?: BannerAction): void { /* ... */ }
+  }
+})
+</script>
+```
+
+- Wrap the component in `defineComponent()`, as [the Vue docs](https://vuejs.org/guide/typescript/options-api.html) recommend.
+- Use `import type` for types.
+- `npm run typecheck` checks these components with `vue-tsc`. It doesn't check templates, or components without `lang='ts'`.
+- `this` is `any` for now, because `noImplicitThis` is off in `tsconfig.json`. So a typo like `this.ephemral` isn't reported. Parameters, return values, local variables and imported functions are checked.
+
 ### How to organize `data ()`
 
 Having components keep track of their own state is considered poor practice. It makes the application difficult to reason about and maintain.
