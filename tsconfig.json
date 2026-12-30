@@ -48,11 +48,9 @@
       "@view-utils/*": ["./frontend/views/utils/*"],
       "@views/*": ["./frontend/views/*"],
       "~/*": ["./*"],
-      // vuex 3.6.0's `exports` map predates the `types` condition, so
-      // "bundler" resolution finds `dist/vuex.mjs`, no declarations beside it,
-      // and silently types the whole module `any` — which also means its
-      // `ComponentOptions` augmentation never loads and the `store` option is
-      // rejected. Pointing at the declarations directly restores both.
+      // vuex 4.1.0's `exports` map has no `types` condition, so "bundler" resolution
+      // can't find its declarations and silently types the whole module `any`.
+      // Pointing at the declarations directly restores the types.
       "vuex": ["./node_modules/vuex/types/index.d.ts"]
     }
   },

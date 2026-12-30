@@ -232,6 +232,7 @@ async function startApp () {
     OPTIONS_BEFORE_DESTROY: false,
     OPTIONS_DATA_MERGE: false,
     OPTIONS_DESTROYED: false,
+    RENDER_FUNCTION: false,
     TRANSITION_CLASSES: false,
     TRANSITION_GROUP_ROOT: false,
     WATCH_ARRAY: false

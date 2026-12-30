@@ -244,7 +244,7 @@ Moved to Step 3b and done there. The number is kept so the steps still match the
 
 ### Step 13: Emoji picker and Vuex types
 - `emoji-mart-vue-fast`: use its `/src` entry. Until then, the picker has no search box: compat doesn't render the default content of its search slot. The current one works under compat but **crashes on real Vue 3** (tested).
-- Type `$store`, and remove the vuex `paths` workaround in `tsconfig.json`.
+- Type `$store`. Keep the vuex `paths` workaround in `tsconfig.json`: Vuex 4.1 still needs it.
 
 *Switch off:* `RENDER_FUNCTION`
 **Exit:** no compat warnings left while using the whole app.
@@ -260,9 +260,25 @@ Moved to Step 3b and done there. The number is kept so the steps still match the
 
 **Exit:** the spec's "Done when" list. `grunt ci-test:unit` and `grunt ci-test:cypress` pass. Production build checked by hand.
 
-## Steps 15–16 (optional)
+## Steps 15–16 (optional): TypeScript in `.vue` files
 
-As in the spec. Better decided after Step 14.
+Better decided after Step 14.
+
+### Step 15: Support `lang='ts'`
+- `vue-plugin.js`: compile `<script lang='ts'>` blocks. It passes every script to esbuild as plain JS today.
+- Add `vue-tsc` to `npm run typecheck`, because `tsc` can't read `.vue` files. Script blocks only, not Pug templates.
+- Turn on `noImplicitThis` in `tsconfig.json`. Without it, `this` is `any` inside components. `frontend/vuex.d.ts` (Step 13) then gives `this.$store` its type.
+  This is the biggest part: it reports 160 errors in 15 existing `.ts` files (checked 2026-12-30), mostly mixins, `stepAssistant.ts` and `pointerEventsMixins.ts`. Wrapping the mixins in `defineComponent()` should fix many of them.
+- Convert one or two simple components first to prove it works.
+
+### Step 16: Restore the types removed from `.vue` files
+- The Flow → TypeScript migration (`2f491ac27`) removed them. That commit's diff still has all of them.
+- Most of the changes (186 files) are the `export default ({ ... }: Object)` cast, which says nothing about types. Nothing to restore there.
+- 11 files lost real annotations, mostly method parameters and return types: `AppLogs`, `ChatMain`, `NotificationList`, `ChatMembersAllModal`, `UsersSelector`, `Background`, `BannerGeneral`, `DynamicScroller`, `UserSettingsMain`, `GlobalDashboard`, `GroupChat`. Convert these to `lang='ts'` with `defineComponent()`.
+- Finish the `TODO` about the banner types from `bannerSlots`.
+- Limits: values from `mapState`/`mapGetters` stay `any` until Pinia, and types from mixins are less precise.
+
+**Exit:** those 11 components pass `vue-tsc`, and the app behaves the same.
 
 ---
 
