@@ -23,7 +23,7 @@
     },
     "extends": [
       "plugin:cypress/recommended",
-      "plugin:vue/essential",
+      "plugin:vue/vue3-essential",
       "standard"
     ],
     "plugins": [
@@ -199,7 +199,6 @@
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "8.70.0",
     "@typescript-eslint/parser": "8.70.0",
-    "@vue/compat": "3.5.47",
     "@vue/compiler-sfc": "3.5.47",
     "acorn": "8.0.4",
     "browser-sync": "2.29.3",

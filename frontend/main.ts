@@ -27,7 +27,7 @@ import { installVError } from './views/utils/vError.ts'
 import { installVFocus } from './views/utils/vFocus.js'
 import { installVSafeHtml } from './views/utils/vSafeHtml.js'
 import hasAllRequiredFeatures from '@model/featureCheck.ts'
-import { configureCompat, createApp } from 'vue'
+import { createApp } from 'vue'
 import './model/notifications/periodicNotifications.ts'
 import { installVuePlugins } from './utils/init-vue-plugins.js'
 import { installLazyComponents } from './utils/lazyLoadedView.ts'
@@ -209,51 +209,12 @@ async function startApp () {
   // Clear the temporary files cache on app startup
   sbp('gi.db/filesCache/temporary/clear')
 
-  // Vue 2 features that the app no longer uses. `@vue/compat` keeps each one working until it's turned off here,
-  // which also hides mistakes that only show up in Vue 3. The list goes away together with `@vue/compat`.
-  // The features of the template compiler are turned off in Gruntfile.js instead.
-  // Reference: https://v3-migration.vuejs.org/migration-build.html#compat-configuration
-  configureCompat({
-    ATTR_ENUMERATED_COERCION: false,
-    ATTR_FALSE_VALUE: false,
-    COMPONENT_ASYNC: false,
-    COMPONENT_FUNCTIONAL: false,
-    COMPONENT_V_MODEL: false,
-    CUSTOM_DIR: false,
-    GLOBAL_DELETE: false,
-    GLOBAL_OBSERVABLE: false,
-    GLOBAL_SET: false,
-    INSTANCE_ATTRS_CLASS_STYLE: false,
-    INSTANCE_CHILDREN: false,
-    INSTANCE_DELETE: false,
-    INSTANCE_LISTENERS: false,
-    INSTANCE_SCOPED_SLOTS: false,
-    INSTANCE_SET: false,
-    OPTIONS_BEFORE_DESTROY: false,
-    OPTIONS_DATA_MERGE: false,
-    OPTIONS_DESTROYED: false,
-    RENDER_FUNCTION: false,
-    TRANSITION_CLASSES: false,
-    TRANSITION_GROUP_ROOT: false,
-    WATCH_ARRAY: false
-  })
-
   const app = createApp(App, { initialSyncs, initialSyncFn, syncFn })
 
   app.config.errorHandler = function (err, vm, info) {
     console.error(`uncaught Vue error in ${info}:`, err)
     // Fix for https://github.com/okTurtles/group-income/issues/684
     if (process.env.CI) throw err
-  }
-
-  // TODO: remove this at the end of the Vue 3 migration, together with `@vue/compat` (the source of most warnings).
-  // Vue 3 also passes whole component instances and props to `console.warn()`, and our logger serializes everything
-  // it receives (see `captureLogEntry()`), which can freeze the page for a while. Log the warnings as plain text instead.
-  // Vue only emits warnings in development. Reference: https://vuejs.org/api/application.html#app-config-warnhandler
-  if (process.env.NODE_ENV !== 'production') {
-    app.config.warnHandler = (msg, vm, trace) => {
-      console.warn(`[Vue warn]: ${msg}\n${trace}`)
-    }
   }
 
   // All global registrations on the app happen here.

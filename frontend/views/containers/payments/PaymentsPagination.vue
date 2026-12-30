@@ -12,7 +12,6 @@
       )
         option(
           v-for='count in config.options'
-          :index='count'
           :value='count'
         ) {{ `${count} ${L('results')}` }}
     i18n.has-text-1(

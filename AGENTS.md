@@ -7,7 +7,7 @@ Guide for AI agents working in the Group Income codebase.
 Group Income is a voluntary, decentralized, end-to-end encrypted basic income application.
 
 **Architecture**: Single-page application (SPA) with:
-- **Frontend**: Vue.js 2.6 + Vuex + vue-router
+- **Frontend**: Vue.js 3 + Vuex 4 + vue-router 4
 - **Backend**: `chel serve` from `@chelonia/cli` (REST API, WebSocket pub/sub, contract storage)
 - **Contract System**: Chelonia framework for event-sourced contract chains
 - **Build**: Grunt + esbuild

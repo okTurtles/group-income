@@ -258,7 +258,7 @@ module.exports = (grunt) => {
       '@views': './frontend/views',
       // The runtime-only version of Vue, which doesn't include the template compiler.
       // We don't need the compiler in the browser, because all templates are compiled at build time.
-      'vue': './node_modules/@vue/compat/dist/vue.runtime.esm-bundler.js',
+      'vue': './node_modules/vue/dist/vue.runtime.esm-bundler.js',
       '~': '.'
     }
   }
@@ -341,13 +341,6 @@ module.exports = (grunt) => {
     // https://github.com/vuejs/core/blob/main/packages/compiler-core/src/options.ts
     compilerOptions: {
       comments: false,
-      // For @vue/compat. Reference: https://v3-migration.vuejs.org/migration-build.html
-      compatConfig: {
-        MODE: 2,
-        COMPILER_V_BIND_OBJECT_ORDER: false,
-        COMPILER_V_BIND_SYNC: false,
-        COMPILER_V_ON_NATIVE: false
-      },
       // Reference: https://vuejs.org/guide/extras/web-components#skipping-component-resolution
       isCustomElement: tag => VIDEOJS_ELEMENTS.includes(tag)
     },

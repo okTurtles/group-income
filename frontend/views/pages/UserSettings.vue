@@ -84,7 +84,7 @@ export default {
   },
   provide () {
     const tabIds = {}
-    // Defining properties like below ensures these are reactive across the component tree. (Vue 2 only)
+    // Defining properties like below ensures these are reactive across the component tree.
     Object.defineProperties(tabIds, {
       tab: {
         enumerable: true,

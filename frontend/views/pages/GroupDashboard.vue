@@ -100,7 +100,7 @@ export default {
       return this.isCloseToDistributionTime && !this.shouldHideBanner
     },
     hasMemberRequest () {
-      return this.requests && false // NOTE: not using it at the moment
+      return false // NOTE: not using it at the moment
     }
   },
   beforeMount () {
