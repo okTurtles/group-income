@@ -8,6 +8,7 @@
 // Also, the SW's pubsub reconnection rules (`reconnectionPolicy.ts`), as wired
 // by setupChelonia.ts and sw-primary.ts: the connection options, the pause
 // while no page is open and the restart when a page opens.
+// Also, the server's own messages to the user (serverMessages.ts, push.ts).
 //
 // Each SW lifetime runs the real SW script (sw-primary.ts, which calls
 // setupChelonia.ts) in a new worker thread, so that every cold start begins
@@ -174,7 +175,7 @@ const registerFrontendModules = () => {
   require.cache[manifestsFile] = manifests
 }
 
-const setUpServiceWorkerScope = ({ idbDir, onPut, onNotification, messageListeners, pages = 0 }) => {
+const setUpServiceWorkerScope = ({ idbDir, onPut, onNotification, messageListeners, pushListeners, pages = 0 }) => {
   // The app's logs aren't relevant to the test results
   const noop = () => {}
   globalThis.console = Object.fromEntries(Object.keys(console).map((k) => [k, noop]))
@@ -186,7 +187,10 @@ const setUpServiceWorkerScope = ({ idbDir, onPut, onNotification, messageListene
   globalThis.WorkerGlobalScope = function WorkerGlobalScope () {}
   self.indexedDB = createFakeIndexedDB(idbDir, onPut)
   self.location = new URL('http://127.0.0.1:1/assets/js/sw-primary.js?routerBase=&standalone=0')
-  self.addEventListener = (type, fn) => { if (type === 'message') messageListeners.push(fn) }
+  self.addEventListener = (type, fn) => {
+    if (type === 'message') messageListeners.push(fn)
+    if (type === 'push') pushListeners.push(fn)
+  }
   self.skipWaiting = () => Promise.resolve()
   self.Notification = function Notification () {}
   // Open pages (window clients), none of them focused
@@ -205,8 +209,8 @@ const setUpServiceWorkerScope = ({ idbDir, onPut, onNotification, messageListene
     get: () => Promise.resolve(undefined)
   }
   self.registration = {
-    showNotification: (title, { body } = {}) => {
-      onNotification({ title, body })
+    showNotification: (title, { body, tag } = {}) => {
+      onNotification({ title, body, tag })
       return Promise.resolve()
     },
     unregister: () => Promise.resolve(true)
@@ -295,15 +299,32 @@ const readSavedState = () => {
   return sbp('gi.db/settings/load', SETTING_CHELONIA_STATE)
 }
 
+// Moves the saved server messages into the past. Half a day ago was yesterday,
+// like a message that came just before midnight.
+const ageServerMessages = async (days) => {
+  const sbp = loadSbp()
+  const { SETTING_CHELONIA_STATE } = require(path.join(ROOT, 'frontend/model/database.ts'))
+  const { makeNotificationHash } = require(path.join(ROOT, 'frontend/model/notifications/utils.ts'))
+  const state = await readSavedState()
+  const date = new Date(Date.now() - Math.ceil(days) * DAY).toISOString().slice(0, 10)
+  for (const item of state.notifications.items) {
+    if (item.type !== 'SERVER_MESSAGE') continue
+    item.timestamp -= days * DAY
+    item.hash = makeNotificationHash({ ...item.data, date, type: item.type })
+  }
+  await sbp('gi.db/settings/save', SETTING_CHELONIA_STATE, state)
+}
+
 // One SW lifetime: a cold start woken up by `wake`, until setup is done and
 // state saves have settled.
-const lifetime = async ({ wake, messageListeners, shown, stateWrites }) => {
+const lifetime = async ({ wake, messageListeners, shown, stateWrites, language, stringsDelay }) => {
   const sbp = loadSbp()
   const { SETTING_CHELONIA_STATE } = require(path.join(ROOT, 'frontend/model/database.ts'))
   const { NEW_CHATROOM_SCROLL_POSITION } = require(path.join(ROOT, 'frontend/utils/events.js'))
   const deliver = (data) => {
     messageListeners.forEach((fn) => fn({ data, source: { id: 'tab', postMessage () {} } }))
   }
+  if (language) serveStrings(language, stringsDelay)
 
   require(path.join(ROOT, 'frontend/controller/serviceworkers/sw-primary.ts'))
   deliver({
@@ -321,6 +342,21 @@ const lifetime = async ({ wake, messageListeners, shown, stateWrites }) => {
   await new Promise((resolve) => setTimeout(resolve, 200))
   await sbp('okTurtles.eventQueue/queueEvent', SETTING_CHELONIA_STATE, () => {})
   return { setup, shown, stateWrites }
+}
+
+// The user's language, and a server that answers only with the strings files,
+// after `delay` ms. The first `failures` requests for them fail, like offline.
+const serveStrings = (language, delay, failures = 0) => {
+  Object.defineProperty(navigator, 'language', { value: language, configurable: true })
+  const unreachableFetch = globalThis.fetch
+  globalThis.fetch = (url, ...args) => {
+    const file = /\/assets\/strings\/(\w+\.json)$/.exec(url)?.[1]
+    if (!file) return unreachableFetch(url, ...args)
+    if (failures-- > 0) return Promise.reject(new TypeError('Failed to fetch'))
+    return new Promise((resolve) => {
+      setTimeout(() => resolve(new Response(fs.readFileSync(path.join(ROOT, 'strings', file)))), delay)
+    })
+  }
 }
 
 const waitFor = async (what, condition, timeout = 15e3) => {
@@ -421,13 +457,113 @@ const reconnection = async ({ messageListeners, pages }) => {
   return { setup, connectionOptions, settled, restarted, restartSelector }
 }
 
-const runJob = ({ job, idbDir, wake, seedOptions, pages }) => {
+// A SW lifetime woken up by the first of `messages`, which are sent by the
+// server one after the other, each `via` 'push' or 'pubsub'. The ones over
+// pubsub are emitted like the pubsub client does, since the server is
+// unreachable.
+const serverMessages = async ({ messageListeners, pushListeners, shown, messages, language, stringsDelay, stringsFailures, brokenIndexedDB }) => {
+  const sbp = loadSbp()
+  const { PUBSUB_RECONNECTION_SUCCEEDED, PUBSUB_SERVER_MESSAGE } = require('@chelonia/lib/pubsub')
+  const { PUBSUB_INSTANCE } = require(path.join(ROOT, 'frontend/controller/instance-keys.js'))
+  if (brokenIndexedDB) self.indexedDB.open = () => { throw new Error('IndexedDB is broken') }
+  serveStrings(language, stringsDelay, stringsFailures)
+
+  require(path.join(ROOT, 'frontend/controller/serviceworkers/sw-primary.ts'))
+  const steps = []
+  for (const { via, data, reconnect } of messages) {
+    const before = shown.length
+    if (via === 'push') {
+      // Until this settles, the browser keeps the SW running
+      const extended = []
+      pushListeners.forEach((fn) => fn({
+        data: { json: () => ({ type: 'server_message', data }) },
+        waitUntil: (promise) => extended.push(promise)
+      }))
+      await Promise.all(extended)
+    } else {
+      const client = () => sbp('okTurtles.data/get', PUBSUB_INSTANCE)
+      await waitFor('the pubsub client', client)
+      if (reconnect) {
+        // What the pubsub client emits when its socket opens
+        sbp('okTurtles.events/emit', PUBSUB_RECONNECTION_SUCCEEDED, client())
+        await new Promise((resolve) => setTimeout(resolve, 200))
+      }
+      sbp('okTurtles.events/emit', PUBSUB_SERVER_MESSAGE, client(), data)
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
+    steps.push(shown.slice(before))
+  }
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  return {
+    steps,
+    items: sbp('chelonia/rootState').notifications.items.filter((item) => item.type === 'SERVER_MESSAGE')
+  }
+}
+
+// Whether the translations had loaded when the session was restored, and when
+// the SW connected
+const translationsOrder = async () => {
+  const sbp = loadSbp()
+  const { PUBSUB_INSTANCE } = require(path.join(ROOT, 'frontend/controller/instance-keys.js'))
+  const { L } = require(path.join(ROOT, 'frontend/common/common.js'))
+  const loaded = () => L('Warning') === 'Avertissement'
+  serveStrings('fr-FR', 2000)
+  require(path.join(ROOT, 'frontend/controller/serviceworkers/sw-primary.ts'))
+  await waitFor('the session', () => sbp('chelonia/rootState').loggedIn)
+  const whenRestored = loaded()
+  await waitFor('the pubsub client', () => sbp('okTurtles.data/get', PUBSUB_INSTANCE))
+  return { whenRestored, whenConnected: loaded() }
+}
+
+// Which contracts this SW subscribes to with an authorization, i.e., who it
+// tells the server the user is
+const authorizedSubs = async () => {
+  const sbp = loadSbp()
+  const { PUBSUB_INSTANCE } = require(path.join(ROOT, 'frontend/controller/instance-keys.js'))
+  require(path.join(ROOT, 'frontend/controller/serviceworkers/sw-primary.ts'))
+  const current = () => sbp('okTurtles.data/get', PUBSUB_INSTANCE)
+  await waitFor('the pubsub client', () => current())
+  return [ALICE, BOB, GROUP].filter((contractID) => {
+    try {
+      return !!current().options.subAuthorization(contractID)
+    } catch (e) {
+      // The seeded session has no keys, so signing the authorization fails
+      if (!e.message.startsWith('Missing #sak')) throw e
+      return true
+    }
+  })
+}
+
+// The selectors that matter here, in the order a login calls them. The server is
+// unreachable, so retaining the identity contract is skipped, and the login
+// fails once it needs that contract's state.
+const loginCalls = async () => {
+  const sbp = loadSbp()
+  const { PUBSUB_INSTANCE } = require(path.join(ROOT, 'frontend/controller/instance-keys.js'))
+  const { Secret } = require('@chelonia/lib/Secret')
+  require(path.join(ROOT, 'frontend/controller/serviceworkers/sw-primary.ts'))
+  await waitFor('the pubsub client', () => sbp('okTurtles.data/get', PUBSUB_INSTANCE))
+  const calls = []
+  for (const selector of ['chelonia/contract/retain', 'chelonia/pubsub/setIdentity', 'gi.actions/identity/_private/logout']) {
+    sbp('sbp/filters/selector/add', selector, (domain, selector, [contractID]) => {
+      calls.push([selector, contractID])
+      // `false` skips the call
+      return selector !== 'chelonia/contract/retain'
+    })
+  }
+  await sbp('gi.actions/identity/login', { identityContractID: ALICE, transientSecretKeys: new Secret([]) }).catch(() => {})
+  return calls
+}
+
+const runJob = ({ job, idbDir, wake, seedOptions, pages, ...options }) => {
   const messageListeners = []
+  const pushListeners = []
   const shown = []
   const stateWrites = []
   setUpServiceWorkerScope({
     idbDir,
     messageListeners,
+    pushListeners,
     pages,
     onNotification: (notification) => shown.push(notification),
     onPut: (key, value) => {
@@ -438,8 +574,13 @@ const runJob = ({ job, idbDir, wake, seedOptions, pages }) => {
   registerFrontendModules()
   if (job === 'seed') return seed(seedOptions)
   if (job === 'read') return readSavedState()
+  if (job === 'age') return ageServerMessages(options.days)
   if (job === 'reconnection') return reconnection({ messageListeners, pages })
-  return lifetime({ wake, messageListeners, shown, stateWrites })
+  if (job === 'serverMessages') return serverMessages({ messageListeners, pushListeners, shown, ...options })
+  if (job === 'translationsOrder') return translationsOrder()
+  if (job === 'authorizedSubs') return authorizedSubs()
+  if (job === 'loginCalls') return loginCalls()
+  return lifetime({ wake, messageListeners, shown, stateWrites, ...options })
 }
 
 // ---------------------------------------------------------------------------
@@ -474,8 +615,8 @@ if (!isMainThread) {
     let idbDir
     const seedSession = (seedOptions) => runInWorker({ job: 'seed', idbDir, seedOptions })
     const loadSavedState = () => runInWorker({ job: 'read', idbDir })
-    const startServiceWorker = async (wake) => {
-      const result = await runInWorker({ job: 'lifetime', idbDir, wake })
+    const startServiceWorker = async (wake, options) => {
+      const result = await runInWorker({ job: 'lifetime', idbDir, wake, ...options })
       assert.equal(result.setup, 'ready', 'the SW finished setting up')
       return result
     }
@@ -501,6 +642,13 @@ if (!isMainThread) {
       assert.deepEqual(second.shown, [], 'restarting the SW shows no notification again')
     })
 
+    it("shows the notifications due when the SW starts in the user's language (#2897)", async function () {
+      await seedSession()
+      const { shown } = await startServiceWorker('ping', { language: 'fr-FR', stringsDelay: 1000 })
+      assert.equal(shown.filter(isNearDistributionEnd).length, 0, 'none in English')
+      assert.equal(shown.filter((n) => n.body.startsWith("Il reste moins d'une semaine")).length, 1)
+    })
+
     it('never overwrites the saved state before restoring it, even if a tab event wakes up the SW', async function () {
       await seedSession({ daysIntoPeriod: 10 })
       const before = await loadSavedState()
@@ -521,6 +669,163 @@ if (!isMainThread) {
           assert.deepEqual(after[key], before[key], `saved '${key}' is kept`)
         }
       }
+    })
+  })
+
+  describe('setupChelonia: messages from the server itself', function () {
+    this.timeout(120e3)
+
+    const CREDITS = { code: 1000 }
+    const CREDITS_TEXT = 'You are running out of credits and if you do not refill soon, your data is at risk of deletion.'
+    let idbDir
+    const receive = (messages, { language = 'en-US', ...options } = {}) =>
+      runInWorker({ job: 'serverMessages', idbDir, messages, language, ...options })
+    const loadSavedItems = async () => {
+      const saved = await runInWorker({ job: 'read', idbDir })
+      return saved.notifications.items.filter((item) => item.type === 'SERVER_MESSAGE')
+    }
+
+    beforeEach(async function () {
+      idbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-sw-server-messages-'))
+      // No other notification is due
+      await runInWorker({ job: 'seed', idbDir, seedOptions: { daysIntoPeriod: 10 } })
+    })
+
+    afterEach(function () {
+      fs.rmSync(idbDir, { recursive: true, force: true })
+    })
+
+    for (const via of ['push', 'pubsub']) {
+      it(`shows the credit warning in the app and natively when it comes over ${via}`, async function () {
+        const { steps: [shown], items } = await receive([{ via, data: CREDITS }])
+        assert.ok(shown.length > 0, 'shown natively')
+        for (const { title, body, tag } of shown) {
+          assert.deepEqual({ title, body, tag }, { title: 'Warning', body: CREDITS_TEXT, tag: items[0].hash })
+        }
+        assert.equal(items.length, 1)
+        assert.equal(items[0].body, CREDITS_TEXT)
+        assert.equal(items[0].level, 'danger')
+      })
+    }
+
+    it('adds a message that comes both ways only once, and shows it natively for every push', async function () {
+      const { steps, items } = await receive([
+        { via: 'pubsub', data: CREDITS }, { via: 'push', data: CREDITS }, { via: 'pubsub', data: CREDITS }
+      ])
+      assert.equal(items.length, 1)
+      assert.deepEqual(steps.map((shown) => shown.length), [1, 1, 0])
+      // The same tag, so the second one replaces the first
+      assert.deepEqual(steps.flat().map(({ tag }) => tag), [items[0].hash, items[0].hash])
+    })
+
+    it('keeps it across a restart of the SW, and does not add it again when it comes after that', async function () {
+      await receive([{ via: 'push', data: CREDITS }])
+      const before = await loadSavedItems()
+      assert.equal(before.length, 1, 'saved before the SW was stopped')
+      const { steps, items } = await receive([{ via: 'pubsub', data: CREDITS }])
+      assert.deepEqual(steps, [[]])
+      assert.deepEqual(items, before)
+    })
+
+    it('does not add it again when the second one comes after midnight', async function () {
+      await receive([{ via: 'push', data: CREDITS }])
+      await runInWorker({ job: 'age', idbDir, days: 0.5 })
+      const { steps, items } = await receive([{ via: 'pubsub', data: CREDITS }])
+      assert.deepEqual(steps, [[]])
+      assert.equal(items.length, 1)
+    })
+
+    it('shows the next credit warning, days later', async function () {
+      const { items: [first] } = await receive([{ via: 'pubsub', data: CREDITS }])
+      await runInWorker({ job: 'age', idbDir, days: 3 })
+      const { steps: [shown], items } = await receive([{ via: 'pubsub', data: CREDITS }])
+      assert.equal(shown.length, 1)
+      assert.equal(items.length, 2)
+      assert.equal(new Set(items.map(({ hash }) => hash)).size, 2)
+      assert.ok(items.some(({ hash }) => hash === first.hash))
+    })
+
+    it('shows it again when the pubsub one comes days after the push, like the next warning', async function () {
+      await receive([{ via: 'push', data: CREDITS }])
+      await runInWorker({ job: 'age', idbDir, days: 3 })
+      const { steps: [shown], items } = await receive([{ via: 'pubsub', data: CREDITS }])
+      assert.equal(shown.length, 1)
+      assert.equal(items.length, 2)
+    })
+
+    it('does not take a message for one that has only part of it', async function () {
+      const both = { ...CREDITS, text: 'Hello' }
+      const { items } = await receive([{ via: 'pubsub', data: CREDITS }, { via: 'pubsub', data: both }, { via: 'pubsub', data: both }])
+      assert.deepEqual(items.map(({ body }) => body).sort(), ['Hello', CREDITS_TEXT])
+    })
+
+    it("shows the admin's text as it is, never as HTML", async function () {
+      const text = 'Down <b>today</b> & tomorrow\n  - <img src=x onerror=alert(1)>'
+      const { steps: [[shown]], items: [item] } = await receive([{ via: 'pubsub', data: { text } }])
+      assert.deepEqual({ title: shown.title, body: shown.body }, { title: 'Message from the server', body: text })
+      assert.equal(item.body, 'Down &lt;b&gt;today&lt;/b&gt; &amp; tomorrow\n  - &lt;img src=x onerror=alert(1)&gt;')
+    })
+
+    it('shows two codes this version does not know as two messages', async function () {
+      const { items } = await receive([{ via: 'pubsub', data: { code: 1998 } }, { via: 'pubsub', data: { code: 1999 } }])
+      assert.deepEqual(items.map(({ body }) => body), Array(2).fill('You have a new message from the server.'))
+    })
+
+    it("uses the user's language, even when a push has just woken up the SW", async function () {
+      const { steps: [shown], items: [item] } = await receive([{ via: 'push', data: CREDITS }], { language: 'fr-FR', stringsDelay: 1000 })
+      assert.equal(item.title, 'Avertissement')
+      assert.ok(shown.length > 0 && shown.every(({ title }) => title === 'Avertissement'))
+    })
+
+    it('shows it in English if the translations take too long', async function () {
+      const { steps: [shown], items: [item] } = await receive([{ via: 'push', data: CREDITS }], { language: 'fr-FR', stringsDelay: 60e3 })
+      assert.equal(item.title, 'Warning')
+      assert.ok(shown.length > 0 && shown.every(({ title }) => title === 'Warning'))
+    })
+
+    it('loads the translations when it connects again, if they could not load before', async function () {
+      const { items } = await receive([
+        { via: 'pubsub', data: { text: 'Hello' } }, { via: 'pubsub', data: CREDITS, reconnect: true }
+      ], { language: 'fr-FR', stringsFailures: 1 })
+      assert.equal(items.find(({ data }) => data.message.text).title, 'Message from the server')
+      assert.equal(items.find(({ data }) => data.message.code).title, 'Avertissement')
+    })
+
+    it('waits for the translations to connect, but not to restore the session', async function () {
+      assert.deepEqual(await runInWorker({ job: 'translationsOrder', idbDir }), { whenRestored: false, whenConnected: true })
+    })
+
+    it('shows nothing once the user has logged out', async function () {
+      fs.rmSync(idbDir, { recursive: true, force: true })
+      fs.mkdirSync(idbDir)
+      const { steps, items } = await receive([{ via: 'push', data: CREDITS }, { via: 'pubsub', data: CREDITS }])
+      assert.deepEqual(steps, [[], []])
+      assert.deepEqual(items, [])
+    })
+
+    it('still shows a push natively when the SW cannot load its saved state', async function () {
+      const { steps: [shown] } = await receive([{ via: 'push', data: CREDITS }], { brokenIndexedDB: true })
+      assert.deepEqual(shown.map(({ title, body }) => ({ title, body })), [{ title: 'Warning', body: CREDITS_TEXT }])
+    })
+
+    it('ignores a malformed push', async function () {
+      const { steps, items } = await receive([{ via: 'push', data: { code: '1000' } }, { via: 'push', data: null }])
+      assert.deepEqual(steps, [[], []])
+      assert.deepEqual(items, [])
+    })
+
+    it('tells the server who the user is when a session is restored, and only for their own identity', async function () {
+      assert.deepEqual(await runInWorker({ job: 'authorizedSubs', idbDir }), [ALICE])
+    })
+
+    it('tells the server who the user is at login, once their identity contract is synced', async function () {
+      fs.rmSync(idbDir, { recursive: true, force: true })
+      fs.mkdirSync(idbDir)
+      assert.deepEqual(await runInWorker({ job: 'loginCalls', idbDir }), [
+        ['chelonia/contract/retain', ALICE],
+        ['chelonia/pubsub/setIdentity', ALICE],
+        ['gi.actions/identity/_private/logout', undefined]
+      ])
     })
   })
 

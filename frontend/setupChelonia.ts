@@ -6,7 +6,7 @@ import sbp from '@sbp/sbp'
 import '@chelonia/lib'
 import './model/sw-database.ts'
 import type { SPMessage } from '@chelonia/lib/SPMessage'
-import { NOTIFICATION_TYPE, PUBSUB_ERROR, PUBSUB_RECONNECTION_FAILED, PUBSUB_RECONNECTION_SCHEDULED, PUBSUB_STATE_CHANGED, PUBSUB_SUBSCRIPTION_FAILED, REQUEST_TYPE } from '@chelonia/lib/pubsub'
+import { NOTIFICATION_TYPE, PUBSUB_ERROR, PUBSUB_RECONNECTION_FAILED, PUBSUB_RECONNECTION_SCHEDULED, PUBSUB_RECONNECTION_SUCCEEDED, PUBSUB_STATE_CHANGED, PUBSUB_SUBSCRIPTION_FAILED, REQUEST_TYPE } from '@chelonia/lib/pubsub'
 import { CONTRACTS_MODIFIED } from '@chelonia/lib/events'
 import { groupContractsByType, syncContractsInOrder } from './controller/actions/utils.ts'
 import { isContractDeletedError } from './controller/actions/namespaceCacheList.ts'
@@ -20,6 +20,7 @@ import { SETTING_CHELONIA_STATE, SETTING_CURRENT_USER } from './model/database.t
 import { JOURNAL_REDACTIONS } from './model/journal/redactions.ts'
 import { clearStaleJournals } from './model/journal/migration.ts'
 import { PUBSUB_MAX_RECONNECTION_DELAY } from './utils/constants.ts'
+import { callWithTimeout } from './utils/timers.ts'
 import { CHATROOM_USER_STOP_TYPING, CHATROOM_USER_TYPING, CHELONIA_STATE_MODIFIED, CONNECTION_STATUS_CHANGED, LOGGING_OUT, LOGIN_COMPLETE, LOGOUT, SERIOUS_ERROR } from './utils/events.js'
 
 // This module runs in both a browser window and the service worker, so `self` is
@@ -195,6 +196,9 @@ const registerListeners = () => {
     if (added.length) filterOutForeignIdentityKv(added) // see `filterOutForeignIdentityKv`
   })
   sbp('okTurtles.events/on', PUBSUB_STATE_CHANGED, () => connectionMonitor.update())
+  // Every time the socket opens. The translations are still missing if this
+  // started without a network.
+  sbp('okTurtles.events/on', PUBSUB_RECONNECTION_SUCCEEDED, () => loadTranslations())
   sbp('okTurtles.events/on', PUBSUB_SUBSCRIPTION_FAILED, () => connectionMonitor.update())
   // Pauses reconnecting while no page is open, once an attempt failed (the
   // event's `nth` tells a failed attempt from a lost connection)
@@ -277,6 +281,9 @@ const initialize = async (): Promise<void> => {
     const identityContractID = await sbp('gi.db/settings/load', SETTING_CURRENT_USER)
     if (!identityContractID) return
     await sbp('chelonia/reset', cheloniaState)
+    // Before connecting, so that the first SUB to the identity contract already
+    // proves who the user is. See `gi.actions/identity/login`.
+    sbp('chelonia/pubsub/setIdentity', identityContractID)
     // [SW] If there's an active session, we need to start capture now
     if (typeof WorkerGlobalScope === 'function') {
       await sbp('swLogs/startCapture', identityContractID)
@@ -559,6 +566,21 @@ const connectAndSync = () => {
   syncLoggedInContracts()
 }
 
+// Notifications are put into words where Chelonia runs, so the service worker
+// needs the user's language too, and a push can wake it up with no page open.
+// Waited for before connecting, which brings the events that make
+// notifications, but not for long, since the app has to work offline too:
+// English is better than nothing. It does nothing once they have loaded. In a
+// queue, because periodic notifications wait for all of them.
+const TRANSLATIONS_TIMEOUT = 3e3
+const loadTranslations = () => sbp('okTurtles.eventQueue/queueEvent', 'translations/init', () => callWithTimeout(
+  () => sbp('translations/init', navigator.language),
+  TRANSLATIONS_TIMEOUT,
+  'Timed out loading translations'
+).catch((e) => {
+  console.warn('[setupChelonia] Going on without translations', e)
+}))
+
 // This implements a 'singleton promise' or 'lazy intialization' of setupChelonia.
 // The idea is that `setupChelonia` be called only once, regardless of how many
 // actual invocations actually happen (unless the last invocation resolved
@@ -580,7 +602,8 @@ export default ((() => {
   }
   const singletonFn = () => {
     if (!promise) {
-      promise = ensureInitialized().then(connectAndSync).catch((e) => {
+      // Restoring the session doesn't wait for the network: tabs may be using it
+      promise = Promise.all([loadTranslations(), ensureInitialized()]).then(connectAndSync).catch((e) => {
         console.error('[setupChelonia] Error during chelonia setup', e)
         promise = undefined // Reset on error
         throw e // Re-throw the error

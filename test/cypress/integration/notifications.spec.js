@@ -98,6 +98,14 @@ const fakePrivateNotifications = [
   }
 ]
 
+const serverMessage = {
+  type: 'SERVER_MESSAGE',
+  data: {
+    message: { text: 'Down for <b>maintenance</b> & updates:\n  - on Saturday' },
+    date: new Date().toISOString().slice(0, 10)
+  }
+}
+
 /* === Helper functions === */
 
 const cyCheckBellsBadge = (expectedCount) => {
@@ -377,6 +385,52 @@ describe('Notifications - markAsUnread and markAllAsUnread', () => {
       cyCheckDreamersBadge(0)
       cyCheckTurtlesBadge(0)
     })
+  })
+
+  it("shows the server admin's text as it is, not as HTML or mentions", () => {
+    cy.window().its('sbp').then(sbp => {
+      // How a mention of the user looks in a chat message
+      const mention = `@${sbp('state/vuex/state').loggedIn.identityContractID}`
+      const text = `${serverMessage.data.message.text}, ${mention}`
+      emitPrivateNotifications([{ ...serverMessage, data: { ...serverMessage.data, message: { text } } }], sbp)
+      cyCheckBellsBadge(1)
+      openNotificationCard()
+      cy.get('.c-item-text').first().should(([el]) => {
+        expect(el.innerText).to.equal(text)
+      })
+      cy.get('.c-item-title').should('have.text', 'Message from the server')
+    })
+  })
+
+  it('shows the notifications that came while no tab was open', () => {
+    const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
+    const ofType = (sbp) => sbp('state/vuex/getters').notifications.filter(item => item.type === serverMessage.type)
+    cy.window().its('sbp').then(async sbp => {
+      // The tab shows an unread one as read after 60 days, and removes it after 180
+      for (const days of [200, 90]) {
+        await sbp('gi.notifications/emit', serverMessage.type, { message: { text: `${days} days old` }, createdDate: daysAgo(days) })
+      }
+    })
+    // The service worker sends them to the tab separately from its answer
+    cy.window().its('sbp').should(sbp => {
+      expect(ofType(sbp).map(({ body }) => body)).to.include('90 days old')
+    })
+    cy.window().its('sbp').then(async sbp => {
+      // Only the service worker has them then, and not what the tab has saved
+      ofType(sbp).forEach(({ hash }) => sbp('state/vuex/commit', 'removeNotification', hash))
+      await sbp('state/vuex/save')
+      expect(ofType(sbp)).to.have.length(0)
+    })
+    cy.reload()
+    cy.getByDT('app').should('have.attr', 'data-logged-in', 'yes')
+    cyCheckBellsBadge(1)
+    cy.window().its('sbp').should(sbp => {
+      const bodies = sbp('state/vuex/state').notifications.items.map(({ body }) => body)
+      expect(bodies).to.include('90 days old')
+      expect(bodies).not.to.include('200 days old')
+    })
+    openNotificationCard()
+    cy.get('.c-item-text').first().should('contain', 'on Saturday')
   })
 
   it('log out', () => {

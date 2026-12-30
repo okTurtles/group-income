@@ -471,6 +471,12 @@ export default (sbp('sbp/selectors/register', {
         throw new GIErrorUIRuntimeError(L('Error during login contract sync'), { cause: e })
       }
 
+      // Tells the server which identity contract is ours, for both pubsub and web
+      // push, so that it can send us its own messages (`serverMessages.ts`).
+      // This is done after the sync, which gives us the `#sak` that proves it.
+      // Logging out (`chelonia/reset`) stops it.
+      sbp('chelonia/pubsub/setIdentity', identityContractID)
+
       try {
         await sbp('gi.db/settings/save', SETTING_CURRENT_USER, identityContractID)
         sbp('okTurtles.events/emit', LOGIN, { identityContractID, encryptionParams, state })
