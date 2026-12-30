@@ -286,7 +286,7 @@ Moved to Step 3b and done there. The number is kept so the steps still match the
 Doesn't depend on Step 16. The Options API components stay as they are; this only makes `<script setup>` possible for new ones.
 - `vue-plugin.js`: compile `<script setup>` with `compileScript()` from `@vue/compiler-sfc`, and pass the variables it finds to `compileTemplate()`. Today the plugin only reads the normal `<script>`, so a `<script setup>` block is dropped **without a build error**. Support `lang='ts'` here too. Normal `<script>` blocks keep going through the current code.
 - ESLint: `no-unused-vars` reports everything that only the template uses (imported components, functions, refs), because ESLint can't read our Pug templates (tested). Find a fix that keeps the rule on for the other components.
-- Convert `SettingsMenuTile.vue`:
+- Convert `SettingsMenuTile.vue` to `<script setup lang='ts'>`:
   - Keep `const ephemeral = reactive({ expanded: false })`, so the template doesn't change and the `data()` rule carries over.
   - `defineExpose({ toggleExpanded })`: `UserSettingsTabMenuItem.vue` calls it through a ref, and `<script setup>` components are closed by default.
 - Style guide: a short section on `<script setup>`, including how the `form` / `config` / `ephemeral` rule applies.

@@ -10,7 +10,9 @@ const { readFile } = require('fs').promises
 const { relative } = require('path')
 
 // https://github.com/vuejs/core/tree/main/packages/compiler-sfc#api
-const { compileStyleAsync, compileTemplate, parse, rewriteDefault } = require('@vue/compiler-sfc')
+// `vue/compiler-sfc` is the same package as `@vue/compiler-sfc`, but it also gives the compiler access to TypeScript.
+// `<script setup lang='ts'>` needs that when `defineProps<Props>()` uses a type imported from another file.
+const { compileScript, compileStyleAsync, compileTemplate, parse, rewriteDefault } = require('vue/compiler-sfc')
 const esbuild = require('esbuild')
 
 const { createAliasReplacer } = require('./utils.js')
@@ -62,13 +64,24 @@ const compile = async ({ filename, source, compilerOptions, production }) => {
     if (errors.length > 0) {
       return { errors: errors.map(convertError) }
     }
-    const { script, styles, template } = descriptor
+    const { script, scriptSetup, styles, template } = descriptor
     // Unique id of the component for its scoped styles (the `data-v-<id>` attributes).
     // Vue's compiler doesn't create it, so we have to pass it to the template and the styles ourselves.
     // See the example in the README: https://github.com/vuejs/core/tree/main/packages/compiler-sfc#api
     const id = createHash('sha256').update(filename + source).digest('hex').slice(0, 8)
     const scoped = styles.some(style => style.scoped)
-    const isTS = !!script && script.lang === 'ts'
+    const isTS = (scriptSetup || script)?.lang === 'ts'
+
+    // `<script setup>` has no `export default`: `compileScript()` builds the component from it, and also returns
+    // `bindings`, the list of its variables that the template can use.
+    // It needs its own `parse()` without `pad`, because the added lines would shift the positions it relies on.
+    // See https://github.com/vuejs/core/tree/main/packages/compiler-sfc#api
+    const setupResult = scriptSetup && compileScript(parse(source, { filename, sourceMap: false }).descriptor, {
+      id,
+      isProd: production,
+      sourceMap: false,
+      genDefaultAs: '__component__'
+    })
 
     const templateResult = template && compileTemplate({
       source: template.content,
@@ -80,7 +93,13 @@ const compile = async ({ filename, source, compilerOptions, production }) => {
       // So that Pug compiles `v-else` to `v-else`, not `v-else="v-else"` (Vue would try to parse the value).
       // Vue's Vite plugin does the same: https://github.com/vitejs/vite-plugin-vue/blob/main/packages/plugin-vue/src/template.ts
       preprocessOptions: { doctype: 'html' },
-      compilerOptions,
+      compilerOptions: {
+        ...compilerOptions,
+        // Tells the template where each variable of `<script setup>` comes from (props, refs, imports...).
+        ...(setupResult && { bindingMetadata: setupResult.bindings }),
+        // Allows TypeScript syntax in the template of `lang='ts'` components.
+        ...(isTS && { expressionPlugins: ['typescript'] })
+      },
       // Keep URLs like `src='/assets/...'` as they are, instead of turning them into imports.
       transformAssetUrls: false
     })
@@ -103,11 +122,13 @@ const compile = async ({ filename, source, compilerOptions, production }) => {
     // - the example in the compiler's README: https://github.com/vuejs/core/tree/main/packages/compiler-sfc#api
     // - Vue's official Vite plugin: https://github.com/vitejs/vite-plugin-vue/blob/main/packages/plugin-vue/src/main.ts
     return {
-      // `rewriteDefault` only finds the `export default` and leaves the types in, so for `<script lang='ts'>`
-      // it has to parse TypeScript, and esbuild has to remove the types afterwards (it doesn't check them, `vue-tsc` does).
+      // The Vue compiler leaves the types of `lang='ts'` scripts in, so esbuild has to remove them
+      // (it doesn't check them, `vue-tsc` does).
       loader: isTS ? 'ts' : 'js',
       contents: [
-        rewriteDefault(script ? script.content : 'export default {}', '__component__', isTS ? ['typescript'] : []),
+        setupResult
+          ? setupResult.content
+          : rewriteDefault(script ? script.content : 'export default {}', '__component__', isTS ? ['typescript'] : []),
         templateResult && templateResult.code.replace('export function render(', 'function __render__('),
         templateResult && '__component__.render = __render__',
         scoped && `__component__.__scopeId = 'data-v-${id}'`,

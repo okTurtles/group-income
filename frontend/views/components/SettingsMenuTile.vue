@@ -19,85 +19,85 @@ button.is-unstyled.menu-tile(
     slot(name='lower')
 </template>
 
-<script>
+<script setup lang='ts'>
+import { computed, reactive, useTemplateRef } from 'vue'
+import type { PropType } from 'vue'
 
-export default {
-  name: 'SettingsMenuTile',
-  emits: ['click', 'expand', 'fold'],
-  props: {
-    variant: {
-      type: String,
-      default: 'default',
-      validator: v => ['default', 'outlined', 'danger', 'disabled'].includes(v)
-    },
-    isExpandable: {
-      type: Boolean,
-      default: false
-    },
-    testId: {
-      type: String,
-      default: ''
-    },
-    menuName: {
-      type: String,
-      default: ''
-    },
-    icon: {
-      type: String,
-      default: ''
-    },
-    noIcon: {
-      type: Boolean,
-      default: false
-    }
+type Variant = 'default' | 'outlined' | 'danger' | 'disabled'
+
+const props = defineProps({
+  variant: {
+    type: String as PropType<Variant>,
+    default: 'default',
+    validator: (v: string) => ['default', 'outlined', 'danger', 'disabled'].includes(v)
   },
-  data () {
-    return {
-      ephemeral: {
-        expanded: false
-      }
-    }
+  isExpandable: {
+    type: Boolean,
+    default: false
   },
-  computed: {
-    iconClasses () {
-      return [
-        this.isExpandable
-          ? 'icon-chevron-down'
-          : this.icon ? `icon-${this.icon}` : 'icon-chevron-right',
-        'tile-icon'
-      ]
-    },
-    isDisabled () {
-      return this.variant === 'disabled'
-    }
+  testId: {
+    type: String,
+    default: ''
   },
-  methods: {
-    onTileClick (e) {
-      if (this.isDisabled) { return }
+  menuName: {
+    type: String,
+    default: ''
+  },
+  icon: {
+    type: String,
+    default: ''
+  },
+  noIcon: {
+    type: Boolean,
+    default: false
+  }
+})
 
-      const isLowerSectionClicked = e.target.closest('.tile-lower-section')
+const emit = defineEmits(['click', 'expand', 'fold'])
 
-      if (!isLowerSectionClicked) {
-        this.toggleExpanded()
-        this.$emit('click')
-      }
-    },
-    toggleExpanded () {
-      if (this.isExpandable && !this.isDisabled) {
-        const valToSet = !this.ephemeral.expanded
-        const evtName = valToSet ? 'expand' : 'fold'
+const tile = useTemplateRef<HTMLButtonElement>('tile')
 
-        this.$emit(evtName)
-        this.ephemeral.expanded = valToSet
+const ephemeral = reactive({
+  expanded: false
+})
 
-        if (valToSet) {
-          // If expanded, scroll to the tile to make the content visible
-          setTimeout(() => {
-            this.$refs.tile.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          }, 300)
-        }
-      }
+const iconClasses = computed(() => [
+  props.isExpandable
+    ? 'icon-chevron-down'
+    : props.icon ? `icon-${props.icon}` : 'icon-chevron-right',
+  'tile-icon'
+])
+
+const isDisabled = computed(() => props.variant === 'disabled')
+
+function onTileClick (e: MouseEvent) {
+  if (isDisabled.value) { return }
+
+  const isLowerSectionClicked = (e.target as HTMLElement).closest('.tile-lower-section')
+
+  if (!isLowerSectionClicked) {
+    toggleExpanded()
+    emit('click')
+  }
+}
+
+function toggleExpanded () {
+  if (props.isExpandable && !isDisabled.value) {
+    const valToSet = !ephemeral.expanded
+    const evtName = valToSet ? 'expand' : 'fold'
+
+    emit(evtName)
+    ephemeral.expanded = valToSet
+
+    if (valToSet) {
+      // If expanded, scroll to the tile to make the content visible
+      setTimeout(() => {
+        tile.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }, 300)
     }
   }
 }
+
+// Parent components can only access what's exposed here. `UserSettingsTabMenuItem.vue` calls it through a ref.
+defineExpose({ toggleExpanded })
 </script>

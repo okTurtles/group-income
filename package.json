@@ -27,6 +27,7 @@
     "extends": [
       "plugin:cypress/recommended",
       "plugin:vue/vue3-essential",
+      "plugin:vue-pug/vue3-essential",
       "standard"
     ],
     "plugins": [
@@ -87,6 +88,24 @@
         ],
         "globals": {
           "Fn": "readonly"
+        },
+        "rules": {
+          "vue/no-mutating-props": [
+            "error",
+            {
+              "shallowOnly": true
+            }
+          ],
+          "vue-pug/no-parsing-error": "off",
+          "vue/no-parsing-error": "off",
+          "vue/no-textarea-mustache": "off",
+          "vue/no-unused-components": "off",
+          "vue/no-unused-vars": "off",
+          "vue/require-component-is": "off",
+          "vue/require-v-for-key": "off",
+          "vue/use-v-on-exact": "off",
+          "vue/valid-v-else": "off",
+          "vue/valid-v-for": "off"
         }
       },
       {
@@ -225,6 +244,7 @@
     "eslint-plugin-n": "16.6.2",
     "eslint-plugin-promise": "6.6.0",
     "eslint-plugin-vue": "9.33.0",
+    "eslint-plugin-vue-pug": "0.6.2",
     "mocha": "11.7.5",
     "postcss": "8.5.15",
     "pug-lint-vue": "github:okTurtles/pug-lint-vue#619952b834296a98e807691019ef6c2f70540df0",

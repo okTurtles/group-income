@@ -1,11 +1,9 @@
 {
-  // Used by `vue-tsc`, which checks the `<script lang='ts'>` blocks of `.vue` files. `tsc` can't read `.vue` files,
-  // so `npm run typecheck` runs both: `tsc` with tsconfig.json, then `vue-tsc` with this file.
-  // Templates aren't checked: `vue-tsc` can't read Pug without `@vue/language-plugin-pug`.
+  // Used by `vue-tsc`, which checks the `<script lang='ts'>` blocks of `.vue` files.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     // Most components are still plain JavaScript and were never written to be type-checked (about 700 errors
-    // with `true`). With `false`, only the `lang='ts'` ones are checked. The `.js` files are still checked by `tsc`.
+    // with `true`). With `false`, only the `lang='ts'` ones are checked.
     "checkJs": false
   },
   "include": ["frontend/**/*.ts", "frontend/**/*.js", "frontend/**/*.vue"]

@@ -356,7 +356,7 @@ There are two primary _kinds_ of state in Group Income:
 
 ### Using TypeScript in `.vue` files
 
-New components can be written in TypeScript with `<script lang='ts'>`. Existing ones can stay in JavaScript until there's a reason to convert them. See `BannerGeneral.vue` for an example.
+Components can be written in TypeScript with `<script lang='ts'>`. See `BannerGeneral.vue` for an example.
 
 ```html
 <script lang='ts'>
@@ -376,6 +376,35 @@ export default defineComponent({
 - Use `import type` for types.
 - `npm run typecheck` checks these components with `vue-tsc`. It doesn't check templates, or components without `lang='ts'`.
 - `this` is `any` for now, because `noImplicitThis` is off in `tsconfig.json`. So a typo like `this.ephemral` isn't reported. Parameters, return values, local variables and imported functions are checked.
+
+### Using `<script setup>` in `.vue` files
+
+New components can also use the Composition API with [`<script setup>`](https://vuejs.org/api/sfc-script-setup.html), preferably with `lang='ts'`. See `SettingsMenuTile.vue` for an example.
+
+You can also rewrite an existing Options API component this way if you want to, but it isn't required. If you do, thoroughly check that none of its existing functionality breaks, including in the components that use it.
+
+```html
+<script setup lang='ts'>
+import { computed, reactive } from 'vue'
+
+const props = defineProps({
+  name: { type: String, required: true }
+})
+const emit = defineEmits(['close'])
+
+const ephemeral = reactive({ isOpen: false })
+const title = computed(() => props.name.toUpperCase())
+
+function toggle () { ephemeral.isOpen = !ephemeral.isOpen }
+
+defineExpose({ toggle })
+</script>
+```
+
+- The `form` / `config` / `ephemeral` rule below still applies. Instead of `data ()`, declare each one you need as its own `reactive()` object.
+- Parent components can't access anything through a `ref` unless it's passed to `defineExpose()`.
+- Use `import type` for types. A type imported without it is treated as a variable for the template, which breaks at runtime.
+- Templates aren't type-checked, so give a prop a `validator` if it only accepts certain values.
 
 ### How to organize `data ()`
 
