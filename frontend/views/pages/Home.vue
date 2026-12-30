@@ -189,7 +189,9 @@ export default {
   min-height: 100%;
 
   @include tablet {
-    justify-content: center;
+    // 'safe' here keeps the top of the content reachable when it overflows.
+    // Reference: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/justify-content#safe
+    justify-content: safe center;
   }
 }
 
