@@ -11,6 +11,8 @@ import { EVENT_HANDLED } from '@chelonia/lib/events'
 import { boxKeyPair, buildRegisterSaltRequest, buildUpdateSaltRequestEc, computeCAndHc, decryptContractSalt, hash, hashPassword, randomNonce } from '@chelonia/lib/zkpp'
 import { SETTING_CHELONIA_STATE } from '@model/database.ts'
 import { CURVE25519XSALSA20POLY1305, EDWARDS25519SHA512BATCH, deriveKeyFromPassword, serializeKey } from '@chelonia/crypto'
+import { applyStorageRules } from '@model/notifications/utils.ts'
+import { KV_KEYS } from '~/frontend/utils/constants.ts'
 import { handleFetchResult } from '../utils/misc.ts'
 
 const loadState = async (identityContractID: string, password: string | null | undefined) => {
@@ -103,6 +105,19 @@ sbp('okTurtles.events/on', LOGIN, async ({ identityContractID, encryptionParams,
         // tab on the previous session's stale snapshot until the next KV event.
         if (cheloniaState._kv) {
           state._kv = cheloniaState._kv
+        }
+        // Same for notifications: `replaceState` below would drop those that were
+        // emitted during login, and they'd never be added back since the SW only
+        // emits each notification once.
+        const savedNotifications = state.notifications?.items || []
+        const savedHashes = new Set(savedNotifications.map(item => item.hash))
+        const missedNotifications = (cheloniaState.notifications?.items || []).filter(item => !savedHashes.has(item.hash))
+        state.notifications = {
+          ...state.notifications,
+          items: applyStorageRules(
+            [...savedNotifications, ...missedNotifications],
+            state._kv?.[identityContractID]?.[KV_KEYS.NOTIFICATIONS]?.value
+          )
         }
         // End exclude contracts
         sbp('state/vuex/postUpgradeVerification', state)
