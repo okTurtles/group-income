@@ -114,7 +114,8 @@ modal-base-template.has-background(
                       i18n Undo
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import sbp from '@sbp/sbp'
 import { EVENT_HANDLED } from '@chelonia/lib/events'
 import { L, LTags } from '@common/common.js'
@@ -131,7 +132,7 @@ import { REPLACE_MODAL } from '@utils/events.js'
 import { uniq } from 'turtledash'
 import { filterByKeyword } from '@view-utils/filters.ts'
 
-export default {
+export default defineComponent({
   name: 'ChatMembersAllModal',
   mixins: [
     DMMixin
@@ -169,7 +170,7 @@ export default {
       'currentGroupId'
     ]),
     chatroomActiveMembers () {
-      const activeMemberEntries = Object.entries(this.chatRoomMembers).filter(([, joinInfo]) => !joinInfo.hasLeft)
+      const activeMemberEntries = Object.entries(this.chatRoomMembers).filter(([, joinInfo]: [string, any]) => !joinInfo.hasLeft)
       return Object.fromEntries(activeMemberEntries)
     },
     filteredRecents () {
@@ -270,7 +271,7 @@ export default {
     closeModal () {
       this.$refs.modal.close()
     },
-    removable (memberID) {
+    removable (memberID: string) {
       if (!this.isJoined) {
         return false
       }
@@ -284,7 +285,7 @@ export default {
       }
       return false
     },
-    async removeMember (contractID, undoing = false) {
+    async removeMember (contractID: string, undoing = false) {
       if (!this.isJoinedChatRoom(this.currentChatRoomId, contractID)) {
         console.log(`${contractID} is not part of this chatroom`)
         return
@@ -314,7 +315,7 @@ export default {
         console.error('ChatMembersAllModal.vue removeMember() error:', e)
       }
     },
-    async addToChannel (contractID, undoing = false) {
+    async addToChannel (contractID: string, undoing = false) {
       if (this.isGroupDirectMessage()) {
         // Drain the tab's state-projection queue so recently-synced DM
         // contracts are visible before we look for an existing conversation.
@@ -355,7 +356,7 @@ export default {
       }
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

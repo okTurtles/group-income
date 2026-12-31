@@ -73,14 +73,17 @@
 }
 </style>
 
-<script>
-export default {
+<script lang='ts'>
+import { defineComponent } from 'vue'
+import type { PropType } from 'vue'
+
+export default defineComponent({
   name: 'DynamicScroller',
   inheritAttrs: false,
   emits: ['scroll-end', 'scroll-start'],
   props: {
     items: {
-      type: Array,
+      type: Array as PropType<Record<string, any>[]>,
       required: true
     },
     keyField: {
@@ -117,9 +120,9 @@ export default {
     this.observer?.disconnect()
   },
   methods: {
-    scrollToItem (index) {
+    scrollToItem (index: number) {
       this.$el.querySelector('.vue-recycle-scroller__item-view:nth-child(' + (index + 1) + ')')?.scrollIntoView()
     }
   }
-}
+})
 </script>

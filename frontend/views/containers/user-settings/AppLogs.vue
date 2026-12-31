@@ -70,7 +70,8 @@
 
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import sbp from '@sbp/sbp'
 import { mapMutations } from 'vuex'
 import { CAPTURED_LOGS } from '@utils/events.js'
@@ -106,7 +107,7 @@ const getConnectionStatus = (timeout) =>
 
 // Firefox for Android has `navigator.share` but rejects any file with a
 // TypeError, so `navigator.share` alone doesn't mean the logs can be shared.
-const canShareLogFile = () => {
+const canShareLogFile = (): boolean => {
   try {
     return Boolean(navigator.canShare?.({
       files: [new File([''], LOGS_FILENAME, { type: LOGS_MIME_TYPE })]
@@ -116,7 +117,20 @@ const canShareLogFile = () => {
   }
 }
 
-export default {
+type LogPayload = {
+  _instructions: string,
+  ua: string,
+  version_info: Record<string, any>,
+  connection: Record<string, any> | null,
+  includeJournal: boolean,
+  logs: Record<string, any>[],
+  journals?: Record<string, any>,
+  journalTruncated?: boolean,
+  journalOmitted?: Record<string, any>,
+  journalError?: string
+}
+
+export default defineComponent({
   name: 'AppLogs',
   components: {
     BannerScoped,
@@ -210,7 +224,7 @@ export default {
         }
       }
     },
-    addLog (entry) {
+    addLog (entry: Record<string, any>) {
       if (entry) {
         if (this.form.source === 'browser' && entry.source !== 'browser') return
         if (this.form.source === 'serviceworker' && entry.source !== 'sw') return
@@ -240,12 +254,7 @@ export default {
         const connectionStatus = getConnectionStatus(
           actionType === 'share' && !includeJournal ? CONNECTION_STATUS_SHARE_TIMEOUT : CONNECTION_STATUS_EXPORT_TIMEOUT
         )
-        // Format of the exported gi_logs.json.txt file:
-        //   _instructions: string, ua: string, version_info: Object,
-        //   connection: Object | null, includeJournal: boolean, logs: Object[],
-        //   journals?: Object, journalTruncated?: boolean,
-        //   journalOmitted?: Object, journalError?: string
-        const payload = {
+        const payload: LogPayload = {
           // Add instructions in case the user opens the file.
           _instructions: 'GROUP INCOME - Application Logs - Attach this file when reporting an issue: https://github.com/okTurtles/group-income/issues',
           ua: navigator.userAgent,
@@ -398,7 +407,7 @@ export default {
       }
     }
   }
-}
+})
 </script>
 
 <style lang='scss' scoped>

@@ -134,12 +134,12 @@
     )
 </template>
 
-<script>
+<script lang='ts'>
 import sbp from '@sbp/sbp'
 import { mapGetters } from 'vuex'
 import { SPMessage } from '@chelonia/lib/SPMessage'
 import { L, LError } from '@common/common.js'
-import { toRaw } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import Avatar from '@components/Avatar.vue'
 import Message from './Message.vue'
 import MessageInteractive, { interactiveMessage } from './MessageInteractive.vue'
@@ -278,7 +278,7 @@ const onScrollEnd = function () {
   }
 }
 
-export default {
+export default defineComponent({
   name: 'ChatMain',
   components: {
     Avatar,
@@ -474,7 +474,7 @@ export default {
     //   this.somethingElse()
     // }
     // ```
-    hasChatroomSwitchedSince () {
+    hasChatroomSwitchedSince (): () => boolean {
       const signal = this.ephemeral.switchController.signal
       return () => signal.aborted
     },
@@ -578,7 +578,7 @@ export default {
         yield msg
       }
     },
-    async loadMoreMessages (chatRoomID, hasChatroomSwitchedSince, direction = 'down') {
+    async loadMoreMessages (chatRoomID: string, hasChatroomSwitchedSince: () => boolean, direction = 'down') {
       // NOTE: 'this.ephemeral.renderingChatRoomId' can be changed while running this function
       //       we save it in the contant variable 'chatRoomID'
       //       'this.ephemeral.messagesInitiated' describes if the messages should be fully removed and re-rendered
@@ -689,7 +689,7 @@ export default {
 
       return true
     },
-    async processEvents (events, direction = 'down', replaceIfGap = false) {
+    async processEvents (events, direction: 'up' | 'down' = 'down', replaceIfGap: boolean = false) {
       if (!events.length) return
       await enqueue.call(this, async () => {
         const firstEvent = this.latestEvents[0]
@@ -895,7 +895,7 @@ export default {
       const hasChatroomSwitchedSince = this.hasChatroomSwitchedSince
       const contractID = this.ephemeral.renderingChatRoomId
 
-      const data = { type: MESSAGE_TYPES.TEXT, text }
+      const data: Record<string, any> = { type: MESSAGE_TYPES.TEXT, text }
       if (replyingMessage) {
         data.replyingMessage = replyingMessage
       }
@@ -1099,7 +1099,7 @@ export default {
       }
 
       // If all successful, clean up the old URLs, to avoid memory leaks
-      const compressedAttachments = results.map(r => r.value)
+      const compressedAttachments = results.map(r => (r as PromiseFulfilledResult<any>).value)
       compressedAttachments.forEach(attachment => {
         if (attachment._oldUrl) {
           URL.revokeObjectURL(attachment._oldUrl)
@@ -1144,7 +1144,7 @@ export default {
 
       const msgIndex = findMessageIdx(messageHash, this.ephemeral.messages)
       if (msgIndex >= 0) {
-        scrollAndHighlight(msgIndex)
+        scrollAndHighlight()
       } else {
         const limit = this.isJoinedChatRoom(contractID) ? this.chatRoomSettings?.actionsPerPage || CHATROOM_ACTIONS_PER_PAGE : 0
         let events
@@ -1164,7 +1164,7 @@ export default {
 
             const msgIndex = findMessageIdx(messageHash, this.ephemeral.messages)
             if (msgIndex >= 0) {
-              this.$nextTick(() => scrollAndHighlight(msgIndex))
+              this.$nextTick(() => scrollAndHighlight())
             } else {
             // this is when the target message is deleted after reply message
             // should let user know the target message is deleted
@@ -1184,7 +1184,7 @@ export default {
       const hasChatroomSwitchedSince = this.hasChatroomSwitchedSince
       const contractID = this.ephemeral.renderingChatRoomId
       if (contractID) {
-        return new Promise((resolve, reject) => {
+        return new Promise<void>((resolve, reject) => {
           // force conversation viewport to be at the bottom (most recent messages)
           setTimeout(async () => {
             try {
@@ -1764,7 +1764,7 @@ export default {
         }
       }
     },
-    listenChatRoomActions (contractID, message) {
+    listenChatRoomActions (contractID: string, message?: SPMessage) {
       if (this.ephemeral.renderingChatRoomId !== contractID) return
 
       if (message) this.ephemeral.unprocessedEvents.push(message)
@@ -1779,7 +1779,7 @@ export default {
         const value = message.decryptedValue()
         if (!value) throw new Error('Unable to decrypt message')
 
-        const isMessageAddedOrDeleted = (message) => {
+        const isMessageAddedOrDeleted = (message: SPMessage) => {
           const allowedActionType = [SPMessage.OP_ACTION_ENCRYPTED, SPMessage.OP_ACTION_UNENCRYPTED]
           const getAllowedMessageAction = (opType, opValue) => {
             if (opType === SPMessage.OP_ATOMIC) {
@@ -1910,11 +1910,11 @@ export default {
     windowFocusHandler () {
       this.onChatScroll()
     },
-    throttledJumpToLatest: throttle(function (_this) {
+    throttledJumpToLatest: throttle(function (_this: any) {
       // NOTE: 40ms makes the container scroll the 25 times a second which feels like animated
       _this.jumpToLatest('instant')
     }, 40),
-    async onScrollEvt (direction = 'down') {
+    async onScrollEvt (direction: 'up' | 'down' = 'down') {
       if (this.ephemeral.messagesInitiated === undefined) return
       if (direction === 'down' && this.ephemeral.currentHighestHeight >= this.latestHeight && this.$refs.conversation.$el.scrollHeight > this.$refs.conversation.$el.clientHeight) return
 
@@ -2129,7 +2129,7 @@ export default {
       this.messageState.fetched = true
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

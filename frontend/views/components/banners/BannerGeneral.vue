@@ -25,7 +25,7 @@
 import { defineComponent } from 'vue'
 import TransitionExpand from '@components/TransitionExpand.vue'
 import { clearSlots, emptyBannerSlots, pickBanner, setSlot } from '@view-utils/bannerSlots.ts'
-// TODO: use the banner types from bannerSlots.ts after the Vue 3 migration
+import type { BannerAction, BannerEntry } from '@view-utils/bannerSlots.ts'
 import { debounce } from 'turtledash'
 
 export default defineComponent({
@@ -75,13 +75,13 @@ export default defineComponent({
     },
     // A transient banner (used by `debouncedShow`). Short confirmations such as
     // 'Copied to clipboard' are toasts (`gi.ui/toast`)
-    show (message, icon) {
+    show (message: string, icon: string): BannerEntry | null {
       return setSlot(this.ephemeral.slots, 'transient', message, icon)
     },
-    danger (message, icon) {
+    danger (message: string, icon: string): BannerEntry | null {
       return setSlot(this.ephemeral.slots, 'danger', message, icon)
     },
-    showConnection (message, icon, action) {
+    showConnection (message: string, icon: string, action?: BannerAction): BannerEntry | null {
       return setSlot(this.ephemeral.slots, 'connection', message, icon, action)
     },
     clearConnection () {

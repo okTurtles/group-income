@@ -36,12 +36,13 @@ form.c-search-form(@submit.prevent='')
       i18n Create
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import { mapGetters } from 'vuex'
 import AvatarUser from '@components/AvatarUser.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
 
-export default {
+export default defineComponent({
   name: 'UsersSelector',
   emits: ['change', 'remove'],
   components: {
@@ -95,13 +96,13 @@ export default {
       this.$refs.input.innerHTML = ''
       this.value = ''
     },
-    onHandleKeyDown (e) {
+    onHandleKeyDown (e: KeyboardEvent) {
       const { keyCode } = e
       if (keyCode === 13 || keyCode === 39) { // Enter
         e.preventDefault()
       }
     },
-    onHandleKeyUp (e) {
+    onHandleKeyUp (e: KeyboardEvent) {
       const { keyCode } = e
 
       if (keyCode === 13 || keyCode === 39) { // Enter
@@ -120,7 +121,7 @@ export default {
       this.$emit('change', this.value)
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>
