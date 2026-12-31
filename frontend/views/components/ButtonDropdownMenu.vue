@@ -1,5 +1,5 @@
 <template lang="pug">
-menu-parent.c-menu(v-on='listeners')
+menu-parent.c-menu(@select='onItemSelect')
   menu-trigger.is-small.c-trigger-btn(:aria-label='buttonText')
     | {{ buttonText }}
     i.icon-angle-down.is-suffix
@@ -18,12 +18,14 @@ menu-parent.c-menu(v-on='listeners')
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import {
   MenuParent, MenuContent, MenuTrigger, MenuItem, MenuHeader
 } from '@components/menu'
 
 export default {
   name: 'ButtonDropdownMenu',
+  emits: ['select'],
   components: {
     MenuParent,
     MenuTrigger,
@@ -67,18 +69,13 @@ export default {
   data () {
     return {
       config: {
-        components: {
+        // Vue makes everything in `data()` reactive, but component definitions never change, so they don't need it and
+        // Vue warns about it. `markRaw` tells Vue to leave them as they are.
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#markraw
+        components: markRaw({
           'item': MenuItem,
           'header': MenuHeader
-        }
-      }
-    }
-  },
-  computed: {
-    listeners () {
-      return {
-        ...this.$listeners,
-        select: this.onItemSelect
+        })
       }
     }
   }
@@ -107,7 +104,7 @@ export default {
       right: unset;
     }
 
-    ::v-deep .c-header {
+    :deep(.c-header) {
       font: {
         size: $size_5;
         weight: 400;
@@ -116,7 +113,7 @@ export default {
       line-height: 1rem;
     }
 
-    ::v-deep .c-menuItem {
+    :deep(.c-menuItem) {
       &:not(:last-child) {
         margin-bottom: 0.25rem;
       }

@@ -29,9 +29,10 @@ import { GROUP_DESCRIPTION_MAX_CHAR } from '@model/contracts/shared/constants.js
 
 export default {
   name: 'GroupPurpose',
+  emits: ['input'],
   props: {
     group: { type: Object },
-    $v: { type: Object }
+    v$: { type: Object }
   },
   mounted () {
     this.$refs.purpose.focus()
@@ -45,7 +46,7 @@ export default {
   },
   computed: {
     isFieldError () {
-      return this.$v.form.sharedValues.$error
+      return this.v$.form.sharedValues.$error
     },
     charLen () {
       const len = this.group.sharedValues?.length || 0
@@ -54,7 +55,7 @@ export default {
   },
   methods: {
     update (e) {
-      this.$v.form.sharedValues.$touch()
+      this.v$.form.sharedValues.$touch()
       this.$emit('input', {
         data: {
           sharedValues: e.target.value

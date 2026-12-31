@@ -1,8 +1,5 @@
 <template lang='pug'>
-.c-media-preview-card(
-  :class='"is-" + fileType'
-  v-on='$listeners'
-)
+.c-media-preview-card(:class='"is-" + fileType')
   img.c-preview-img(
     v-if='fileType === "image"'
     :src='attachment.url'
@@ -41,6 +38,7 @@ import { getFileType } from '@view-utils/filters.ts'
 
 export default {
   name: 'MediaPreviewInTextArea',
+  emits: ['remove'],
   components: {
     AudioPlayerCard
   },
@@ -152,7 +150,7 @@ export default {
       this.generateVideoThumbnail()
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.isVideo) {
       this.clearVideoThumbnail()
     }

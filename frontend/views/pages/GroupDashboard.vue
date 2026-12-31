@@ -100,7 +100,7 @@ export default {
       return this.isCloseToDistributionTime && !this.shouldHideBanner
     },
     hasMemberRequest () {
-      return this.requests && false // NOTE: not using it at the moment
+      return false // NOTE: not using it at the moment
     }
   },
   beforeMount () {
@@ -110,7 +110,7 @@ export default {
       this.showBanner()
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', INCOME_DETAILS_UPDATE, this.hideBanner)
   },
   methods: {
@@ -150,7 +150,7 @@ export default {
     margin-top: 0.2rem;
   }
 
-  ::v-deep .c-body {
+  :deep(.c-body) {
     display: flex;
     align-content: center;
     justify-content: space-between;

@@ -264,18 +264,20 @@ export default {
     // it's appended to the 'div.l-page' page element, away from every other elements
     // so no element CSS can influence tooltip styles (position, size)
     appendToBody: {
-      inserted (el, bindings, vnode) {
+      mounted (el, bindings) {
         document.body.appendChild(el)
 
-        const $this = vnode.context // Vue component instance
+        const $this = bindings.instance // Vue component instance
         if (!$this.tooltip) {
           $this.tooltip = el.getBoundingClientRect()
         }
 
         if (!$this.tooltipWidth) {
           if ($this.$slots.tooltip) {
-            const elm = $this.$slots.tooltip[0].elm
-            if (elm.offsetWidth) {
+            // `el` holds nothing but the slot's content here. The slot's vnodes can't be
+            // used instead: `$slots.tooltip` creates new ones each time it's read.
+            const elm = el.firstElementChild
+            if (elm?.offsetWidth) {
               $this.tooltipWidth = elm.offsetWidth
               $this.tooltipHeight = elm.offsetHeight
             }
@@ -299,8 +301,8 @@ export default {
           $this.focusEl(el)
         }
       },
-      unbind (el, bindings, vnode) {
-        const $this = vnode.context
+      unmounted (el, bindings) {
+        const $this = bindings.instance
         if (el.parentNode) {
           el.parentNode.removeChild(el)
         }
@@ -315,14 +317,19 @@ export default {
       }
     },
     anchorToTrigger: {
-      inserted (el, bindings, vnode) {
-        const $this = vnode.context
+      mounted (el, bindings) {
+        const $this = bindings.instance
         if ($this.triggerElementSelector) {
           // Append the tooltip to a particular element (which is specified by a selector)
           $this.triggerDOM.appendChild(el)
         }
 
         $this.adjustPosition()
+      },
+      unmounted (el) {
+        // Vue only removes the tooltip from where it was originally rendered, so once it's been
+        // moved into the trigger element above, we have to remove it ourselves.
+        el.remove()
       }
     }
   },
@@ -346,7 +353,7 @@ export default {
       }
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.triggerDOM.removeEventListener('click', this.toggle)
     this.triggerDOM.removeEventListener('mouseenter', this.show)
     this.triggerDOM.removeEventListener('mouseleave', this.hide)
@@ -396,12 +403,12 @@ export default {
     max-width: unset;
   }
 
-  &.is-dark-theme .card {
+  &.is-dark-theme :slotted(.card) {
     background-color: $general_1;
   }
 
   &.in-reduced-motion {
-    * {
+    :slotted(*) {
       animation-duration: 0ms !important;
       transition: none !important;
     }

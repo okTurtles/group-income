@@ -22,27 +22,9 @@
         <p>You are using an <strong>outdated</strong> or unsupported browser. Please upgrade your browser to improve your experience.</p>
       </div>
     </div>
-    <div
-      id="app"
-      data-test="app"
-      :class="appClasses"
-      :data-sync="ephemeral.syncs"
-      :data-logged-in="ephemeral.finishedLogin"
-      :data-ready="ephemeral.ready"
-    >
-      <app-styles></app-styles>
-      <banner-general ref="bannerGeneral" @announce="setBannerAnnouncement"></banner-general>
-      <!-- The general banner's live region. Unlike the banner, it is always rendered, because a live region
-           inserted together with its content often isn't announced. Visually hidden and out of the grid. -->
-      <div class="sr-only" data-test="bannerLiveRegion" role="status" aria-live="polite" aria-atomic="true" v-text="ephemeral.bannerAnnouncement"></div>
-      <navigation v-if="showNav" class="l-navigation"></navigation>
-      <router-view v-if="ephemeral.ready" class="l-page"></router-view>
-      <modal class="l-modal"></modal>
-      <toast-container area="app-global"></toast-container>
-      <background-sounds></background-sounds>
-      <!-- we no longer use cypress-bypass-ui -->
-      <!-- <cypress-bypass-ui v-if="isInCypress"></cypress-bypass-ui> -->
-    </div>
+    <!-- App.vue is mounted here and renders `#app` inside this wrapper.
+         `display: contents` keeps the wrapper out of the layout, so `#app`'s `height: 100%` still works. -->
+    <div id="app-mount" style="display: contents;"></div>
     <script type="module" src="/assets/js/main.js"></script>
     <!-- Makes the fallback element visible if JS is enabled but modules aren't supported. -->
     <script type="text/javascript" nomodule>document.getElementById('fallback').style.display = ''</script>

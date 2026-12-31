@@ -1,15 +1,14 @@
 <template lang='pug'>
 .slide-bar-component.slide-bar-horizontal(ref='wrap' @click='wrapClick')
   .slide-bar(ref='elem')
-    template
-      .slide-bar-always.slide-bar-tooltip-container(
-        ref='tooltip'
-        @mousedown='moveStart'
-        @touchstart='moveStart'
-        @transitionend='onTooltipTransitionEnd'
-      )
-        span.slide-bar-tooltip-top.slide-bar-tooltip-wrap
-          span.slide-bar-tooltip
+    .slide-bar-always.slide-bar-tooltip-container(
+      ref='tooltip'
+      @mousedown='moveStart'
+      @touchstart='moveStart'
+      @transitionend='onTooltipTransitionEnd'
+    )
+      span.slide-bar-tooltip-top.slide-bar-tooltip-wrap
+        span.slide-bar-tooltip
     .slide-bar-process(ref='process')
   .slide-bar-range(v-if='range')
     .slide-bar-separate(
@@ -23,6 +22,7 @@ import { debounce } from 'turtledash'
 
 export default {
   name: 'AppSlider',
+  emits: ['callback-range', 'drag-end', 'drag-start', 'input'],
 
   data () {
     return {
@@ -315,7 +315,7 @@ export default {
     })
   },
 
-  beforeDestroy () {
+  beforeUnmount () {
     this.isComponentExists = false
     this.unbindEvents()
   }

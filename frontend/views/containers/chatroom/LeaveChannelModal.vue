@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Leave Channel")')
-    template(slot='title')
+    template(#title='')
       i18n Leave Channel
 
     form(novalidate @submit.prevent='' data-test='leaveChannel')

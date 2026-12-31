@@ -45,7 +45,7 @@ See **[additional notes on how to write code using the SBP paradigm below.](#sbp
 
 ## Vue.js Style Guide
 
-Since this is a Vue.js project, any pull request **must** follow the *Priority A* rules mentioned in the [Vue.js Style Guide](https://vuejs.org/v2/style-guide/), and *should* follow the *Priority B* rules. Please take the time to read at least those two sections.
+Since this is a Vue.js project, any pull request **must** follow the *Priority A* rules mentioned in the [Vue.js Style Guide](https://vuejs.org/style-guide/), and *should* follow the *Priority B* rules. Please take the time to read at least those two sections.
 
 ## CSS Style Guide
 
@@ -203,7 +203,7 @@ Because we do inline validations, the error message is shown whenever the input 
 label.field
   i18n.label Email
   input.input(
-    :class='{error: $v.form.email.$error}'
+    :class='{error: v$.form.email.$error}'
     name='email'
     type='email'
     v-model='form.email'
@@ -214,13 +214,14 @@ label.field
 ```
 
 ```js
-import { validationMixin } from 'vuelidate'
+import { email, required } from '@vuelidate/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.ts'
 
+setup: setupValidation,
 mixins: [
-  validationMixin,
   validationsDebouncedMixins // include debounceField and updateField
-]
+],
 validations: {
   form: {
     email: {
@@ -263,13 +264,13 @@ submit () {
 This banner informs the user that there's something going on with the app itself, or with something that is not related with a user action. Example:
 
 ```html
-<!-- index.html -->
+<!-- App.vue -->
 <banner-general ref="bannerGeneral" @announce="ephemeral.bannerAnnouncement = $event"></banner-general>
 <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" v-text="ephemeral.bannerAnnouncement"></div>
 ```
 
 ```js
-// main.ts
+// App.vue
 import BannerGeneral from './views/components/banners/BannerGeneral.vue'
 
 sbp('okTurtles.data/set', 'BANNER', this.$refs.bannerGeneral) // make it globally accessible
@@ -281,11 +282,11 @@ sbp('gi.ui/clearBanner')
 
 The general banner shows one message at a time, by priority:
 
-1. connection messages (`gi.ui/showConnectionBanner`), set only by `main.js`;
+1. connection messages (`gi.ui/showConnectionBanner`), set only by `App.vue`;
 2. danger messages (`gi.ui/dangerBanner`, `gi.ui/seriousErrorBanner`);
 3. "Loading events from server...", shown while contracts take more than 2 seconds to sync.
 
-Clearing a message reveals the next one, so a danger message comes back once the connection is restored. Connection messages go through `gi.ui/showConnectionBanner` and `gi.ui/clearConnectionBanner`, which are owned by `main.js`: other callers can neither replace nor clear them. `gi.ui/clearBanner` clears the danger message only; "Loading events from server..." clears itself when syncing ends. Short confirmations such as "Copied to clipboard" are toasts (`gi.ui/toast`), not banners.
+Clearing a message reveals the next one, so a danger message comes back once the connection is restored. Connection messages go through `gi.ui/showConnectionBanner` and `gi.ui/clearConnectionBanner`, which are owned by `App.vue`: other callers can neither replace nor clear them. `gi.ui/clearBanner` clears the danger message only; "Loading events from server..." clears itself when syncing ends. Short confirmations such as "Copied to clipboard" are toasts (`gi.ui/toast`), not banners.
 
 The banner is only rendered while it has a message. Screen readers learn about its messages through the visually hidden live region next to it, which is always rendered: `BannerGeneral` emits each message as plain text (`announce`).
 
@@ -293,7 +294,7 @@ The banner is only rendered while it has a message. Screen readers learn about i
 
 ### Naming Conventions
 - The folders are `kebab-case`
-- Vue files are `PascalCase.vue` - follow [Vue Style Guide](https://vuejs.org/v2/style-guide/#Order-of-words-in-component-names-strongly-recommended)
+- Vue files are `PascalCase.vue` - follow [Vue Style Guide](https://vuejs.org/style-guide/rules-strongly-recommended.html#order-of-words-in-component-names)
 - JS files are `camelCase.js` (or `camelCase.ts` for TS files)
 
 ### Structure
@@ -301,6 +302,7 @@ The banner is only rendered while it has a message. Screen readers learn about i
 ```bash
 frontend/
 └─ main.ts # App entry point.
+└─ App.vue # Root component.
 └─ assets/ # Any static file including Styles.
 └─ controller/
 └─ model/
@@ -352,6 +354,58 @@ There are two primary _kinds_ of state in Group Income:
   - The `latestContractState()` function in `state.js` should be used in situations where data from a contract chain is needed momentarily, but might not need to be saved forever. It will fetch all of the events in a contract and use them to build up a final state for that contract. For example, `latestContractState()` is used in `Join.vue` to show avatars for group members in a group the user is considering joining. Since the user might decide not to join a group, we do not subscribe to the `IdentityContract`s of any of those users and do not persist any of that information (until the user actually joins the group).
   - All ephemeral state should be stored in a Vue component's `data ()` section. There is almost no exception to this.
 
+### Using TypeScript in `.vue` files
+
+Components can be written in TypeScript with `<script lang='ts'>`. See `BannerGeneral.vue` for an example.
+
+```html
+<script lang='ts'>
+import { defineComponent } from 'vue'
+import type { BannerAction } from '@view-utils/bannerSlots.ts'
+
+export default defineComponent({
+  name: 'MyComponent',
+  methods: {
+    show (message: string, action?: BannerAction): void { /* ... */ }
+  }
+})
+</script>
+```
+
+- Wrap the component in `defineComponent()`, as [the Vue docs](https://vuejs.org/guide/typescript/options-api.html) recommend.
+- Use `import type` for types.
+- `npm run typecheck` checks these components with `vue-tsc`. It doesn't check templates, or components without `lang='ts'`.
+- `this` is `any` for now, because `noImplicitThis` is off in `tsconfig.json`. So a typo like `this.ephemral` isn't reported. Parameters, return values, local variables and imported functions are checked.
+
+### Using `<script setup>` in `.vue` files
+
+New components can also use the Composition API with [`<script setup>`](https://vuejs.org/api/sfc-script-setup.html), preferably with `lang='ts'`. See `SettingsMenuTile.vue` for an example.
+
+You can also rewrite an existing Options API component this way if you want to, but it isn't required. If you do, thoroughly check that none of its existing functionality breaks, including in the components that use it.
+
+```html
+<script setup lang='ts'>
+import { computed, reactive } from 'vue'
+
+const props = defineProps({
+  name: { type: String, required: true }
+})
+const emit = defineEmits(['close'])
+
+const ephemeral = reactive({ isOpen: false })
+const title = computed(() => props.name.toUpperCase())
+
+function toggle () { ephemeral.isOpen = !ephemeral.isOpen }
+
+defineExpose({ toggle })
+</script>
+```
+
+- The `form` / `config` / `ephemeral` rule below still applies. Instead of `data ()`, declare each one you need as its own `reactive()` object.
+- Parent components can't access anything through a `ref` unless it's passed to `defineExpose()`.
+- Use `import type` for types. A type imported without it is treated as a variable for the template, which breaks at runtime.
+- Templates aren't type-checked, so give a prop a `validator` if it only accepts certain values.
+
 ### How to organize `data ()`
 
 Having components keep track of their own state is considered poor practice. It makes the application difficult to reason about and maintain.
@@ -363,7 +417,7 @@ There are **three exceptions**, and all of them have to do with different types 
 **The object returned by `data ()` should have only these keys:**
 
 1. **`form`** — the data to be validated by [`vuelidate`](https://github.com/okTurtles/group-income/issues/334) and bound using `v-model` to a form.
-2. **`config`** — some Vue.js components require bindings to config data (for example, the `sliderConfig` for `<vue-slider>` in `TimeTravel.vue` and `steps` for `helpers/StepAssistant.js` in `CreateGroup.vue` or [Vue Provide](https://vuejs.org/v2/api/#provide-inject)).
+2. **`config`** — some Vue.js components require bindings to config data (for example, the `sliderConfig` for `<vue-slider>` in `TimeTravel.vue` and `steps` for `helpers/StepAssistant.js` in `CreateGroup.vue` or [Vue Provide](https://vuejs.org/guide/components/provide-inject.html)).
 3. **`ephemeral`** — any data we might not care to save beyond the life of the view (unless some other action is performed) should be placed here. There shouldn't be much that fits in this category (as, for example, most error handling stuff should be handled by `form` and in the `<template>` section). However, it might be useful to cache some data temporarily (like a profile picture or URL) here.
 
 Remember: if you can use a computed property based on the Vuex store, it means you probably should.

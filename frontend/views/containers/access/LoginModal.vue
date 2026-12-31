@@ -6,12 +6,12 @@
     modalName='LoginModal'
     :loading='ephemeral.isLoggingIn'
   )
-    template(slot='title')
+    template(#title='')
       i18n Log in
 
     login-form(@login-status='onLoginStatusChange')
 
-    template(slot='footer')
+    template(#footer='')
       p
         i18n Not on Group Income yet?
         | &nbsp;
@@ -39,8 +39,11 @@ export default {
   },
   methods: {
     onPostSubmit () {
+      // Closing the modal also navigates, to remove the modal's query from the URL. Vue Router navigations are
+      // asynchronous and a new one cancels the pending one, so `push()` must come before close().
+      const next = this.$route.query.next ?? '/'
       this.$refs.modal.close()
-      this.$router.push({ query: this.$route.query, path: this.$route.query.next ?? '/' }).catch(() => {})
+      this.$router.push(next).catch(console.error)
     },
     onLoginStatusChange (status) {
       switch (status) {

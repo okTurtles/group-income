@@ -31,6 +31,7 @@ const SUPERMAJORITY = 0.60
 
 export default {
   name: 'VotingRulesInput',
+  emits: ['update'],
   components: {
     BannerSimple,
     SliderContinuous,
@@ -94,7 +95,7 @@ export default {
 @import "@assets/style/_variables.scss";
 
 .c-slider {
-  &.is-warning ::v-deep .slider {
+  &.is-warning :deep(.slider) {
     color: $warning_0;
   }
 }

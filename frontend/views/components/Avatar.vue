@@ -7,7 +7,6 @@
     @load='revokeObjectURL'
     @error='revokeObjectURL'
     ref='img'
-    v-on='$listeners'
     draggable='false'
   )
   .c-avatar.is-empty(v-else :class='`is-${size}`')
@@ -39,7 +38,7 @@ export default {
       })
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.revokeObjectURL()
   },
   data () {

@@ -12,11 +12,11 @@ settings-menu-tile(
 </template>
 
 <script>
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 import SettingsMenuTile from '@components/SettingsMenuTile.vue'
 
 export default {
   name: 'UserSettingsTabMenuItem',
+  emits: ['click', 'expand'],
   inject: ['userSettingsTabNames'],
   components: {
     SettingsMenuTile
@@ -70,7 +70,7 @@ export default {
       if (this.menuItem?.pathTo) {
         this.$router.push({
           path: `/user-settings/${this.menuItem.pathTo}`
-        }).catch(logExceptNavigationDuplicated)
+        }).catch(console.error)
       }
     },
     toggleExpanded () {

@@ -27,6 +27,7 @@ import { debounce } from 'turtledash'
 
 export default {
   name: 'NotificationVolume',
+  emits: ['volume-change'],
   components: {
     SliderContinuous
   },
@@ -102,7 +103,7 @@ export default {
   .c-volume-slider {
     flex-grow: 1;
 
-    ::v-deep .marks {
+    :deep(.marks) {
       margin-top: 1rem;
     }
   }

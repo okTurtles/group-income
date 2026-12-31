@@ -4,7 +4,7 @@
 const { dirname, join, relative } = require('path')
 
 const chalk = require('chalk')
-const vueTemplateCompiler = require('vue-template-compiler')
+const { parse } = require('@vue/compiler-sfc')
 
 const chalkFileEvent = (eventName, filePath) => {
   return chalk`{green file event:} '${eventName}' {green detected on} ${filePath}`
@@ -23,12 +23,7 @@ const escapeForRegExp = (string) => {
 }
 
 const extractStyleBlocks = (vueSource) => {
-  const options = {
-    deindent: false,
-    outputSourceRange: false,
-    pad: false // false || 'line' || 'space'
-  }
-  return vueTemplateCompiler.parseComponent(vueSource, options).styles.map(style => style.content)
+  return parse(vueSource, { sourceMap: false }).descriptor.styles.map(style => style.content)
 }
 
 const formatElapsedTime = (dt) => (dt / 1e3).toFixed(1)

@@ -45,7 +45,7 @@ export default {
     display: inline-block;
     margin-left: 0.25rem;
 
-    ::v-deep .c-match-str {
+    :deep(.c-match-str) {
       color: $success_0;
       font-weight: 700;
     }

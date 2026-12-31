@@ -49,6 +49,7 @@ import PollMixin from '@containers/chatroom/PollMixin.ts'
 
 export default {
   name: 'PollVoteResult',
+  emits: ['request-vote-change'],
   props: {
     pollData: Object,
     readOnly: Boolean

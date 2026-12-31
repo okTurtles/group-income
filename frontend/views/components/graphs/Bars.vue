@@ -89,7 +89,7 @@ export default {
     this.handleResize()
     setTimeout(() => { this.isReady = true }, 0)
   },
-  beforeDestroy: function () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.handleResize)
   },
   computed: {

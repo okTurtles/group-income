@@ -1,0 +1,10 @@
+{
+  // Used by `vue-tsc`, which checks the `<script lang='ts'>` blocks of `.vue` files.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Most components are still plain JavaScript and were never written to be type-checked (about 700 errors
+    // with `true`). With `false`, only the `lang='ts'` ones are checked.
+    "checkJs": false
+  },
+  "include": ["frontend/**/*.ts", "frontend/**/*.js", "frontend/**/*.vue"]
+}

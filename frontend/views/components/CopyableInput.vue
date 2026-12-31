@@ -27,6 +27,7 @@ import Tooltip from '@components/Tooltip.vue'
 
 export default {
   name: 'CopyableInput',
+  emits: ['update:value'],
   components: {
     Tooltip
   },
@@ -52,7 +53,7 @@ export default {
   },
   methods: {
     onInput (e) {
-      this.$emit('input', e.target.value)
+      this.$emit('update:value', e.target.value)
     },
     copyToClipboard () {
       const showTooltip = () => {

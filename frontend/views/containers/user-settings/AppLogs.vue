@@ -70,7 +70,8 @@
 
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import sbp from '@sbp/sbp'
 import { mapMutations } from 'vuex'
 import { CAPTURED_LOGS } from '@utils/events.js'
@@ -81,7 +82,6 @@ import { EXPORT_JSON_INDENT } from '@model/journal/exportSize.ts'
 import { omit } from 'turtledash'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 import { requestConnectionStatus } from '~/frontend/controller/connectionStatus.ts'
 import { exportedConnection } from './exportedConnection.ts'
 
@@ -107,7 +107,7 @@ const getConnectionStatus = (timeout) =>
 
 // Firefox for Android has `navigator.share` but rejects any file with a
 // TypeError, so `navigator.share` alone doesn't mean the logs can be shared.
-const canShareLogFile = () => {
+const canShareLogFile = (): boolean => {
   try {
     return Boolean(navigator.canShare?.({
       files: [new File([''], LOGS_FILENAME, { type: LOGS_MIME_TYPE })]
@@ -117,7 +117,20 @@ const canShareLogFile = () => {
   }
 }
 
-export default {
+type LogPayload = {
+  _instructions: string,
+  ua: string,
+  version_info: Record<string, any>,
+  connection: Record<string, any> | null,
+  includeJournal: boolean,
+  logs: Record<string, any>[],
+  journals?: Record<string, any>,
+  journalTruncated?: boolean,
+  journalOmitted?: Record<string, any>,
+  journalError?: string
+}
+
+export default defineComponent({
   name: 'AppLogs',
   components: {
     BannerScoped,
@@ -152,7 +165,7 @@ export default {
     window.addEventListener('resize', this.checkWebShareAvailable)
     this.checkWebShareAvailable()
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', CAPTURED_LOGS, this.addLog)
     window.removeEventListener('resize', this.checkWebShareAvailable)
   },
@@ -211,7 +224,7 @@ export default {
         }
       }
     },
-    addLog (entry) {
+    addLog (entry: Record<string, any>) {
       if (entry) {
         if (this.form.source === 'browser' && entry.source !== 'browser') return
         if (this.form.source === 'serviceworker' && entry.source !== 'sw') return
@@ -228,7 +241,7 @@ export default {
       }
     },
     openTroubleshooting () {
-      this.$router.push({ path: '/user-settings/troubleshooting' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/troubleshooting' }).catch(console.error)
     },
     async downloadOrShareLogs () {
       let actionType = this.ephemeral.useWebShare ? 'share' : 'download'
@@ -241,12 +254,7 @@ export default {
         const connectionStatus = getConnectionStatus(
           actionType === 'share' && !includeJournal ? CONNECTION_STATUS_SHARE_TIMEOUT : CONNECTION_STATUS_EXPORT_TIMEOUT
         )
-        // Format of the exported gi_logs.json.txt file:
-        //   _instructions: string, ua: string, version_info: Object,
-        //   connection: Object | null, includeJournal: boolean, logs: Object[],
-        //   journals?: Object, journalTruncated?: boolean,
-        //   journalOmitted?: Object, journalError?: string
-        const payload = {
+        const payload: LogPayload = {
           // Add instructions in case the user opens the file.
           _instructions: 'GROUP INCOME - Application Logs - Attach this file when reporting an issue: https://github.com/okTurtles/group-income/issues',
           ua: navigator.userAgent,
@@ -343,8 +351,11 @@ export default {
       switch (this.form.source) {
         case 'combined': {
           this.ephemeral.ready = false
-          const tempLogs = []
-          this.ephemeral.logs = tempLogs
+          this.ephemeral.logs = []
+          // Read back rather than using the array assigned above, because Vue 3 returns a proxy here, which is never
+          // `===` to the original array.
+          // Reference: https://vuejs.org/guide/essentials/reactivity-fundamentals.html#reactive-proxy-vs-original
+          const tempLogs = this.ephemeral.logs
           sbp('swLogs/get').then((logs) => {
             // This check ensures that we're not working on a stale request
             // If the reference to this.ephemeral.logs has changed, it means
@@ -371,8 +382,11 @@ export default {
         }
         case 'serviceworker': {
           this.ephemeral.ready = false
-          const tempLogs = []
-          this.ephemeral.logs = tempLogs
+          this.ephemeral.logs = []
+          // Read back rather than using the array assigned above, because Vue 3 returns a proxy here, which is never
+          // `===` to the original array.
+          // Reference: https://vuejs.org/guide/essentials/reactivity-fundamentals.html#reactive-proxy-vs-original
+          const tempLogs = this.ephemeral.logs
           sbp('swLogs/get').then((logs) => {
             // This check ensures that we're not working on a stale request
             // If the reference to this.ephemeral.logs has changed, it means
@@ -393,7 +407,7 @@ export default {
       }
     }
   }
-}
+})
 </script>
 
 <style lang='scss' scoped>
@@ -464,7 +478,7 @@ export default {
 .c-err-banner {
   margin-bottom: 1.5rem;
 
-  ::v-deep .c-banner {
+  :deep(.c-banner) {
     margin-top: 0;
   }
 }

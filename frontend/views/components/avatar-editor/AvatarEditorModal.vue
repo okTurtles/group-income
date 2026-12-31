@@ -5,7 +5,7 @@ modal-template(
   data-test='AvatarEditorModal'
   :a11yTitle='L("Edit avatar")'
 )
-  template(slot='title')
+  template(#title='')
     i18n Edit avatar
 
   input.sr-only(
@@ -158,7 +158,7 @@ export default {
   created () {
     this.ephemeral.initialImageUrl = this.$route.query.imageUrl
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.ephemeral.initialImageUrl) {
       URL.revokeObjectURL(this.ephemeral.initialImageUrl)
     }
@@ -203,7 +203,7 @@ export default {
 .c-slider {
   flex-grow: 1;
 
-  ::v-deep .marks {
+  :deep(.marks) {
     margin-top: -0.5rem;
   }
 }

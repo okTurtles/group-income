@@ -32,7 +32,8 @@
               span.c-item-date.has-text-1.has-text-small {{ ageTag(item) }}
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import sbp from '@sbp/sbp'
 import { mapGetters } from 'vuex'
 import { timeSince } from '@model/contracts/shared/time.ts'
@@ -40,12 +41,13 @@ import AvatarUser from '@components/AvatarUser.vue'
 import { L } from '@common/common.js'
 import { swapMentionIDForDisplayname } from '@model/chatroom/utils.ts'
 
-export default {
+export default defineComponent({
   name: 'NotificationList',
+  emits: ['select'],
   props: {
     variant: {
       type: String,
-      validator: (value) => ['compact', 'default'].includes(value),
+      validator: (value: string) => ['compact', 'default'].includes(value),
       default: 'default'
     }
   },
@@ -82,7 +84,7 @@ export default {
     }
   },
   methods: {
-    ageTag (item) {
+    ageTag (item: Record<string, any>): string {
       return timeSince(item.timestamp)
     },
     handleItemClick (item) {
@@ -90,7 +92,7 @@ export default {
         this.markAsRead(item)
 
         if (item.sbpInvocation) {
-          sbp(...item.sbpInvocation)
+          sbp(...(item.sbpInvocation as [string, ...unknown[]]))
         } else if (item.linkTo) {
           this.$router.push(item.linkTo).catch(console.warn)
         }
@@ -98,24 +100,24 @@ export default {
       }
       this.ephemeral.isSelectingText = false
     },
-    iconBg (level) {
+    iconBg (level: string): string {
       return {
         info: 'has-background-primary has-text-primary',
         success: 'has-background-success has-text-success',
         danger: 'has-background-danger has-text-danger'
       }[level]
     },
-    markAsRead (item) {
+    markAsRead (item: Record<string, any>): void {
       sbp('gi.notifications/markAsRead', item)
     },
-    swapMemberMention (text) {
+    swapMemberMention (text: string): string {
       return swapMentionIDForDisplayname(text, {
         escaped: false,
         forChat: false
       })
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

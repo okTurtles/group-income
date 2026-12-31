@@ -46,8 +46,8 @@ export default {
   }
 }
 
-.c-getting-ready ::v-deep .bar-graph {
-  &-progress {
+.c-getting-ready {
+  :deep(.bar-graph-progress) {
     height: 0% !important;
 
     @include phone {
@@ -56,8 +56,8 @@ export default {
     }
   }
 
-  &-title,
-  &-txt {
+  :deep(.bar-graph-title),
+  :deep(.bar-graph-txt) {
     opacity: 0;
   }
 }

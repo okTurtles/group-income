@@ -1,11 +1,9 @@
 <template lang='pug'>
-li.c-item(@click='$emit("click")')
+li.c-item(:class='$attrs.class')
   component.c-item-link.is-unstyled(
     :is='tag'
     :class='itemLinkClasses'
-    :active-class='tag === "router-link" && "is-active"'
-    v-bind='$attrs'
-    v-on='$listeners'
+    v-bind='linkAttrs'
   )
     i(
       v-if='icon'
@@ -17,6 +15,7 @@ li.c-item(@click='$emit("click")')
 </template>
 
 <script>
+import { omit } from 'turtledash'
 import Badge from './Badge.vue'
 
 export default {
@@ -38,12 +37,24 @@ export default {
       required: false
     }
   },
+  // The parent's `class` is for the `li`, and everything else (`to`, `data-test`, listeners etc.) is for the element inside it.
+  // `$attrs` contains both, so `linkAttrs` below leaves the `class` out.
+  // Reference: https://vuejs.org/guide/components/attrs.html#disabling-attribute-inheritance
   inheritAttrs: false,
   computed: {
+    linkAttrs () {
+      return omit(this.$attrs, ['class'])
+    },
     itemLinkClasses () {
       return {
-        'is-active': this.isActive
+        'is-active': this.isActive || this.isLinkActive
       }
+    },
+    // Vue Router's own `active-class` isn't enough here, because it doesn't consider
+    // eg. '/group-chat' to be active while the user is on '/group-chat/<chatRoomID>'.
+    isLinkActive () {
+      if (this.tag !== 'router-link') return false
+      return `${this.$route.path}/`.startsWith(`${this.$router.resolve(this.$attrs.to).path}/`)
     }
   }
 }
@@ -79,7 +90,8 @@ export default {
   text-align: center;
   cursor: pointer;
 
-  i {
+  i,
+  :slotted(i) {
     position: relative;
     width: 1.5rem;
     height: 1.5rem;
@@ -103,7 +115,8 @@ export default {
   &.is-active,
   &:hover,
   &:focus {
-    i {
+    i,
+    :slotted(i) {
       color: $text_0;
     }
 

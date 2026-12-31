@@ -2,8 +2,9 @@
 .c-message.force-motion(
   :class='componentRootClasses'
   @click='$emit("wrapperAction")'
-  v-touch:touchhold='longPressHandler'
-  v-touch:swipe.left='reply'
+  v-touch:hold='longPressHandler'
+  v-touch:press='onTouchStart'
+  v-touch:swipe.left='onSwipeLeft'
 )
   .c-pinned-wrapper(v-if='isAlreadyPinned')
     .c-pinned-icon
@@ -152,6 +153,19 @@ import { getFileType } from '@view-utils/filters.ts'
 
 export default {
   name: 'MessageBase',
+  emits: [
+    'add-emoticon',
+    'delete-attachment',
+    'delete-message',
+    'message-edited',
+    'message-is-editing',
+    'pin-to-channel',
+    'reply',
+    'reply-message-clicked',
+    'retry',
+    'unpin-from-channel',
+    'wrapperAction'
+  ],
   mixins: [emoticonsMixins],
   inject: [
     'chatMainConfig',
@@ -175,7 +189,8 @@ export default {
           enabled: false,
           isShowingAll: false
         },
-        textBeforeEditing: null
+        textBeforeEditing: null,
+        touchStartY: 0
       }
     }
   },
@@ -311,6 +326,17 @@ export default {
     reply () {
       this.$emit('reply')
     },
+    onTouchStart (e) {
+      this.ephemeral.touchStartY = (e.touches?.[0] || e).clientY
+    },
+    onSwipeLeft (direction, e) {
+      // 'vue3-touch-events' also reports a left swipe when the finger mostly moves up or down,
+      // so without this check, scrolling the chat could start a reply by accident.
+      const endY = (e.changedTouches?.[0] || e).clientY
+      if (Math.abs(endY - this.ephemeral.touchStartY) <= 30) {
+        this.reply()
+      }
+    },
     selectEmoticon (emoticon) {
       this.$emit('add-emoticon', emoticon.native || emoticon)
     },
@@ -439,7 +465,8 @@ export default {
 
   &.pending,
   &.failed {
-    .c-text {
+    .c-text,
+    :slotted(.c-text) {
       color: $general_0;
     }
 
@@ -461,7 +488,7 @@ export default {
     background-color: $general_2;
 
     &:not(.pending, .failed) {
-      ::v-deep .c-actions {
+      :deep(.c-actions) {
         display: flex;
       }
 
@@ -558,7 +585,7 @@ export default {
   display: flex;
   width: 100%;
 
-  ::v-deep .c-twrapper {
+  :deep(.c-twrapper) {
     width: auto;
     overflow: hidden;
   }
@@ -578,7 +605,8 @@ export default {
   }
 }
 
-.c-text {
+.c-text,
+:slotted(.c-text) {
   word-break: break-word; // too much long words will break
   white-space: pre-line; // break \n to a new line
   margin: 0;

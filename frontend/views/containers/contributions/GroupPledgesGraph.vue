@@ -27,7 +27,7 @@
       color='success-solid'
       variant='side'
     ) {{ L('Surplus') }}
-      template(slot='description')
+      template(#description='')
         i18n This amount will not be used until someone needs it.
 
     graph-legend-item(
@@ -203,7 +203,7 @@ export default {
 }
 
 .c-chart {
-  ::v-deep .c-piechart {
+  :deep(.c-piechart) {
     width: 7.5rem;
 
     @include tablet {
@@ -222,7 +222,7 @@ export default {
   @include phone {
     text-transform: capitalize;
 
-    ::v-deep span {
+    :deep(span) {
       display: none;
     }
   }

@@ -1,6 +1,7 @@
 <template lang='pug'>
 message-base.c-message-poll(
   v-bind='$props'
+  :class='$attrs.class'
   @delete-message='deleteMessage'
   @add-emoticon='addEmoticon($event)'
   @pin-to-channel='$emit("pin-to-channel")'
@@ -37,6 +38,13 @@ import PollMixin from '@containers/chatroom/PollMixin.ts'
 
 export default {
   name: 'MessagePoll',
+  // Otherwise Vue 3 also passes the undeclared props (e.g. `isGroupCreator`) on to `message-base`,
+  // which then offers actions this type of message doesn't support.
+  inheritAttrs: false,
+  // Declare the events this component emits, so that Vue doesn't also attach the parent's listeners for them
+  // to the root component (`message-base`). It emits events with the same names, so the parent's handlers would run twice.
+  // Reference: https://vuejs.org/guide/components/attrs.html#v-on-listener-inheritance
+  emits: ['add-emoticon', 'delete-message', 'message-is-editing', 'pin-to-channel', 'unpin-from-channel'],
   mixins: [PollMixin],
   components: {
     MessageBase,
@@ -139,7 +147,7 @@ export default {
   created () {
     this.checkAndSetupPollExpirationTimer()
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.expirationTimeoutId) {
       clearTimeout(this.expirationTimeoutId)
     }
@@ -155,7 +163,7 @@ export default {
   height: max-content;
 
   &:hover {
-    ::v-deep .c-option-bar {
+    :deep(.c-option-bar) {
       background-color: $general_1;
     }
   }

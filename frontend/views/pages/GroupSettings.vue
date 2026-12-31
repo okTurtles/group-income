@@ -65,7 +65,7 @@ export default {
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";
 
-.c-page ::v-deep .p-main {
+.c-page :deep(.p-main) {
   max-width: 37rem;
 }
 

@@ -2,8 +2,8 @@
 proposal-template(
   :title='L("Generic Proposal")'
   :maxSteps='0'
-  :disabled='$v.form.$invalid || !this.groupShouldPropose'
-  :currentStep.sync='ephemeral.currentStep'
+  :disabled='v$.form.$invalid || !this.groupShouldPropose'
+  v-model:currentStep='ephemeral.currentStep'
   @submit='submit'
 )
   banner-scoped(ref='formMsg')
@@ -23,11 +23,11 @@ proposal-template(
         v-if='form.proposalName'
         :current-length='form.proposalName.length || 0'
         :max='config.proposalNameMaxChar'
-        :error='$v.form.proposalName.$error'
+        :error='v$.form.proposalName.$error'
       )
 
     input.input(
-      :class='{error: $v.form.proposalName.$error}'
+      :class='{error: v$.form.proposalName.$error}'
       :maxlength='config.proposalNameMaxChar'
       name='proposalname'
       ref='proposalname'
@@ -47,15 +47,15 @@ import { mapState, mapGetters } from 'vuex'
 import ProposalTemplate from './ProposalTemplate.vue'
 import Tooltip from '@components/Tooltip.vue'
 import BannerScoped from '@components/banners/BannerScoped.vue'
-import { validationMixin } from 'vuelidate'
-import { required } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { required } from '@vuelidate/validators'
 import { L } from '~/frontend/common/translations.ts'
 import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.ts'
 
 export default {
   name: 'GenericProposal',
+  setup: setupValidation,
   mixins: [
-    validationMixin,
     validationsDebouncedMixins
   ],
   components: {

@@ -52,15 +52,15 @@
       dialog.c-dialog(ref='dialog' tabindex='-1' @click='clickAway' @close='closeDialog')
         menu-content(:class='{ "is-to-down": isToDown }')
           menu
-            template(v-for='(option, index) in moreOptions')
-              menu-item.is-icon-small(
-                :key='index'
-                tag='button'
-                :data-test='option.action'
-                @click.stop='action(option.action, $event)'
-              )
-                i(:class='`icon-${option.icon}`')
-                span {{ option.name }}
+            menu-item.is-icon-small(
+              v-for='(option, index) in moreOptions'
+              :key='index'
+              tag='button'
+              :data-test='option.action'
+              @click.stop='action(option.action, $event)'
+            )
+              i(:class='`icon-${option.icon}`')
+              span {{ option.name }}
 </template>
 
 <script>
@@ -71,6 +71,16 @@ import { L } from '@common/common.js'
 
 export default {
   name: 'MessageActions',
+  emits: [
+    'deleteMessage',
+    'editMessage',
+    'markAsUnread',
+    'openEmoticon',
+    'pinToChannel',
+    'reply',
+    'retry',
+    'unpinFromChannel'
+  ],
   inject: ['chatMainConfig'],
   components: {
     MenuParent,
@@ -189,7 +199,7 @@ export default {
     }
     this.isDesktopScreen = this.matchMediaDesktop.matches
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.matchMediaDesktop.onchange = null
   },
   methods: {
@@ -312,7 +322,7 @@ export default {
   }
 }
 
-::v-deep .is-danger:hover {
+:deep(.is-danger:hover) {
   background-color: $danger_2;
 
   .c-item-slot i,
@@ -383,7 +393,7 @@ export default {
     }
   }
 
-  .c-menuItem ::v-deep .c-item-link {
+  .c-menuItem :deep(.c-item-link) {
     height: 3.43rem;
     width: 100%;
     font-family: "Lato";

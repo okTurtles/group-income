@@ -18,6 +18,7 @@ import SvgAttachment from '@svgs/attachment.svg'
 
 export default {
   name: 'DragActiveOverlay',
+  emits: ['drag-ended'],
   components: {
     SvgAttachment
   },

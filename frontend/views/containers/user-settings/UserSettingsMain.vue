@@ -78,13 +78,13 @@
 
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import sbp from '@sbp/sbp'
 import { OPEN_MODAL } from '@utils/events.js'
 import UserSettingsTabMenuItem from './UserSettingsTabMenuItem.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
-export default {
+export default defineComponent({
   name: 'UserSettingsMain',
   components: {
     MenuItem: UserSettingsTabMenuItem
@@ -109,7 +109,7 @@ export default {
     handleDeleteAccount () {
       sbp('okTurtles.events/emit', OPEN_MODAL, 'AccountRemovalModal')
     },
-    contractDisplayName (name) {
+    contractDisplayName (name: string) {
       // Extract contract name from full path (e.g., 'gi.contracts/chatroom' -> 'Chatroom')
       // Note: This logic is naive and assumes names like 'gi.contracts/chatroom', meaning it won't work if this structure changes.
       // For example, it might not provide the desired result for a future contract named 'gi.contracts/chat-room'
@@ -131,7 +131,7 @@ export default {
       }
     },
     onAcknowledgementsClick () {
-      this.$router.push({ path: '/user-settings/acknowledgements' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/acknowledgements' }).catch(console.error)
     },
     async handleLogout () {
       try {
@@ -145,7 +145,7 @@ export default {
   created () {
     this.loadVersionInfo()
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

@@ -34,6 +34,7 @@ table.table.c-payments.is-editing(
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import { mapGetters } from 'vuex'
 import AvatarUser from '@components/AvatarUser.vue'
 import Tooltip from '@components/Tooltip.vue'
@@ -42,6 +43,7 @@ import PaymentRowSendLightning from './PaymentRowSendLightning.vue'
 
 export default {
   name: 'RecordPaymentsList',
+  emits: ['update'],
   components: {
     AvatarUser,
     Tooltip,
@@ -66,9 +68,14 @@ export default {
   data () {
     return {
       config: {
-        tableRowComponent: this.paymentType === 'lightning'
-          ? PaymentRowSendLightning
-          : PaymentRowRecord
+        // Vue makes everything in `data()` reactive, but a component definition never changes, so it doesn't need it and
+        // Vue warns about it. `markRaw` tells Vue to leave it as it is.
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#markraw
+        tableRowComponent: markRaw(
+          this.paymentType === 'lightning'
+            ? PaymentRowSendLightning
+            : PaymentRowRecord
+        )
       },
       tableChecked: false
     }
@@ -168,7 +175,7 @@ export default {
   }
 }
 
-::v-deep .cpr-actions { // PaymentRow.vue
+:deep(.cpr-actions) { // PaymentRow.vue
   margin-right: 1rem;
   justify-content: flex-end;
 }

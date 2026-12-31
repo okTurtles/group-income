@@ -13,13 +13,11 @@
 </template>
 
 <script>
-import { mixin as clickaway } from 'vue-clickaway'
+import { onClickaway } from '@view-utils/vClickAway.ts'
 
 export default {
   name: 'MenuOptions',
-  mixins: [
-    clickaway
-  ],
+  directives: { onClickaway },
   inject: ['Menu'],
   data () {
     return {
@@ -126,11 +124,11 @@ export default {
     }
   }
 
-  ::v-deep .c-item {
+  :deep(.c-item) {
     padding: 0;
   }
 
-  ::v-deep .c-item-link {
+  :deep(.c-item-link) {
     width: 100%;
 
     i {

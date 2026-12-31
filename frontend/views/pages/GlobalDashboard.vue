@@ -8,13 +8,14 @@ page(
   component(:is='currentContent' :key='$route.params.id')
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import { L } from '@common/common.js'
 import Page from '@components/Page.vue'
 import NewsAndUpdates from '@containers/global-dashboard/NewsAndUpdates.vue'
 import DirectMessages from '@containers/global-dashboard/DirectMessages.vue'
 
-export const GLOBAL_DASHBOARD_SETTINGS = {
+export const GLOBAL_DASHBOARD_SETTINGS: { [key: string]: Record<string, any> } = {
   'news-and-updates': {
     title: L('News & Updates'),
     routeTo: '/global-dashboard/news-and-updates',
@@ -32,7 +33,7 @@ const contentComponentsMap = {
   'direct-messages': DirectMessages
 }
 
-export default {
+export default defineComponent({
   name: 'GlobalDashboard',
   components: {
     Page
@@ -45,7 +46,7 @@ export default {
       return contentComponentsMap[this.$route.params.id || 'news-and-updates']
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>

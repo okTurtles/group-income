@@ -10,7 +10,7 @@ tooltip(
 )
   slot
 
-  template(slot='tooltip')
+  template(#tooltip='')
     profile-card-content(
       v-if='profile'
       :contractID='contractID'

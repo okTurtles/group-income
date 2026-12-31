@@ -4,7 +4,7 @@ proposal-template(
   :title='L("Add new members")'
   :disabled='!ephemeral.isValid'
   :maxSteps='config.steps.length'
-  :currentStep.sync='ephemeral.currentStep'
+  v-model:currentStep='ephemeral.currentStep'
   :variant='shouldGenerateInvitesImmediately ? "addMemberImmediate" : "addMember"'
   @submit='submit'
 )
@@ -47,15 +47,12 @@ proposal-template(
 
 <script>
 import sbp from '@sbp/sbp'
-import Vue from 'vue'
 import { mapState, mapGetters } from 'vuex'
-import { validationMixin } from 'vuelidate'
 import { PROPOSAL_INVITE_MEMBER } from '@model/contracts/shared/constants.js'
 import ProposalTemplate from './ProposalTemplate.vue'
 import { createInvite } from '@controller/actions/utils.ts'
 export default {
   name: 'AddMembers',
-  mixins: [validationMixin],
   components: {
     ProposalTemplate
   },
@@ -108,7 +105,7 @@ export default {
     },
     addInviteeSlot (e) {
       this.ephemeral.invitesCount += 1
-      Vue.nextTick(() => {
+      this.$nextTick(() => {
         const inviteeSlots = this.$refs.fieldset.getElementsByTagName('label')
         const newInviteeSlot = inviteeSlots[inviteeSlots.length - 1]
         newInviteeSlot && newInviteeSlot.focus()

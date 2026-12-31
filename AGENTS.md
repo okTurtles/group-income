@@ -7,7 +7,7 @@ Guide for AI agents working in the Group Income codebase.
 Group Income is a voluntary, decentralized, end-to-end encrypted basic income application.
 
 **Architecture**: Single-page application (SPA) with:
-- **Frontend**: Vue.js 2.6 + Vuex + vue-router
+- **Frontend**: Vue.js 3 + Vuex 4 + vue-router 4
 - **Backend**: `chel serve` from `@chelonia/cli` (REST API, WebSocket pub/sub, contract storage)
 - **Contract System**: Chelonia framework for event-sourced contract chains
 - **Build**: Grunt + esbuild
@@ -47,7 +47,7 @@ npx cypress run -c 'baseUrl=http://localhost:8000' --spec "test/cypress/integrat
 npm run eslint                 # Run ESLint
 npm run eslintfix              # Auto-fix ESLint issues
 npm run stylelint              # Lint CSS/SCSS
-npm run typecheck              # Run the TypeScript type checker (tsc --noEmit)
+npm run typecheck              # Type-check .ts/.js files (tsc) and `lang='ts'` .vue files (vue-tsc)
 ```
 
 ### Build & Deploy
@@ -335,5 +335,5 @@ Two jobs, each starting from `npm ci`:
 
 There is no separate lint or typecheck step. `ci-test:unit` runs `build`, whose
 lint phase is `exec:eslint`, `exec:typecheck`, `exec:puglint`, `exec:stylelint`
-(the `lintTasks` list in the `build` task) — so ESLint and `tsc` are enforced
+(the `lintTasks` list in the `build` task) — so ESLint, `tsc` and `vue-tsc` are enforced
 there. `ci-test:cypress` uses `build:skiplint` and deliberately skips them.

@@ -4,7 +4,7 @@ const assert = require('assert')
 const utils = require('pug-lint/lib/utils')
 
 const example = '`:href=\'ALLOWED_URLS.ISSUE_PAGE\'`'
-const excludedFiles = ['frontend/views/pages/BypassUI.vue', 'frontend/views/pages/DesignSystem.vue', 'frontend/views/containers/chatroom/LinkPreview.vue']
+const excludedFiles = ['frontend/views/pages/BypassUI.vue', 'frontend/views/pages/DesignSystem.vue']
 const INVALID_REL_ATTRIBUTE = 'The `rel` attribute should include both "noopener" and "noreferrer".'
 const REL_ATTRIBUTE_EXPECTED = 'The `rel` attribute should be present and include at least "noopener" and "noreferrer".'
 const UNEXPECTED_DYNAMIC_HREF = `Dynamic hrefs are no longer allowed out of safety concern, unless it is e.g. ${example}.`

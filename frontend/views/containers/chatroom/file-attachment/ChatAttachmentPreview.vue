@@ -106,6 +106,7 @@ import { L, LError } from '@common/common.js'
 
 export default {
   name: 'ChatAttachmentPreview',
+  emits: ['delete-attachment', 'image-attachments-render-complete', 'remove'],
   inject: ['chatMainConfig'],
   components: {
     Tooltip,
@@ -190,7 +191,7 @@ export default {
       sbp('okTurtles.events/on', DELETE_ATTACHMENT, this.deleteAttachment)
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.hasMediaAttachments) {
       sbp('okTurtles.events/off', DELETE_ATTACHMENT, this.deleteAttachment)
 

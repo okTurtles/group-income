@@ -95,7 +95,7 @@ page(
             :titles='tableTitles'
             :paymentsList='paginateList(paymentsFiltered)'
             :paymentsType='ephemeral.activeTab'
-            :selectedTodoItems.sync='ephemeral.selectedTodoItems'
+            v-model:selectedTodoItems='ephemeral.selectedTodoItems'
           )
 
           .c-footer
@@ -121,7 +121,7 @@ page(
               v-else
               :count='paymentsFiltered.length'
               :rowsPerPage='ephemeral.rowsPerPage'
-              :page.sync='ephemeral.currentPage'
+              :page='ephemeral.currentPage'
               @change-page='handlePageChange'
               @change-rows-per-page='handleRowsPerPageChange'
             )
@@ -180,7 +180,7 @@ import {
   dummyLightningTodoItems,
   dummyLightningPaymentDetails
 } from '@view-utils/lightning-dummy-data.js'
-import { logExceptNavigationDuplicated, withGroupCurrency } from '@view-utils/misc.ts'
+import { withGroupCurrency } from '@view-utils/misc.ts'
 
 export default {
   name: 'Payments',
@@ -260,7 +260,7 @@ export default {
             this.handleTabClick(defaultTab)
           } else if (section) {
             const query = omit(this.$route.query, ['section'])
-            this.$router.push({ query }).catch(logExceptNavigationDuplicated)
+            this.$router.push({ query }).catch(console.error)
           }
         }
       }
@@ -472,7 +472,7 @@ export default {
         ...this.$route.query,
         section: url
       }
-      this.$router.push({ query }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ query }).catch(console.error)
     },
     handleAnchorClick ({ target }) {
       const contains = className => target.classList.contains(className)
@@ -650,7 +650,7 @@ export default {
 }
 
 .c-search-input {
-  ::v-deep .inputgroup .input {
+  :deep(.inputgroup .input) {
     padding-right: 2.75rem;
 
     &:placeholder-shown {

@@ -12,7 +12,6 @@
       )
         option(
           v-for='count in config.options'
-          :index='count'
           :value='count'
         ) {{ `${count} ${L('results')}` }}
     i18n.has-text-1(
@@ -47,6 +46,7 @@
 <script>
 export default {
   name: 'PaymentsPagination',
+  emits: ['change-page', 'change-rows-per-page'],
   props: {
     count: Number,
     page: Number,

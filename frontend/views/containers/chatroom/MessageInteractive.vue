@@ -1,5 +1,6 @@
 <template lang='pug'>
 message-base(v-bind='$props'
+  :class='$attrs.class'
   @wrapperAction='action'
   @reply='$emit("reply")'
 )
@@ -132,6 +133,8 @@ const proposalSeverity = {
 
 export default {
   name: 'MessageInteractive',
+  inheritAttrs: false,
+  emits: ['reply'],
   props: {
     id: String,
     type: String,
@@ -154,7 +157,7 @@ export default {
       const openProposalIds = Object.keys(this.currentGroupState.proposals)
 
       if (openProposalIds.includes(this.proposal.proposalId)) { // the proposal is currently active
-        this.$router.push({ path: '/dashboard#proposals' })
+        this.$router.push('/dashboard#proposals')
       } else { // the proposal has been archived
         sbp('okTurtles.events/emit', OPEN_MODAL, 'PropositionsAllModal', { targetProposal: this.proposal.proposalId })
       }

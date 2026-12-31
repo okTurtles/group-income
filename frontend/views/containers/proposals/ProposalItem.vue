@@ -405,7 +405,7 @@ export default {
   }
 
   .c-invite-link {
-    ::v-deep .c-copy-button {
+    :deep(.c-copy-button) {
       background: $background_0;
     }
   }

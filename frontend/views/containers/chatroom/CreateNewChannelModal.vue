@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(ref='modal' :a11yTitle='L("Create a channel")')
-    template(slot='title')
+    template(#title='')
       i18n Create a channel
 
     form(novalidate @submit.prevent='' data-test='createChannel')
@@ -17,14 +17,14 @@
           type='text'
           name='name'
           :maxlength='maxNameCharacters'
-          :class='{ error: $v.form.name.$error }'
+          :class='{ error: v$.form.name.$error }'
           v-model='form.name'
           data-test='createChannelName'
           @input='debounceField("name")'
           @blur='updateField("name")'
           v-error:name=''
         )
-        i18n.helper.with-icon(v-if='!$v.form.name.$error' tag='p') Channel name can't contain whitespace, special characters, capital letters or punctuation.
+        i18n.helper.with-icon(v-if='!v$.form.name.$error' tag='p') Channel name can't contain whitespace, special characters, capital letters or punctuation.
 
       label.field
         .c-desc-label-container
@@ -33,14 +33,14 @@
             v-if='form.description'
             :current-length='form.description.length || 0'
             :max='maxDescriptionCharacters'
-            :error='$v.form.description.$error'
+            :error='v$.form.description.$error'
           )
 
         textarea.textarea(
           name='description'
           :placeholder='L("Description of the channel")'
           :maxlength='maxDescriptionCharacters'
-          :class='{ error: $v.form.description.$error }'
+          :class='{ error: v$.form.description.$error }'
           v-model='form.description'
           data-test='createChannelDescription'
           @input='debounceField("description")'
@@ -52,7 +52,7 @@
       label.field(v-if='isPublicChannelCreateAllowed')
         i18n.label Channel Privacy
         .selectbox(
-          :class='{ error: $v.form.privacy.$error }'
+          :class='{ error: v$.form.privacy.$error }'
         )
           select.select(
             :aria-label='L("Please select")'
@@ -92,7 +92,7 @@
         button-submit.is-success(
           data-test='createChannelSubmit'
           @click='submit'
-          :disabled='$v.form.$invalid'
+          :disabled='v$.form.$invalid'
         )
           i18n Create channel
 </template>
@@ -100,10 +100,10 @@
 <script>
 import sbp from '@sbp/sbp'
 import { L, LError } from '@common/common.js'
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import { mapState, mapGetters } from 'vuex'
 import ModalTemplate from '@components/modal/ModalTemplate.vue'
-import required from 'vuelidate/lib/validators/required'
+import { required } from '@vuelidate/validators'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
 import CharLengthIndicator from '@components/CharLengthIndicator.vue'
@@ -136,7 +136,8 @@ const privacyLevelToDisplay = {
 
 export default {
   name: 'CreateNewChannelModal',
-  mixins: [validationMixin, validationsDebouncedMixins],
+  setup: setupValidation,
+  mixins: [validationsDebouncedMixins],
   components: {
     ModalTemplate,
     BannerScoped,
@@ -145,7 +146,7 @@ export default {
   },
   computed: {
     ...mapState(['currentGroupId']),
-    ...mapGetters(['groupSettings', 'groupChatRooms']),
+    ...mapGetters(['groupSettings', 'groupChatRooms', 'currentChatRoomId']),
     maxNameCharacters () {
       return CHATROOM_NAME_LIMITS_IN_CHARS
     },
@@ -199,7 +200,7 @@ export default {
       const { name, description } = this.form
       try {
         this.$refs.formMsg.clean()
-        await sbp('gi.app/group/addAndJoinChatRoom', {
+        const chatRoomID = await sbp('gi.app/group/addAndJoinChatRoom', {
           contractID: this.currentGroupId,
           data: {
             attributes: {
@@ -210,7 +211,20 @@ export default {
             }
           }
         })
-        this.close()
+
+        if (this.currentChatRoomId === chatRoomID) {
+          // At this point, the app's state has already switched to the new chatroom, but the navigation
+          // to it is still pending (push in vue-router 4 is async).
+          // Running the modal's close() here would start another navigation and cancel it.
+          // So instead, run router.replace() to navigate to the new chatroom.
+          // The new url here has no `modal` query, so this also closes the modal.
+          this.$router.replace({
+            name: 'GroupChatConversation',
+            params: { chatRoomID }
+          }).catch(console.error)
+        } else {
+          this.close()
+        }
       } catch (e) {
         this.$refs.formMsg.danger(L('Failed to create chat channel. {reportError}', LError(e)))
       }

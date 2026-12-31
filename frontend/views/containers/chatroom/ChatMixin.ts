@@ -1,7 +1,6 @@
 import sbp from '@sbp/sbp'
 import { mapGetters, mapState } from 'vuex'
 import { CHATROOM_PRIVACY_LEVEL, CHATROOM_TYPES, PROFILE_STATUS } from '@model/contracts/shared/constants.js'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
 const initSummary = {
   chatRoomID: undefined,
@@ -106,7 +105,7 @@ const ChatMixin: any = {
         name: 'GroupChatConversation',
         params: { chatRoomID },
         query: !shouldUseAlternative ? { ...this.$route.query } : {}
-      }).catch(logExceptNavigationDuplicated)
+      }).catch(console.error)
     },
     refreshTitle (title?: string): void {
       document.title = title || this.summary.title
@@ -155,9 +154,17 @@ const ChatMixin: any = {
     }
   },
   watch: {
-    'currentChatRoomId' (to: string, from: string) {
-      if (to) {
-        this.redirectChat(to)
+    'currentChatRoomId': {
+      // Redirect as soon as the chatroom changes.
+      // The default 'pre' flush mode would run the watcher a bit later, so when some code
+      // switches the group and then navigates away (e.g. clicking a payment notification),
+      // this redirect would come last and cancel that navigation.
+      // 'sync' here ensures the chatroom redirection happens in the correct order in such cases.
+      flush: 'sync',
+      handler (to: string, from: string) {
+        if (to) {
+          this.redirectChat(to)
+        }
       }
     },
     'ourGroupDirectMessages': {

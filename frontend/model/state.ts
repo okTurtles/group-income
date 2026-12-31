@@ -8,8 +8,8 @@ import { CHELONIA_RESET, CONTRACTS_MODIFIED, EVENT_HANDLED } from '@chelonia/lib
 import { LOGOUT } from '~/frontend/utils/events.js'
 import { KV_KEYS } from '~/frontend/utils/constants.ts'
 import { ownValue } from '~/frontend/utils/namespaceCache.ts'
-import Vue from 'vue'
-import Vuex from 'vuex'
+import { reactive, toRaw } from 'vue'
+import { createStore } from 'vuex'
 import { cloneDeep, debounce } from 'turtledash'
 import { applyStorageRules } from '~/frontend/model/notifications/utils.ts'
 import { CHATROOM_PRIVACY_LEVEL } from '~/frontend/model/contracts/shared/constants.js'
@@ -81,8 +81,6 @@ const contractUpdate = (initialState: Record<string, any>, updateFn: (state: Rec
   }, 0)
 }
 
-Vue.use(Vuex)
-
 const initialState = {
   currentGroupId: null,
   contracts: {}, // contractIDs => { type:string, HEAD:string, height:number } (for contracts we've successfully subscribed to)
@@ -90,6 +88,7 @@ const initialState = {
   namespaceLookups: Object.create(null), // { [username]: sbp('namespace/lookup') }
   reverseNamespaceLookups: Object.create(null), // { [contractID]: username }
   contractSigningKeys: Object.create(null),
+  isAppIdle: false, // kept up to date by startIdleTracker() in idleTracker.ts
   periodicNotificationAlreadyFiredMap: {
     alreadyFired: Object.create(null), // { notificationKey: boolean },
     lastRun: Object.create(null) // { notificationKey: number }
@@ -104,7 +103,7 @@ if (window.matchMedia) {
   })
 }
 
-const reactiveDate = Vue.observable({ date: new Date() })
+const reactiveDate = reactive({ date: new Date() })
 setInterval(function () {
   // We want the getters to recalculate all of the payments within 1 minute of us entering a new period.
   const rememberedPeriodStamp = store.getters.periodStampGivenDate?.(reactiveDate.date)
@@ -122,7 +121,6 @@ sbp('sbp/selectors/register', {
     state.notifications = notificationModule.state()
     state.settings = settingsModule.state()
     state.chatroom = chatroomModule.state()
-    state.idleVue = { isIdle: false }
     store.replaceState(state)
   },
   'state/vuex/replace': (state) => store.replaceState(state),
@@ -141,18 +139,24 @@ sbp('sbp/selectors/register', {
       }
     }
 
+    // `isAppIdle` used to be stored as `idleVue.isIdle`, which was set by the 'idle-vue' library.
+    // For the Vue 3 upgrade, we replaced the library with our own idleTracker.ts, which is adapted from the library
+    // and has only the logic we need.
+    if ('idleVue' in state) delete state.idleVue
+    if (!('isAppIdle' in state)) state.isAppIdle = false
+
     // Remove orphaned top-level keys left over from the pre-revamp KV plumbing.
     // Their values now live under rootState._kv (mirrored into Vuex by
     // `chelonia/externalStateSetup`). Nothing reads these anymore, but persisted
     // snapshots still carry them, so delete on sight to stop re-persisting them.
     ;['preferences', 'lastLoggedIn', 'kvStoreStatus'].forEach((k) => {
-      if (k in state) Vue.delete(state, k)
+      if (k in state) delete state[k]
     })
     if (state.notifications && 'status' in state.notifications) {
-      Vue.delete(state.notifications, 'status')
+      delete state.notifications.status
     }
     if (state.chatroom && 'unreadMessages' in state.chatroom) {
-      Vue.delete(state.chatroom, 'unreadMessages')
+      delete state.chatroom.unreadMessages
     }
 
     // Fix missing `namespaceLookups`. See issue
@@ -362,7 +366,11 @@ sbp('sbp/selectors/register', {
       if (encrypted) {
         await sbp('gi.db/settings/saveEncrypted', identityContractID, state, encryptionParams)
       } else {
-        await sbp('gi.db/settings/save', identityContractID, state)
+        // Vue 3 wraps the state in proxies, which the browser refuses to store in IndexedDB (`DataCloneError`),
+        // so we save a plain copy. `toRaw()` only unwraps the outermost object, hence `cloneDeep()`, but
+        // copying from the raw object is several times faster than going through the proxies.
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#toraw
+        await sbp('gi.db/settings/save', identityContractID, cloneDeep(toRaw(state)))
       }
     })
   }
@@ -380,23 +388,26 @@ const mutations = {
   // false)
   setCurrentGroupId (state, { contractID: currentGroupId, forceRefresh, isNewlyCreated }) {
     // TODO: unsubscribe from events for all members who are not in this group
-    Vue.set(state, 'currentGroupId', currentGroupId)
+    state.currentGroupId = currentGroupId
     if (!currentGroupId || forceRefresh) {
       // If we're joining a group, we should not react to group membership
       // changes. Instead, we should remain where we are until the join process
       // is complete.
-      if (sbp('controller/router').history.current.path === '/join') return
+      if (sbp('controller/router').currentRoute.value.path === '/join') return
       sbp('controller/router').push({ path: '/' }).catch(() => {})
     } else if (isNewlyCreated) {
       sbp('controller/router').push({ path: '/pending-approval' }).catch(() => {})
     }
+  },
+  setIsAppIdle (state, isAppIdle) {
+    state.isAppIdle = isAppIdle
   },
   // Since Chelonia directly modifies contract state without using 'commit', we
   // need this hack to tell the vuex developer tool it needs to refresh the state
   noop () {}
 }
 
-const store: any = new Vuex.Store({
+const store: any = createStore({
   state: cloneDeep(initialState),
   mutations,
   getters: {

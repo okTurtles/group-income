@@ -111,7 +111,7 @@ export default {
   beforeMount () {
     sbp('okTurtles.events/on', OPEN_TOUCH_LINK_HELPER, this.open)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', OPEN_TOUCH_LINK_HELPER, this.open)
   }
 }

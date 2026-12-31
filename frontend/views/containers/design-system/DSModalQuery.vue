@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(class='has-background' ref='modal' :a11yTitle='L("Hello")')
-    template(slot='title')
+    template(#title='')
       h1.is-title-1 Hello {{name}}!
 
     p Check in this demo, the #[code create()] method: we read the query and update the modal using #[code SET_MODAL_QUERIES]. That's used to remove the passed query from the URL when the modal is closed, even if the user accesses the modal through direct link or does refresh the page.

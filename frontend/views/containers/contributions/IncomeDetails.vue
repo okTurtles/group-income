@@ -18,7 +18,7 @@ modal-base-template(ref='modal' :fullscreen='true' :a11yTitle='L("Income Details
             type='radio'
             name='incomeDetailsType'
             value='pledgeAmount'
-            v-model='$v.form.incomeDetailsType.$model'
+            v-model='v$.form.incomeDetailsType.$model'
             @change='resetAmount'
           )
           i18n(data-test='doesntNeedIncomeRadio') Yes, I do
@@ -27,7 +27,7 @@ modal-base-template(ref='modal' :fullscreen='true' :a11yTitle='L("Income Details
             type='radio'
             name='incomeDetailsType'
             value='incomeAmount'
-            v-model='$v.form.incomeDetailsType.$model'
+            v-model='v$.form.incomeDetailsType.$model'
             @change='resetAmount'
           )
           i18n(data-test='needsIncomeRadio') No, I don't
@@ -38,13 +38,13 @@ modal-base-template(ref='modal' :fullscreen='true' :a11yTitle='L("Income Details
               data-test='introIncomeOrPledge'
             ) {{ needsIncome ? L("What's your monthly income?") : L('How much do you want to pledge?') }}
             .inputgroup(
-              :class='{"error": $v.form.amount.$error }'
+              :class='{"error": v$.form.amount.$error }'
               v-error:amount='{ attrs: { "data-test": "badIncome" } }'
             )
               input.input(
                 inputmode='decimal'
                 pattern='[0-9]*'
-                v-model='$v.form.amount.$model'
+                v-model='v$.form.amount.$model'
                 data-test='inputIncomeOrPledge'
                 @input='clearFormMsg'
               )
@@ -68,7 +68,7 @@ modal-base-template(ref='modal' :fullscreen='true' :a11yTitle='L("Income Details
         button-submit.is-success(
           @click='submit'
           data-test='submitIncome'
-          :disabled='$v.form.$invalid'
+          :disabled='v$.form.$invalid'
         )
           i18n Save
 
@@ -81,8 +81,8 @@ modal-base-template(ref='modal' :fullscreen='true' :a11yTitle='L("Income Details
 <script>
 import sbp from '@sbp/sbp'
 import { mapGetters } from 'vuex'
-import { validationMixin } from 'vuelidate'
-import { required } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { required } from '@vuelidate/validators'
 import currencies, { normalizeCurrency } from '@model/contracts/shared/currencies.ts'
 import { withGroupCurrency } from '@view-utils/misc.ts'
 import PaymentMethods from './PaymentMethods.vue'
@@ -99,7 +99,7 @@ import { GROUP_MAX_PLEDGE_AMOUNT } from '@model/contracts/shared/constants.js'
 
 export default {
   name: 'IncomeDetails',
-  mixins: [validationMixin],
+  setup: setupValidation,
   components: {
     ModalBaseTemplate,
     TransitionExpand,
@@ -176,14 +176,14 @@ export default {
     normalizeCurrency,
     resetAmount () {
       this.form.amount = this.form.incomeDetailsType === this.ourGroupProfile.incomeDetailsType ? this.ourGroupProfile[this.ourGroupProfile.incomeDetailsType] : ''
-      this.$v.form.$reset()
+      this.v$.form.$reset()
       this.clearFormMsg()
     },
     closeModal () {
       this.$refs.modal.close()
     },
     async submit () {
-      if (this.$v.form.$invalid) {
+      if (this.v$.form.$invalid) {
         this.$refs.formMsg.danger(L('Your income details are missing. Please review them and try again.'))
         return
       }
@@ -193,7 +193,7 @@ export default {
 
       if (this.needsIncome) {
         // - validations in the children components : 1. PaymentMethods.vue
-        this.$refs.paymentMethods.$v.form.$touch()
+        this.$refs.paymentMethods.v$.form.$touch()
 
         // Find the methods that have some info filled...
         const filledMethods = this.$refs.paymentMethods.form.methods.filter(method => method.name !== 'choose' || method.value)
@@ -215,7 +215,7 @@ export default {
         }
 
         // check other validations
-        if (this.$refs.paymentMethods.$v.form.$invalid) {
+        if (this.$refs.paymentMethods.v$.form.$invalid) {
           this.$refs.formMsg.danger(L('Your payment methods are invalid. Please review them and try again.'))
           return
         }

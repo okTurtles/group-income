@@ -52,7 +52,7 @@ export default {
     window.addEventListener('online', this.onlineHandler)
     window.addEventListener('offline', this.offlineHandler)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('online', this.onlineHandler)
     window.removeEventListener('offline', this.offlineHandler)
   }

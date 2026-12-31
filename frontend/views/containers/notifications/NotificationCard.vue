@@ -8,7 +8,7 @@ tooltip(
 )
   slot
 
-  template(slot='tooltip')
+  template(#tooltip='')
     .card.c-card(role='dialog' :aria-label='L("Notifications")' data-test='notificationCard')
       .c-header
         i18n.is-title-4(tag='h2') Notifications
@@ -23,7 +23,7 @@ tooltip(
           data-test='markAllAsRead_In_Tooltip'
         ) Mark all as read
 
-        router-link.link(:to='{ query: { modal: "NotificationModal" }}' @click.native='toggleTooltip')
+        router-link.link(:to='{ query: { modal: "NotificationModal" }}' @click='toggleTooltip')
           i18n See all
 
       modal-close.c-close(:aria-label='L("Close profile")' @close='toggleTooltip')
@@ -35,7 +35,6 @@ import { mapState, mapGetters } from 'vuex'
 import ModalClose from '@components/modal/ModalClose.vue'
 import Tooltip from '@components/Tooltip.vue'
 import NotificationList from './NotificationList.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
 export default {
   name: 'NotificationCard',
@@ -49,7 +48,7 @@ export default {
       this.$refs.tooltip.toggle()
     },
     handleSettingsClick () {
-      this.$router.push({ path: '/user-settings/notifications' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/notifications' }).catch(console.error)
       this.toggleTooltip()
     },
     markAllNotificationsAsRead () {

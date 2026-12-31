@@ -151,7 +151,7 @@ export default {
   mounted () {
     sbp('okTurtles.events/on', SHOW_TOAST, this.onShowToast)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     // unregister event listeners to avoid memory leaks.
     sbp('okTurtles.events/off', SHOW_TOAST, this.onShowToast)
     this.ephemeral.matchMediaLarge.onchange = null

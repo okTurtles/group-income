@@ -52,14 +52,14 @@
 <script>
 import { L } from '@common/common.js'
 import ProfileCardContent from '@components/ProfileCardContent.vue'
-import { mixin as clickaway } from 'vue-clickaway'
+import { onClickaway } from '@view-utils/vClickAway.ts'
 
 export default {
   name: 'ContributionItem',
   components: {
     ProfileCardContent
   },
-  mixins: [clickaway],
+  directives: { onClickaway },
   props: {
     who: [String, Array],
     whoIds: Array,
@@ -216,7 +216,7 @@ export default {
   margin: 0.5rem 0;
 }
 
-::v-deep .c-contribution-list-item {
+:deep(.c-contribution-list-item) {
   &:nth-child(2) {
     padding-top: 0.5rem;
   }
@@ -274,7 +274,7 @@ export default {
     background-color: $general_1;
   }
 
-  ::v-deep .c-close {
+  :deep(.c-close) {
     position: absolute;
   }
 }

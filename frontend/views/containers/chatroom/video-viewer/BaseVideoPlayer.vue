@@ -87,6 +87,7 @@ import { randomHexString } from 'turtledash'
 
 export default {
   name: 'BaseVideoPlayer',
+  emits: ['ended', 'error', 'load', 'pause', 'play'],
   mixins: [mediaPlayerMixin],
   props: {
     src: {
@@ -340,8 +341,8 @@ $phone_narrow: 430px;
   outline: none;
 }
 
-// The items (<media-menu-radio-item>) are created by Video.js, not by our template, so they need ::v-deep.
-.c-rate-menu ::v-deep [role="menuitemradio"] {
+// The items (<media-menu-radio-item>) are created by Video.js, not by our template, so they need :deep().
+.c-rate-menu :deep([role="menuitemradio"]) {
   display: flex;
   align-items: center;
   column-gap: 0.5rem;

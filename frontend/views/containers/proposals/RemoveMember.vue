@@ -4,7 +4,7 @@ proposal-template(
   variant='removeMember'
   :title='L("Remove Member")'
   :maxSteps='config.steps.length'
-  :currentStep.sync='ephemeral.currentStep'
+  v-model:currentStep='ephemeral.currentStep'
   :shouldImmediateChange='form.useAdminPermission'
   @submit='submit'
 )

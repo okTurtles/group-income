@@ -6,9 +6,9 @@
     ref='modal'
     :a11yTitle='title'
   )
-    template(slot='subtitle')
+    template(#subtitle='')
       i18n(v-if='shouldPropose') New proposal
-    template(slot='title')
+    template(#title='')
       i18n(key='title1' v-if='isConfirmation') Your proposal was created
       span(v-else) {{ title }}
 
@@ -86,7 +86,7 @@
           data-test='finishBtn'
         ) Awesome
 
-    template(slot='footer' v-if='!isConfirmation')
+    template(#footer='' v-if='!isConfirmation')
       .c-footer
         i.icon-vote-yea
         span(v-if='shouldPropose' v-safe-html='footerVotingExplanation')
@@ -109,6 +109,7 @@ import SvgProposal from '@svgs/proposal.svg'
 
 export default {
   name: 'ModalForm',
+  emits: ['update:currentStep'],
   components: {
     ModalTemplate,
     SvgProposal,
@@ -116,6 +117,8 @@ export default {
     CharLengthIndicator
   },
   props: {
+    // The parent's @submit handler, declared as a prop so that it can be awaited (see `ButtonSubmit.vue`).
+    onSubmit: Function,
     title: {
       type: String,
       required: true
@@ -245,7 +248,7 @@ export default {
     },
     async submit () {
       const form = this.shouldPropose ? { reason: this.$refs.reason.value } : null
-      await this.$listeners.submit(form)
+      await this.onSubmit(form)
     },
     onEnterPressed () {
       if (this.hasNextStep && this.shouldPropose && !this.disabled) {

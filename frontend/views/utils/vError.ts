@@ -1,4 +1,4 @@
-import Vue from 'vue'
+import type { App } from 'vue'
 
 // Register a global custom directive called `v-error`
 // to automatically display vuelidate error messages
@@ -16,41 +16,42 @@ import Vue from 'vue'
 //         i18n.label(tag='label') Enter your income:
 //         input.input.is-primary(
 //           type='text'
-//           v-model='$v.form.incomeAmount.$model'
-//           :class='{error: $v.form.incomeAmount.$error}'
+//           v-model='v$.form.incomeAmount.$model'
+//           :class='{error: v$.form.incomeAmount.$error}'
 //           v-error:incomeAmount='{ tag: "p", attrs: { "data-test": "badIncome" } }'
 //         )
 
-Vue.directive('error', {
-  inserted (el, binding, vnode: any) {
-    if (!binding.arg) {
-      throw new Error(`v-error: missing argument on ${el.outerHTML}`)
-    }
-    if (!vnode.context.$v.form[binding.arg]) {
-      throw new Error(`v-error: vuelidate doesn't have validation for ${binding.arg}`)
-    }
-    const opts = binding.value || {}
-    const pErr = document.createElement(opts.tag || 'span')
-    for (const attr in opts.attrs) {
-      pErr.setAttribute(attr, opts.attrs[attr])
-    }
-    pErr.classList.add('error', 'is-hidden')
-    el.insertAdjacentElement('afterend', pErr)
-  },
-  update (el, binding, vnode: any) {
-    if (vnode.context.$v.form[binding.arg].$error) {
-      for (const key in vnode.context.$v.form[binding.arg].$params) {
-        if (!vnode.context.$v.form[binding.arg][key]) {
-          (el.nextElementSibling as HTMLElement).innerText = key
-          break
-        }
+export function installVError (app: App) {
+  app.directive('error', {
+    mounted (el, binding) {
+      if (!binding.arg) {
+        throw new Error(`v-error: missing argument on ${el.outerHTML}`)
       }
-      el.nextElementSibling.classList.remove('is-hidden')
-    } else {
-      el.nextElementSibling.classList.add('is-hidden')
+      if (!(binding.instance as any).v$.form[binding.arg]) {
+        throw new Error(`v-error: vuelidate doesn't have validation for ${binding.arg}`)
+      }
+      const opts = binding.value || {}
+      const pErr = document.createElement(opts.tag || 'span')
+      for (const attr in opts.attrs) {
+        pErr.setAttribute(attr, opts.attrs[attr])
+      }
+      pErr.classList.add('error', 'is-hidden')
+      el.insertAdjacentElement('afterend', pErr)
+    },
+    updated (el, binding) {
+      const field = (binding.instance as any).v$.form[binding.arg]
+      // While an async rule is running, the field isn't known to be invalid yet.
+      if (field.$error && !field.$pending) {
+        // $errors also has the errors of nested fields. The name of a rule is its error message.
+        const error = field.$errors.find(({ $propertyPath }) => $propertyPath === field.$path)
+        if (error) (el.nextElementSibling as HTMLElement).innerText = error.$validator
+        el.nextElementSibling.classList.remove('is-hidden')
+      } else {
+        el.nextElementSibling.classList.add('is-hidden')
+      }
+    },
+    unmounted (el) {
+      el.nextElementSibling.remove()
     }
-  },
-  unbind (el) {
-    el.nextElementSibling.remove()
-  }
-})
+  })
+}

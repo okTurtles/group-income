@@ -9,6 +9,7 @@ import isPwa from '@utils/isPwa.ts'
 import { HOURS_MILLIS } from '~/frontend/model/contracts/shared/time.ts'
 import { SPMessage } from '@chelonia/lib/SPMessage'
 import { Secret } from '@chelonia/lib/Secret'
+import { cloneDeep } from 'turtledash'
 import { getSubscriptionId } from '@chelonia/lib/functions'
 
 const pwa = {
@@ -154,7 +155,7 @@ sbp('sbp/selectors/register', {
               if (data.groupID) {
                 sbp('state/vuex/commit', 'setCurrentGroupId', { contractID: data.groupID })
               }
-              sbp('controller/router').push({ path: data.path }).catch(console.warn)
+              sbp('controller/router').push(data.path).catch(console.warn)
               break
             }
             // `sbp` invocations from the SW to the app. Used by the
@@ -282,7 +283,7 @@ sbp('sbp/selectors/register', {
         console.info('[service-worker/setup-push-subscription] calling push/reportExistingSubscription on:', subID)
         await sbp('push/reportExistingSubscription', subscription?.toJSON(), subscription?.options.applicationServerKey)
       } catch (e) {
-        // Not a push problem: the ONLINE handler in main.ts runs this again
+        // Not a push problem: the ONLINE handler in App.vue runs this again
         // once the SW is connected, so neither retry nor prompt
         if (e?.name === PUBSUB_NOT_OPEN_ERROR) {
           console.warn('[service-worker/setup-push-subscription] not connected to the server; will retry when reconnected:', e.message)
@@ -302,7 +303,7 @@ sbp('sbp/selectors/register', {
             }),
             primaryButton: L('Close')
           })
-          // NOTE: we do not need to setup an ONLINE event listener here because one is already setup in main.ts
+          // NOTE: we do not need to setup an ONLINE event listener here because one is already setup in App.vue
           throw e // give up
         }
         // this outer promise is a way to wait on this sub-call to finish without getting the eventQueue stuck
@@ -350,9 +351,11 @@ sbp('sbp/selectors/register', {
 })
 
 // Events that need to be relayed to the SW
+// NOTE: The data can come from a component or the Vuex state, which Vue 3 wraps in proxies. `postMessage()` can't
+//       send those (it throws a `DataCloneError`), so we send a plain copy made with `cloneDeep()`.
 ;[LOGIN_COMPLETE, SET_APP_LOGS_FILTER].forEach((event) =>
   sbp('okTurtles.events/on', event, (...data) => {
-    navigator.serviceWorker.controller?.postMessage({ type: 'event', subtype: event, data })
+    navigator.serviceWorker.controller?.postMessage({ type: 'event', subtype: event, data: cloneDeep(data) })
   })
 )
 
@@ -365,7 +368,7 @@ sbp('okTurtles.events/on', NEW_CHATROOM_SCROLL_POSITION, (obj: Record<string, un
 sbp('okTurtles.events/on', NEW_CHATROOM_NOTIFICATION_SETTINGS, (obj: Record<string, unknown>) => {
   // Don't send messages from the SW back to the SW to prevent infinite loops
   if (obj.from === 'sw') return
-  navigator.serviceWorker.controller?.postMessage({ type: 'event', subtype: NEW_CHATROOM_NOTIFICATION_SETTINGS, data: [obj] })
+  navigator.serviceWorker.controller?.postMessage({ type: 'event', subtype: NEW_CHATROOM_NOTIFICATION_SETTINGS, data: cloneDeep([obj]) })
 })
 
 const swRpc = (() => {

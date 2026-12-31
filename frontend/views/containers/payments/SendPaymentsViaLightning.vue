@@ -83,7 +83,6 @@ modal-base-template(
 </template>
 
 <script>
-import Vue from 'vue'
 import ModalBaseTemplate from '@components/modal/ModalBaseTemplate.vue'
 import RecordPaymentsList from './RecordPaymentsList.vue'
 import QrCode from '@components/QrCode.vue'
@@ -148,10 +147,10 @@ export default {
   },
   methods: {
     updateItem ({ index, ...data }) {
-      Vue.set(this.form.paymentsToSend, index, {
+      this.form.paymentsToSend[index] = {
         ...this.form.paymentsToSend[index],
         ...data
-      })
+      }
     },
     onMemoUpdate ({ target }) {
       this.form.memo = target.value

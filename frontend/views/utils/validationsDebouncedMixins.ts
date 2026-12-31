@@ -8,7 +8,7 @@ Ex:
 // -- Using v-model
 
 input.input(
-  :class='{error: $v.form.email.$error}'
+  :class='{error: v$.form.email.$error}'
   type='email'
   v-model='form.email'
   @input='debounceField("email")'
@@ -18,7 +18,7 @@ input.input(
 
 // -- Without v-model
 input.input(
-  :class='{error: $v.form.name.$error}'
+  :class='{error: v$.form.name.$error}'
   name='username'
   @input='e => debounceField("username", e.target.value)'
   @blur='e => updateField("username", e.target.value)'
@@ -27,7 +27,7 @@ input.input(
 
 // -- Debounce both validation and $error feedback (cannot use v-model)
 input.input(
-  :class='{error: $v.form.name.$error}'
+  :class='{error: v$.form.name.$error}'
   name='username'
   @input='e => debounceValidation("username", e.target.value)'
   @blur='e => updateField("username", e.target.value)'
@@ -43,7 +43,7 @@ export default {
      */
     debounceField (fieldName: string, value: any) {
       // Do a field validation, but don't show $error immediately
-      this.$v.form[fieldName].$reset()
+      this.v$.form[fieldName].$reset()
       // Wait a little to make sure the user stopped typing...
       this.debounceValidation(fieldName, value)
     },
@@ -56,7 +56,7 @@ export default {
       if (value) { // it means it needs to be manually binded
         this.form[fieldName] = value
       }
-      this.$v.form[fieldName].$touch()
+      this.v$.form[fieldName].$touch()
     },
 
     /**

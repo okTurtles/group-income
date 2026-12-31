@@ -1,7 +1,6 @@
 'use strict'
 
 import sbp from '@sbp/sbp'
-import Vue from 'vue'
 import { cloneDeep } from 'turtledash'
 import { NOTIFICATION_EMITTED, NOTIFICATION_REMOVED } from '~/frontend/utils/events.js'
 import getters from './getters.ts'
@@ -25,7 +24,7 @@ const mutations = {
   // Seems necessary because the red badge would not clear upon signing up a new user in Cypress via the bypassUI mechanism.
   logout (state) {
     Object.keys(state).forEach(key => {
-      Vue.delete(state, key)
+      delete state[key]
     })
     Object.assign(state, cloneDeep(defaultState))
   },

@@ -11,13 +11,13 @@
       type='file'
       name='groupPicture'
       accept='image/*'
-      :class='{error: $v.form.groupPicture.$error}'
+      :class='{error: v$.form.groupPicture.$error}'
       @change='fileChange($event.target.files)'
       placeholder='http://'
       data-test='groupPicture'
     )
 
-  i18n.error(v-if='$v.form.groupPicture.$error' tag='p') The group picture must be a valid url
+  i18n.error(v-if='v$.form.groupPicture.$error' tag='p') The group picture must be a valid url
 
   .card
     label.field
@@ -27,7 +27,7 @@
           v-if='group.groupName'
           :current-length='group.groupName.length || 0'
           :max='config.nameMaxChar'
-          :error='$v.form.groupName.$error'
+          :error='v$.form.groupName.$error'
         )
 
       input.input.is-large.is-primary(
@@ -35,7 +35,7 @@
         type='text'
         name='groupName'
         :maxlength='config.nameMaxChar'
-        :class='{ error: $v.form.groupName.$error }'
+        :class='{ error: v$.form.groupName.$error }'
         :value='group.groupName'
         @input='updateName'
         @keyup.enter='next'
@@ -56,9 +56,10 @@ import { GROUP_NAME_MAX_CHAR } from '@model/contracts/shared/constants.js'
 
 export default {
   name: 'GroupName',
+  emits: ['input', 'next'],
   props: {
     group: { type: Object },
-    $v: { type: Object }
+    v$: { type: Object }
   },
   data () {
     return {
@@ -98,12 +99,12 @@ export default {
       this.updatePictureCanvas(this.groupInitials)
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', AVATAR_EDITED, this.updateGroupPictureByEditor)
 
     if (this.$assistant.ephemeral.groupPictureType !== 'image') {
       const pictureBase64 = this.$refs.pictureCanvas.toDataURL('image/png')
-      this.$v.form.groupPicture.$touch()
+      this.v$.form.groupPicture.$touch()
       this.$assistant.ephemeral.groupPictureFile = imageDataURItoBlob(pictureBase64)
       this.$assistant.ephemeral.groupPictureType = 'canvas'
     }
@@ -133,7 +134,7 @@ export default {
       ctx.fillText(initials, 256 / 2, 180)
     },
     updateName (e) {
-      this.$v.form.groupName.$touch()
+      this.v$.form.groupName.$touch()
       this.$emit('input', {
         data: {
           groupName: e.target.value
@@ -141,14 +142,14 @@ export default {
       })
     },
     updateGroupPictureByEditor ({ blob }) {
-      this.$v.form.groupPicture.$touch()
+      this.v$.form.groupPicture.$touch()
       this.$assistant.ephemeral.groupPictureFile = blob
       this.$refs.pictureAvatar.setFromBlob(blob)
       this.$assistant.ephemeral.groupPictureType = 'image'
     },
     next (e) {
-      this.$v.form[e.target.name].$touch()
-      if (!this.$v.form[e.target.name].$invalid) {
+      this.v$.form[e.target.name].$touch()
+      if (!this.v$.form[e.target.name].$invalid) {
         this.$emit('next')
       }
     },

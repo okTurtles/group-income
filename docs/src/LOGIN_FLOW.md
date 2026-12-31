@@ -264,7 +264,7 @@ An event listener for `LOGIN_COMPLETE` loads KV values after a successful login
 session and saves Chelonia state into IndexedDB. This enables session
 persistence.
 
-###### `main.ts`
+###### `App.vue`
 
 The `LOGIN_ERROR` event handler removes the loading animation.
 
@@ -289,7 +289,7 @@ This event listener unloads persistent actions (currently commented out).
 
 This event listener resets Chelonia and removes Chelonia state from IndexedDB.
 
-###### `main.ts`
+###### `App.vue`
 
 This event listener sets up global app state related to there being no active
 session.

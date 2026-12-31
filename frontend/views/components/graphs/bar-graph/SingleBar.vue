@@ -11,7 +11,7 @@
     )
       .bar-graph-content
         h4.bar-graph-title {{ data.title }}
-        p.bar-graph-txt {{ data.total | toPercent }}%
+        p.bar-graph-txt {{ toPercent(data.total) }}%
 
     .c-bar-tooltip.hide-phone(v-if='data.tooltipContent && ephemeral.tooltipVisible')
       .c-tooltip-content(v-for='(content, index) in data.tooltipContent') {{ content }}
@@ -36,6 +36,7 @@ export default {
     }
   },
   methods: {
+    toPercent,
     getPercentage (percentage) {
       return percentage >= 1 ? '100%' : `${Math.floor(percentage * 100)}%`
     },
@@ -50,9 +51,6 @@ export default {
     toggleTooltip () {
       this.ephemeral.tooltipVisible = !this.ephemeral.tooltipVisible
     }
-  },
-  filters: {
-    toPercent
   }
 }
 </script>

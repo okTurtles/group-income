@@ -46,11 +46,11 @@ export default {
   display: flex;
   align-items: flex-start;
 
-  strong {
+  :slotted(strong) {
     color: currentColor;
   }
 
-  ::v-deep .link {
+  :deep(.link) {
     font-weight: inherit;
     color: currentColor;
     border-bottom-color: currentColor;

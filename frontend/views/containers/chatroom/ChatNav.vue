@@ -13,7 +13,7 @@ export default {
 @import "@assets/style/_variables.scss";
 
 .c-chatnav {
-  ::v-deep .c-item-link {
+  :deep(.c-item-link) {
     padding: 0.5rem 0 0.5rem 0.5rem;
     margin: 0 0 0 -0.5rem;
     border-radius: $radius;
@@ -31,7 +31,7 @@ export default {
     }
   }
 
-  ::v-deep .c-avatar {
+  :deep(.c-avatar) {
     margin-right: 0.5rem;
   }
 }

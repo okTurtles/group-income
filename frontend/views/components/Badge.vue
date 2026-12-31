@@ -1,19 +1,29 @@
 <template lang="pug">
 span.c-badge(
   :class='`is-${type}`'
-  :aria-label='L("{num} new notifications", { num: $slots.default ? $slots.default[0].text : "" })'
+  :aria-label='getAriaLabel()'
   role='alert'
 )
   slot
 </template>
 
 <script>
+import { L } from '@common/common.js'
+
 export default {
   name: 'Badge',
   props: {
     type: {
       default: 'default',
       validator: (type) => ['default', 'compact'].indexOf(type) !== -1
+    }
+  },
+  methods: {
+    // A method and not a computed prop, because `$slots` isn't reactive:
+    // a computed prop could keep returning the old number.
+    getAriaLabel () {
+      const num = this.$slots.default ? this.$slots.default()[0].children : ''
+      return L('{num} new notifications', { num })
     }
   }
 }

@@ -26,7 +26,7 @@
       :data-length='ephemeral.messages.length'
       :class='{ "c-invisible": !ephemeral.messagesInitiated }'
     )
-      template(:slot='"before"')
+      template(#before='')
         //- .c-top-padding
         //- c-fill-while-invisible is used to trigger scroll-{start,end} when
         //- switching between chatrooms
@@ -44,7 +44,7 @@
           )
         .c-loading(v-if='ephemeral.loadingUp')
           p.sr-only {{L('Loading')}}
-      template(:slot='"after"')
+      template(#after='')
         .c-loading.is-bottom(v-if='ephemeral.loadingDown')
           p.sr-only {{L('Loading')}}
         div(:class='"c-conversation-end"')
@@ -132,20 +132,14 @@
       :joined='summary.isJoined'
       :title='summary.title'
     )
-
-  //-  portal-target that can be used as a container for various overlay UI components in chat. (eg. MessageActions.vue in mobile-screen)
-  //-  In iOS safari, css 'position: fixed' does not behave consistently when the element is placed deep in the DOM tree, where one of the ancestor has css 'transform' property.
-  //-  We use 'portal-vue' plugin(https://v2.portal-vue.linusb.org/guide/getting-started.html) to resolve this issue by teleporting the UI here, so that 'position: fixed' works as expected.
-  //-  (Reference issue: https://github.com/okTurtles/group-income/issues/2476)
-  //- portal-target(name='chat-overlay-target' class='chat-overlay-target')
 </template>
 
-<script>
+<script lang='ts'>
 import sbp from '@sbp/sbp'
 import { mapGetters } from 'vuex'
 import { SPMessage } from '@chelonia/lib/SPMessage'
 import { L, LError } from '@common/common.js'
-import Vue from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import Avatar from '@components/Avatar.vue'
 import Message from './Message.vue'
 import MessageInteractive, { interactiveMessage } from './MessageInteractive.vue'
@@ -284,7 +278,7 @@ const onScrollEnd = function () {
   }
 }
 
-export default {
+export default defineComponent({
   name: 'ChatMain',
   components: {
     Avatar,
@@ -394,7 +388,7 @@ export default {
     }
     this.initResizeObserver()
   },
-  beforeDestroy () {
+  beforeUnmount () {
     // Destroy various event listeners.
     sbp('okTurtles.events/off', EVENT_HANDLED, this.listenChatRoomActions)
     window.removeEventListener('resize', this.resizeEventHandler)
@@ -480,7 +474,7 @@ export default {
     //   this.somethingElse()
     // }
     // ```
-    hasChatroomSwitchedSince () {
+    hasChatroomSwitchedSince (): () => boolean {
       const signal = this.ephemeral.switchController.signal
       return () => signal.aborted
     },
@@ -584,7 +578,7 @@ export default {
         yield msg
       }
     },
-    async loadMoreMessages (chatRoomID, hasChatroomSwitchedSince, direction = 'down') {
+    async loadMoreMessages (chatRoomID: string, hasChatroomSwitchedSince: () => boolean, direction = 'down') {
       // NOTE: 'this.ephemeral.renderingChatRoomId' can be changed while running this function
       //       we save it in the contant variable 'chatRoomID'
       //       'this.ephemeral.messagesInitiated' describes if the messages should be fully removed and re-rendered
@@ -599,7 +593,10 @@ export default {
        * So in this case, we will load messages until the first unread mention
        * and scroll to that message
        */
-      const instance = {}
+      // A unique token, used below to check that the loading state was set by this very call.
+      // It's a symbol rather than an object literal (`{}`), because Vue 3 returns a proxy when an object is read
+      // back from `this.ephemeral`. `this.ephemeral.loadingUp === instance` would never be true with an object literal.
+      const instance = Symbol('render-more-messages')
       const messages = this.messageState.contract.messages || []
       const messageHashToScroll = this.ephemeral.initialScroll.hash
       const shouldLoadMoreEvents = messageHashToScroll && messages.findIndex(msg => msg.hash === messageHashToScroll) < 0
@@ -692,7 +689,7 @@ export default {
 
       return true
     },
-    async processEvents (events, direction = 'down', replaceIfGap = false) {
+    async processEvents (events, direction: 'up' | 'down' = 'down', replaceIfGap: boolean = false) {
       if (!events.length) return
       await enqueue.call(this, async () => {
         const firstEvent = this.latestEvents[0]
@@ -845,12 +842,12 @@ export default {
     },
     setContractState (state) {
       state.messages = sortMessages(state.messages)
-      Vue.set(this.messageState, 'contract', state)
+      this.messageState.contract = state
     },
     clearFailureOfDeliveredMessage (state, messageHash) {
       const message = state.messages[findMessageIdx(messageHash, state.messages)]
       if (!message?.hasFailed || message.pending) return
-      Vue.delete(message, 'hasFailed')
+      delete message.hasFailed
       this.releaseFailedMessageAttachments(messageHash)
     },
     // While setMessages is debounced, the rendered list can still be an older
@@ -875,17 +872,20 @@ export default {
       })
     },
     markMessageAsFailed (hasChatroomSwitchedSince, messageHash, attachments) {
-      Vue.delete(this.ephemeral.uploadingAttachments, messageHash)
+      delete this.ephemeral.uploadingAttachments[messageHash]
       return this.updateContractMessage(hasChatroomSwitchedSince, messageHash, 'marking a message as failed', (message) => {
         if (!isUnsentMessage(message)) return
-        Vue.set(message, 'hasFailed', true)
+        message.hasFailed = true
 
         if (attachments?.length > 0 && !this.ephemeral.failedMessagesAttachments[message.hash]) {
           // Attachments are kept so that they can be used again for the next re-attempt.
           this.ephemeral.failedMessagesAttachments[message.hash] = attachments
         }
       }).then(() => {
-        if (this.ephemeral.failedMessagesAttachments[messageHash] !== attachments) {
+        // `toRaw()` on both sides, because Vue 3 returns a proxy when the kept attachments are read back, while
+        // `attachments` is either the original array (first attempt) or that proxy (when resending).
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#toraw
+        if (toRaw(this.ephemeral.failedMessagesAttachments[messageHash]) !== toRaw(attachments)) {
           revokeAttachmentURLs(attachments)
         }
       })
@@ -895,7 +895,7 @@ export default {
       const hasChatroomSwitchedSince = this.hasChatroomSwitchedSince
       const contractID = this.ephemeral.renderingChatRoomId
 
-      const data = { type: MESSAGE_TYPES.TEXT, text }
+      const data: Record<string, any> = { type: MESSAGE_TYPES.TEXT, text }
       if (replyingMessage) {
         data.replyingMessage = replyingMessage
       }
@@ -1027,7 +1027,7 @@ export default {
                 this.setContractState(await sbp('chelonia/in/processMessage', message, this.messageState.contract))
                 temporaryMessage = this.messageState.contract.messages.find((m) => m.hash === message.hash())
                 if (temporaryMessage) {
-                  Vue.set(this.ephemeral.uploadingAttachments, temporaryMessage.hash, true)
+                  this.ephemeral.uploadingAttachments[temporaryMessage.hash] = true
                   removeRetriedMessage()
                 }
               })
@@ -1042,7 +1042,7 @@ export default {
             // NOTE: remove temporary message which is created before uploading attachments
             if (temporaryMessage) {
               const messageHash = temporaryMessage.hash
-              Vue.delete(this.ephemeral.uploadingAttachments, messageHash)
+              delete this.ephemeral.uploadingAttachments[messageHash]
               const messages = this.messageState.contract.messages
               const msgIndex = findMessageIdx(messageHash, messages)
               if (msgIndex < 0) return
@@ -1099,7 +1099,7 @@ export default {
       }
 
       // If all successful, clean up the old URLs, to avoid memory leaks
-      const compressedAttachments = results.map(r => r.value)
+      const compressedAttachments = results.map(r => (r as PromiseFulfilledResult<any>).value)
       compressedAttachments.forEach(attachment => {
         if (attachment._oldUrl) {
           URL.revokeObjectURL(attachment._oldUrl)
@@ -1144,7 +1144,7 @@ export default {
 
       const msgIndex = findMessageIdx(messageHash, this.ephemeral.messages)
       if (msgIndex >= 0) {
-        scrollAndHighlight(msgIndex)
+        scrollAndHighlight()
       } else {
         const limit = this.isJoinedChatRoom(contractID) ? this.chatRoomSettings?.actionsPerPage || CHATROOM_ACTIONS_PER_PAGE : 0
         let events
@@ -1164,7 +1164,7 @@ export default {
 
             const msgIndex = findMessageIdx(messageHash, this.ephemeral.messages)
             if (msgIndex >= 0) {
-              this.$nextTick(() => scrollAndHighlight(msgIndex))
+              this.$nextTick(() => scrollAndHighlight())
             } else {
             // this is when the target message is deleted after reply message
             // should let user know the target message is deleted
@@ -1184,7 +1184,7 @@ export default {
       const hasChatroomSwitchedSince = this.hasChatroomSwitchedSince
       const contractID = this.ephemeral.renderingChatRoomId
       if (contractID) {
-        return new Promise((resolve, reject) => {
+        return new Promise<void>((resolve, reject) => {
           // force conversation viewport to be at the bottom (most recent messages)
           setTimeout(async () => {
             try {
@@ -1234,10 +1234,10 @@ export default {
       const showAsResending = (copy) => {
         // A copy that isn't failed anymore was delivered in the meantime
         if (!copy?.hasFailed) return
-        Vue.delete(copy, 'hasFailed')
+        delete copy.hasFailed
         // Also for a failed message that was edited, which is no longer pending,
         // so that it can be marked as failed again
-        Vue.set(copy, 'pending', true)
+        copy.pending = true
       }
       const showCopiesAsResending = () => {
         this.forEachMessageList((messages) => showAsResending(messages[findMessageIdx(message.hash, messages)]))
@@ -1290,7 +1290,7 @@ export default {
       const contractID = this.ephemeral.renderingChatRoomId
       const hasChatroomSwitchedSince = this.hasChatroomSwitchedSince
       const previousText = message.text
-      Vue.set(this.ephemeral.savingEdits, messageHash, true)
+      this.ephemeral.savingEdits[messageHash] = true
 
       sbp('gi.actions/chatroom/editMessage', {
         contractID,
@@ -1320,7 +1320,7 @@ export default {
           closeable: true
         })
       }).finally(() => {
-        if (!hasChatroomSwitchedSince()) Vue.delete(this.ephemeral.savingEdits, messageHash)
+        if (!hasChatroomSwitchedSince()) delete this.ephemeral.savingEdits[messageHash]
       })
     },
     pinToChannel (message) {
@@ -1529,10 +1529,10 @@ export default {
       const { mhash } = this.$route.query
       this.ephemeral.initialScroll.hash = mhash || this.currentChatRoomScrollPosition || readUntilPosition
       this.ephemeral.messagesInitiated = !!messageState.messages.length && (!this.ephemeral.initialScroll.hash || !!messageState.messages.find(m => m.hash === this.ephemeral.initialScroll.hash))
-      Vue.set(this.messageState, 'contract', messageState)
+      this.messageState.contract = messageState
       // At this point, we've not fetched any messages dynamically, so `fetched`
       // is set to false.
-      Vue.set(this.messageState, 'fetched', false)
+      this.messageState.fetched = false
       if (!this.ephemeral.messagesInitiated) {
         try {
           await this.loadMoreMessages(chatRoomID, hasChatroomSwitchedSince)
@@ -1584,7 +1584,7 @@ export default {
       this.ephemeral.initialScroll.hash = null
       this.ephemeral.renderingChatRoomId = null
       this.latestEvents = []
-      Vue.set(this.messageState, 'contract', messageState)
+      this.messageState.contract = messageState
     },
     rerenderEvents (topMessage) {
       if (!this.ephemeral.messagesInitiated) return
@@ -1764,7 +1764,7 @@ export default {
         }
       }
     },
-    listenChatRoomActions (contractID, message) {
+    listenChatRoomActions (contractID: string, message?: SPMessage) {
       if (this.ephemeral.renderingChatRoomId !== contractID) return
 
       if (message) this.ephemeral.unprocessedEvents.push(message)
@@ -1779,7 +1779,7 @@ export default {
         const value = message.decryptedValue()
         if (!value) throw new Error('Unable to decrypt message')
 
-        const isMessageAddedOrDeleted = (message) => {
+        const isMessageAddedOrDeleted = (message: SPMessage) => {
           const allowedActionType = [SPMessage.OP_ACTION_ENCRYPTED, SPMessage.OP_ACTION_UNENCRYPTED]
           const getAllowedMessageAction = (opType, opValue) => {
             if (opType === SPMessage.OP_ATOMIC) {
@@ -1910,11 +1910,11 @@ export default {
     windowFocusHandler () {
       this.onChatScroll()
     },
-    throttledJumpToLatest: throttle(function (_this) {
+    throttledJumpToLatest: throttle(function (_this: any) {
       // NOTE: 40ms makes the container scroll the 25 times a second which feels like animated
       _this.jumpToLatest('instant')
     }, 40),
-    async onScrollEvt (direction = 'down') {
+    async onScrollEvt (direction: 'up' | 'down' = 'down') {
       if (this.ephemeral.messagesInitiated === undefined) return
       if (direction === 'down' && this.ephemeral.currentHighestHeight >= this.latestHeight && this.$refs.conversation.$el.scrollHeight > this.$refs.conversation.$el.clientHeight) return
 
@@ -2129,7 +2129,7 @@ export default {
       this.messageState.fetched = true
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>
@@ -2272,15 +2272,7 @@ export default {
   height: 1rem;
 }
 
-::v-deep .chat-overlay-target {
-  position: absolute;
-  z-index: 1;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-}
-
-::v-deep .vue-recycle-scroller__item-view {
+:deep(.vue-recycle-scroller__item-view) {
   & > [data-index="0"] {
     // fix: show full 'actions' overlay (otherwise it gets cropped due to
     // 'overflow: hidden' on the container element)
@@ -2294,7 +2286,7 @@ export default {
   }
 }
 
-::v-deep .vue-recycle-scroller__item-wrapper {
+:deep(.vue-recycle-scroller__item-wrapper) {
   &:has(.c-message .c-menu[open]) {
     // fix: ensure the menu is visible
     overflow: visible;

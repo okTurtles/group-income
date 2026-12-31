@@ -6,11 +6,11 @@ label.field
   )
     input.input.with-single-addon(
       :type='isLock ? "password" : "text"'
-      :class='[{error: $v.form[name].$error}, size]'
+      :class='[{error: v$.form[name].$error}, size]'
       :placeholder='showPlaceholder ? name : ""'
       :name='name'
       :data-test='name'
-      v-model='$v.form[name].$model'
+      v-model='v$.form[name].$model'
       @input='debounceField(name)'
       @blur='updateField(name)'
     )
@@ -46,7 +46,7 @@ export default {
       type: String,
       required: false
     },
-    $v: {
+    v$: {
       type: Object,
       required: true
     },

@@ -29,7 +29,7 @@ export default {
 .c-calloutCard {
   display: flex;
 
-  p + button {
+  :slotted(p + button) {
     margin-top: 2rem;
   }
 }

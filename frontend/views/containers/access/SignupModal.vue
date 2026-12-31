@@ -5,12 +5,12 @@
     :a11yTitle='L("Sign up")'
     :loading='ephemeral.isSigningUp'
   )
-    template(slot='title')
+    template(#title='')
       i18n Sign Up
 
     signup-form(@signup-status='onSignupStatusChange')
 
-    template(slot='footer')
+    template(#footer='')
       p
         i18n Already have an account?
         | &nbsp;
@@ -22,7 +22,6 @@ import sbp from '@sbp/sbp'
 import { REPLACE_MODAL } from '@utils/events.js'
 import ModalTemplate from '@components/modal/ModalTemplate.vue'
 import SignupForm from '@containers/access/SignupForm.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
 export default {
   name: 'Signup',
@@ -39,8 +38,10 @@ export default {
   },
   methods: {
     onPostSubmit () {
-      this.$router.push({ query: this.$route.query, path: this.$route.query.next ?? '/' }).catch(logExceptNavigationDuplicated)
+      // The order matters here to ensure 'next=' query works, see the comment in `LoginModal.vue`.
+      const next = this.$route.query.next ?? '/'
       this.$refs.modal.close()
+      this.$router.push(next).catch(console.error)
     },
     onSignupStatusChange (status) {
       switch (status) {

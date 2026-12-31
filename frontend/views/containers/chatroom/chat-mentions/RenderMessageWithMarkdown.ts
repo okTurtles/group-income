@@ -1,14 +1,15 @@
 import sbp from '@sbp/sbp'
+import { h } from 'vue'
 import { L } from '@common/common.js'
 import { renderMarkdown } from '@view-utils/markdown-utils.ts'
-import { validateURL, logExceptNavigationDuplicated } from '@view-utils/misc.ts'
+import { validateURL } from '@view-utils/misc.ts'
 import { OPEN_TOUCH_LINK_HELPER } from '@utils/events.js'
 import { htmlStringToDomObjectTree } from './chat-mentions-utils.ts'
 import RenderMessageText from './RenderMessageText.vue'
 import CodeFence from './CodeFence.vue'
 import { EMOJI_REGEX } from '@utils/constants.ts'
 
-// reference (Vue render function): https://v2.vuejs.org/v2/guide/render-function
+// reference (Vue render function): https://vuejs.org/guide/extras/render-function.html
 const RenderMessageWithMarkdown: any = {
   name: 'RenderMessageWithMarkdown',
   props: {
@@ -20,17 +21,17 @@ const RenderMessageWithMarkdown: any = {
     edited: Boolean,
     isReplyingMessage: Boolean
   },
-  render: function (createElement: any): any {
+  render (): any {
     const { text, edited = false, isReplyingMessage = false } = this.$props
     const isOnlyEmojis = text.replace(EMOJI_REGEX, '').trim().length === 0
     const domTree = htmlStringToDomObjectTree(renderMarkdown(text))
 
-    // Turns a dom tree object structure into the equivalent recursive createElement(...) call structure.
+    // Turns a dom tree object structure into the equivalent recursive h(...) call structure.
     const recursiveCall = (entry: any): any => {
       if (entry.tagName) {
         const hasChildren = Array.isArray(entry.children)
         const isCodeElement = entry.tagName === 'CODE'
-        const routerOptions = { isInAppRouter: false, route: {}, href: '' }
+        const routerOptions = { isInAppRouter: false, route: '', href: '' }
 
         if (entry.tagName === 'A' && entry.attributes.href) {
           const { href } = entry.attributes
@@ -40,11 +41,8 @@ const RenderMessageWithMarkdown: any = {
 
           if (isHttpValid && url.href.startsWith(appOrigin)) {
             const path = url.pathname.split(appRouteBase)[1]
-            const query = {}
-            for (const [key, value] of url.searchParams) {
-              query[key] = value
-            }
-            routerOptions.route = { path, query, hash: url.hash }
+            // A string, because the router would encode the hash of a route object again.
+            routerOptions.route = path + url.search + url.hash
             routerOptions.href = this.$router.resolve(routerOptions.route).href
             routerOptions.isInAppRouter = true
           }
@@ -53,31 +51,25 @@ const RenderMessageWithMarkdown: any = {
         // Special handling for code fence block.
         if (entry.tagName === 'PRE' && entry.children?.length === 1 && entry.children[0].tagName === 'CODE') {
           const codeContent = entry.children[0].text
-          return createElement(CodeFence, {
-            props: {
-              content: codeContent
-            }
-          })
+          return h(CodeFence, { content: codeContent })
         }
 
         const opts = routerOptions.isInAppRouter
           ? {
               class: 'link',
-              attrs: { href: routerOptions.href },
-              on: {
-                click: (e) => {
-                  routerOptions.route && this.$router.push(routerOptions.route).catch(logExceptNavigationDuplicated)
-                  e?.preventDefault()
-                },
-                touchhold: (e) => {
-                  routerOptions.href && sbp('okTurtles.events/emit', OPEN_TOUCH_LINK_HELPER, routerOptions.href)
-                  e?.preventDefault()
-                }
+              href: routerOptions.href,
+              onClick: (e) => {
+                routerOptions.route && this.$router.push(routerOptions.route).catch(console.error)
+                e?.preventDefault()
+              },
+              onTouchhold: (e) => {
+                routerOptions.href && sbp('okTurtles.events/emit', OPEN_TOUCH_LINK_HELPER, routerOptions.href)
+                e?.preventDefault()
               }
             }
-          : { attrs: entry.attributes || {} }
+          : entry.attributes || {}
 
-        return createElement(
+        return h(
           entry.tagName.toLowerCase(),
           opts,
           hasChildren
@@ -85,33 +77,29 @@ const RenderMessageWithMarkdown: any = {
             : isCodeElement ? entry.text : undefined
         )
       } else if (entry.text) {
-        return createElement(
+        return h(
           RenderMessageText,
           {
-            attrs: entry.attributes || {},
-            props: {
-              text: entry.text,
-              tag: 'span'
-            }
+            ...(entry.attributes || {}),
+            text: entry.text,
+            tag: 'span'
           }
         )
       }
     }
 
-    return createElement(
+    return h(
       'div',
       {
         class: {
           'c-replying': isReplyingMessage,
           'custom-markdown-content': true,
           'has-only-emojis': isOnlyEmojis
-        },
-        attrs: { ...(this.$attrs || {}) },
-        on: { ...(this.$listeners || {}) }
+        }
       },
       [
         ...domTree.map(entry => recursiveCall(entry)),
-        edited && createElement(
+        edited && h(
           'span',
           {
             class: { 'c-edited': true }

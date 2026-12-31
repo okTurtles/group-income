@@ -277,7 +277,7 @@ Cypress.Commands.add('giLogin', (username, {
       }).then(() => {
         if (firstLoginAfterJoinGroup) {
           const router = sbp('controller/router')
-          if (router.history.current.path === '/dashboard') return
+          if (router.currentRoute.value.path === '/dashboard') return
           return setGroupSeenWelcomeScreen(sbp).then(() => router.push({ path: '/dashboard' })) // .catch(() => {})
         }
       })
@@ -408,7 +408,7 @@ Cypress.Commands.add('giCreateGroup', (name, {
         })()
       }).then(() => {
         const router = sbp('controller/router')
-        if (router.history.current.path === '/dashboard') return
+        if (router.currentRoute.value.path === '/dashboard') return
         return setGroupSeenWelcomeScreen(sbp).then(() => router.push({ path: '/dashboard' }))
       })
     })

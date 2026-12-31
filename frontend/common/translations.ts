@@ -73,12 +73,6 @@ String with HTML markup inside:
     :args='{ ...LTags("span"), name: "<strong>${ourUsername}</strong>" }'
   ) Hello {name}, today it's a {span_}nice day{_span}!
 
-String with Vue components inside:
-  i18n(
-    compile
-    :args='{ r1: `<router-link class="link" to="/login">`, r2: "</router-link>"}'
-  ) Go to {r1}login{r2} page.
-
 ## When to use LTags or write html as part of the key?
 - Use LTags when they wrap a variable and raw text. Example:
 

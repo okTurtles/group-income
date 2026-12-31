@@ -30,15 +30,13 @@
 
 <script>
 import { mapGetters } from 'vuex'
-import { mixin as clickaway } from 'vue-clickaway'
+import { onClickaway } from '@view-utils/vClickAway.ts'
 import AvatarUser from '@components/AvatarUser.vue'
 import ModalClose from '@components/modal/ModalClose.vue'
 
 export default {
   name: 'VoterAvatars',
-  mixins: [
-    clickaway
-  ],
+  directives: { onClickaway },
   components: {
     AvatarUser,
     ModalClose

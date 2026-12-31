@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(class='has-background' ref='modal' :a11yTitle='L("Loading")' :loading='true' data-test='loadingModal')
-    template(slot='title')
+    template(#title='')
       i18n(tag='h2' class='is-title-2 c-title') Loading...
 
     .loading-box

@@ -3,10 +3,10 @@
 // This file allows us to deduplicate some code between the main app bundle and
 // the slim'd down contract bundles.
 // Any large shared dependencies between the contracts - that are unlikely to ever
-// change - go into this file. For example, we are using Vue between the frontend
-// and the contracts (for the Vue.set/Vue.delete functions), and those are unlikely
-// to ever change in their behavior. Therefore it's a perfect candidate to go in
-// this file, resulting a smaller overall bundle for the contract slim builds.
+// change - go into this file. For example, both the frontend and the contracts use
+// the translation functions (like `L()`), and those are unlikely to ever change in
+// their behavior. Therefore they're a perfect candidate to go in this file,
+// resulting in a smaller overall bundle for the contract slim builds.
 // All other in-project code that's shared between the contracts should be
 // placed under 'frontend/model/contracts/shared/' and imported directly
 // from both the app and the contracts. This will result in some duplicated code being

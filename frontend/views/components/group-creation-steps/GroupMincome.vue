@@ -6,7 +6,7 @@
     fieldset.field
       i18n.label What is the minimum monthly income this group is trying to ensure for its members?
       .selectgroup(
-        :class='{ error: $v.form.mincomeAmount.$error }'
+        :class='{ error: v$.form.mincomeAmount.$error }'
         v-error:mincomeAmount=''
       )
         input.input(
@@ -44,7 +44,7 @@
         tooltip(direction='bottom-right')
           span.button.is-icon-small
             i.icon-question-circle
-          template(slot='tooltip')
+          template(#tooltip='')
             i18n(tag='p') Select which day of the month the distribution should be calculated. Every group member will need to update their mincome details before this date to ensure that the algorithm can fairly distribute available funds between group members.
 
       .selectbox
@@ -73,12 +73,13 @@ import { dateToPeriodStamp, addTimeToDate, DAYS_MILLIS, humanDate } from '@model
 
 export default {
   name: 'GroupMincome',
+  emits: ['input', 'next'],
   components: {
     Tooltip
   },
   props: {
     group: { type: Object },
-    $v: { type: Object }
+    v$: { type: Object }
   },
   data () {
     return {
@@ -99,7 +100,7 @@ export default {
   methods: {
     humanDate,
     update (e) {
-      this.$v.form[e.target.name].$touch()
+      this.v$.form[e.target.name].$touch()
       this.$emit('input', {
         data: {
           [e.target.name]: e.target.value
@@ -107,8 +108,8 @@ export default {
       })
     },
     next (e) {
-      this.$v.form[e.target.name].$touch()
-      if (!this.$v.form[e.target.name].$invalid) {
+      this.v$.form[e.target.name].$touch()
+      if (!this.v$.form[e.target.name].$invalid) {
         this.$emit('next')
       }
     }

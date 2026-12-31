@@ -29,6 +29,7 @@ import pointerEventsMixinFactory from '@view-utils/pointerEventsMixins.ts'
 
 export default {
   name: 'AvatarEditorCanvas',
+  emits: ['pointer-wheel'],
   mixins: [pointerEventsMixinFactory()],
   data () {
     return {
@@ -289,7 +290,7 @@ export default {
     this.onWindowResize()
     window.addEventListener('resize', this.onWindowResize)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.onWindowResize)
   }
 }

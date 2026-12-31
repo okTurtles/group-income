@@ -290,7 +290,7 @@ meta: {
 }
 ```
 
-The `wrap` function wraps the content of the file in a tag (`div` by default) in order to prevent [fragment instances](https://v1.vuejs.org/guide/components.html#Fragment-Instance) (which [aren't allowed in Vue.js 2.0](https://vuejs.org/v2/guide/migration.html#Fragment-Instances-removed)).
+The `wrap` function wraps the content of the file in a tag (`div` by default) so that the page has a single root element.
 
 If you're adding a `.vue` file, you could add:
 

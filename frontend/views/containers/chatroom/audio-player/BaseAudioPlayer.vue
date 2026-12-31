@@ -46,6 +46,7 @@ import mediaPlayerMixin from '@view-utils/mediaPlayerMixin.ts'
 
 export default {
   name: 'BaseAudioPlayer',
+  emits: ['audio-load-failed', 'audio-metadata-loaded', 'ended', 'pause', 'play', 'playing'],
   mixins: [mediaPlayerMixin],
   props: {
     src: {
@@ -135,7 +136,7 @@ export default {
       this.$emit('play')
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.ephemeral.isDestroyed = true
   }
 }

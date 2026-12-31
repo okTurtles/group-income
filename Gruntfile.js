@@ -256,7 +256,9 @@ module.exports = (grunt) => {
       '@utils': './frontend/utils',
       '@view-utils': './frontend/views/utils',
       '@views': './frontend/views',
-      'vue': './node_modules/vue/dist/vue.esm.js',
+      // The runtime-only version of Vue, which doesn't include the template compiler.
+      // We don't need the compiler in the browser, because all templates are compiled at build time.
+      'vue': './node_modules/vue/dist/vue.runtime.esm-bundler.js',
       '~': '.'
     }
   }
@@ -299,7 +301,7 @@ module.exports = (grunt) => {
     sourceMap: development, // This option has currently no effect.
     outputStyle: development ? 'expanded' : 'compressed',
     loadPaths: [
-      resolve('./node_modules'), // So we can write `@import 'vue-slider-component/lib/theme/default.scss';` in .vue <style>.
+      resolve('./node_modules'),
       resolve('./frontend/assets/style') // So we can write `@import '_variables.scss';` in .vue <style> section.
     ],
     // This option has currently no effect, so I had to add at-import path aliasing in the Vue plugin.
@@ -328,16 +330,22 @@ module.exports = (grunt) => {
     debug: false
   }
 
+  const VIDEOJS_ELEMENTS = require('./frontend/views/utils/videojs-custom-elements-list.js')
   const vuePluginOptions = {
     aliases: {
-      ...aliasPluginOptions.entries,
-      // So we can write @import 'vue-slider-component/lib/theme/default.scss'; in .vue <style>.
-      'vue-slider-component': './node_modules/vue-slider-component'
+      ...aliasPluginOptions.entries
     },
     // This map's keys will be relative Vue file paths without leading dot,
     // while its values will be corresponding compiled JS strings.
     cache: new Map(),
-    debug: false
+    // https://github.com/vuejs/core/blob/main/packages/compiler-core/src/options.ts
+    compilerOptions: {
+      comments: false,
+      // Reference: https://vuejs.org/guide/extras/web-components#skipping-component-resolution
+      isCustomElement: tag => VIDEOJS_ELEMENTS.includes(tag)
+    },
+    debug: false,
+    production
   }
 
   // Helper functions
@@ -372,7 +380,7 @@ module.exports = (grunt) => {
       gitconfig: 'git config --local include.path ../.gitconfig',
       puglint: '"./node_modules/.bin/pug-lint-vue" frontend/views',
       stylelint: 'node ./node_modules/stylelint/bin/stylelint.js --cache "frontend/assets/style/**/*.{css,sass,scss}" "frontend/views/**/*.vue"',
-      typecheck: '"./node_modules/.bin/tsc" --noEmit',
+      typecheck: '"./node_modules/.bin/tsc" --noEmit && "./node_modules/.bin/vue-tsc" --noEmit -p tsconfig.vue.json',
       // Test files:
       // - anything in the `/test` folder, e.g. integration tests;
       // - anything that ends with `.test.js` or `.test.ts`, e.g. unit tests for SBP domains kept in the domain folder.
@@ -689,7 +697,6 @@ module.exports = (grunt) => {
         bundle: true,
         chunkNames: '[name]-[hash]-cached',
         define: {
-          'process.env.BUILD': "'web'", // Required by Vuelidate.
           'process.env.CI': `'${CI}'`,
           'process.env.CONTRACTS_VERSION': JSON.stringify(CONTRACTS_VERSION),
           'process.env.APP_VERSION': `'${APP_VERSION}'`,
@@ -699,7 +706,13 @@ module.exports = (grunt) => {
           'process.env.NODE_ENV': `'${NODE_ENV}'`,
           'process.env.EXPOSE_SBP': `'${EXPOSE_SBP}'`,
           'process.env.ENABLE_UNSAFE_NULL_CRYPTO': `'${ENABLE_UNSAFE_NULL_CRYPTO}'`,
-          'process.env.UNSAFE_TRUST_ALL_MANIFEST_SIGNING_KEYS': `'${UNSAFE_TRUST_ALL_MANIFEST_SIGNING_KEYS}'`
+          'process.env.UNSAFE_TRUST_ALL_MANIFEST_SIGNING_KEYS': `'${UNSAFE_TRUST_ALL_MANIFEST_SIGNING_KEYS}'`,
+          // Vue's build flags. esbuild replaces each name with its value while bundling, so code for features
+          // that are turned off can be dropped from the production bundle.
+          // Reference: https://vuejs.org/api/compile-time-flags.html
+          '__VUE_OPTIONS_API__': 'true', // Support for `data()`, `methods`, `computed` etc., which our components use.
+          '__VUE_PROD_DEVTOOLS__': 'false', // Vue DevTools in production builds.
+          '__VUE_PROD_HYDRATION_MISMATCH_DETAILS__': 'false' // Detailed server-side rendering warnings in production builds.
         },
         external: ['crypto', '*.eot', '*.ttf', '*.woff', '*.woff2'],
         format: 'esm',

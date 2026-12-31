@@ -1,7 +1,7 @@
 <template lang='pug'>
   div
-    component(:is='content' ref='content' v-bind='childData[content]')
-    component(v-if='activeSubContent' :is='activeSubContent' ref='subcontent' v-bind='childData[activeSubContent]')
+    component(:is='isOpening(content) ? null : content' v-bind='childData[content]')
+    component(v-if='activeSubContent && !isOpening(activeSubContent)' :is='activeSubContent' v-bind='childData[activeSubContent]')
 </template>
 <script>
 import sbp from '@sbp/sbp'
@@ -20,6 +20,7 @@ export default {
       replacementQueries: {}, // queries to be used for REPLACE_MODAL
       replacementChildData: {}, // child-data to be used for REPLACE_MODAL
       childData: {},
+      openingModals: [], // Modals that are waiting for the url to be updated, see openModal()
       replacement: null, // Replace the modal once the first one is close without updating the url
       lastFocus: null // Record element that open the modal
     }
@@ -42,7 +43,7 @@ export default {
     if (modal) this.openModal(modal)
     if (subcontent) this.openModal(subcontent)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', OPEN_MODAL)
     sbp('okTurtles.events/off', CLOSE_MODAL)
     sbp('okTurtles.events/off', REPLACE_MODAL)
@@ -86,18 +87,21 @@ export default {
     }
   },
   methods: {
+    isOpening (componentName) {
+      return this.openingModals.includes(componentName)
+    },
     handleKeyUp (e) {
       if (this.content && e.key === 'Escape') {
         e.preventDefault()
         this.unloadModal()
       }
     },
-    updateUrl () {
+    async updateUrl () {
       const subContentLen = this.subcontent.length
       if (this.content || subContentLen > 0) {
         const contentQueries = this.queries[this.content] || {}
         const subContentQueries = this.queries[this.subcontent[subContentLen - 1]] || {}
-        this.$router.push({
+        await this.$router.push({
           query: {
             ...this.$route.query,
             ...contentQueries,
@@ -118,7 +122,7 @@ export default {
           delete rQueries[mQuery]
         }
 
-        this.$router.push({ rQueries }).catch(console.error)
+        await this.$router.push({ rQueries }).catch(console.error)
       }
     },
     openModal (componentName, queries = {}, childData = {}) {
@@ -132,8 +136,13 @@ export default {
         this.content = componentName
       }
       this.queries[componentName] = queries
-      this.updateUrl()
       this.childData[componentName] = childData
+      // Many modals read `this.$route.query` as soon as they are created. Vue Router updates `$route` asynchronously,
+      // so render the modal only once that's done.
+      this.openingModals.push(componentName)
+      this.updateUrl().finally(() => {
+        this.openingModals.splice(this.openingModals.indexOf(componentName), 1)
+      })
     },
     unloadModal (targetModal = '') {
       const clearChildData = key => { delete this.childData[key] }
@@ -191,7 +200,6 @@ export default {
       } else {
         this.replacement = componentName
         // At the moment you can only replace a modal if it's the main one by design
-        // Use direct children instead of sbp to wait for animation out
         if (queries) {
           this.replacementQueries[componentName] = queries
         }
@@ -199,7 +207,7 @@ export default {
           this.replacementChildData[componentName] = childData
         }
 
-        this.$refs[this.activeSubContent ? 'subcontent' : 'content'].$children[0].close()
+        this.unloadModal()
       }
     },
     setModalQueries (componentName, queries) {

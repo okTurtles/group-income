@@ -14,7 +14,7 @@ transition(name='replace-list')
         :maxlength='contributionMaxChar'
         v-error:contribution=''
         v-focus=''
-        v-model='$v.form.contribution.$model'
+        v-model='v$.form.contribution.$model'
         data-test='inputNonMonetaryContribution'
         @keyup='verifyValue'
         @keydown.esc='cancel'
@@ -73,18 +73,20 @@ transition(name='replace-list')
 
 <script>
 import { L } from '@common/common.js'
-import { validationMixin } from 'vuelidate'
-import { required } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { required } from '@vuelidate/validators'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
 import { GROUP_NON_MONETARY_CONTRIBUTION_MAX_CHAR } from '@model/contracts/shared/constants.js'
 
 export default {
   name: 'Contribution',
-  mixins: [validationMixin],
+  setup: setupValidation,
   components: {
     ButtonSubmit
   },
   props: {
+    // The parent's @new-value handler, declared as a prop so that it can be awaited (see `ButtonSubmit.vue`).
+    onNewValue: Function,
     variant: {
       type: String,
       validator (value) {
@@ -166,22 +168,22 @@ export default {
       return this.isFilled ? this.handleSubmit() : this.handleDelete()
     },
     async handleDelete () {
-      await this.$listeners['new-value']('nonMonetaryRemove', this.initialValue)
+      await this.onNewValue('nonMonetaryRemove', this.initialValue)
       this.cancel()
     },
     async handleSubmit () {
-      if (this.$v.form.$invalid) {
+      if (this.v$.form.$invalid) {
         this.cancel()
       } else {
         if (this.isAdding) {
           const value = this.form.contribution
           this.form.contribution = null
-          this.$v.$reset() // workaround #858
-          await this.$listeners['new-value']('nonMonetaryAdd', value)
+          this.v$.$reset() // workaround #858
+          await this.onNewValue('nonMonetaryAdd', value)
           this.isAdding = false
         }
         if (this.isEditing) {
-          await this.$listeners['new-value']('nonMonetaryEdit', {
+          await this.onNewValue('nonMonetaryEdit', {
             replace: this.initialValue,
             with: this.form.contribution
           })
@@ -192,7 +194,7 @@ export default {
   },
   directives: {
     focus: {
-      inserted (el, binding, vnode) {
+      mounted (el, binding, vnode) {
         // This was the only working way I've found to set "contribution" as defaultValue
         if (binding.value) { el.value = binding.value }
         el.focus()

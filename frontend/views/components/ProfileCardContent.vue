@@ -82,12 +82,12 @@ import Tooltip from '@components/Tooltip.vue'
 import ModalClose from '@components/modal/ModalClose.vue'
 import DMMixin from '@containers/chatroom/DMMixin.ts'
 import { OPEN_MODAL, REPLACE_MODAL } from '@utils/events.js'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 import { mapGetters } from 'vuex'
 import { PROFILE_STATUS } from '~/frontend/model/contracts/shared/constants.js'
 
 export default {
   name: 'ProfileCardContent',
+  emits: ['modal-close'],
   mixins: [
     DMMixin
   ],
@@ -154,7 +154,7 @@ export default {
     toMyProfile () {
       if (this.deactivated) { return }
 
-      this.$router.push({ path: '/user-settings/my-profile' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/my-profile' }).catch(console.error)
       this.onPostCtaClick && this.onPostCtaClick()
     },
     onRemoveMemberClick () {

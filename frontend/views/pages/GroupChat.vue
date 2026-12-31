@@ -312,21 +312,19 @@ export default {
   }
 }
 
-::v-deep {
-  .c-logo {
-    @include touch {
-      display: none;
-    }
+:deep(.c-logo) {
+  @include touch {
+    display: none;
   }
+}
 
-  .p-main {
-    height: auto !important;
-    // removing width constraints only for group-chat page to take advantage of big monitors to display more of the chat (refer to: https://github.com/okTurtles/group-income/issues/1623)
-    max-width: unset !important;
+:deep(.p-main) {
+  height: auto !important;
+  // removing width constraints only for group-chat page to take advantage of big monitors to display more of the chat (refer to: https://github.com/okTurtles/group-income/issues/1623)
+  max-width: unset !important;
 
-    @include touch {
-      padding-top: 0 !important;
-    }
+  @include touch {
+    padding-top: 0 !important;
   }
 }
 
@@ -389,12 +387,12 @@ export default {
     border-bottom: 2px solid $general_2;
   }
 
-  .c-menuItem ::v-deep .c-item-link {
+  .c-menuItem :deep(.c-item-link) {
     @extend %floating-panel-item;
   }
 }
 
-.has-text-danger ::v-deep .c-item-slot {
+.has-text-danger :deep(.c-item-slot) {
   color: $danger_0;
 }
 

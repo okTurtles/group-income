@@ -73,12 +73,10 @@ import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
 import { mapState, mapGetters } from 'vuex'
 import { PAYMENT_PENDING, PAYMENT_COMPLETED, PAYMENT_NOT_RECEIVED, PAYMENT_TYPE_MANUAL } from '@model/contracts/shared/payments/index.ts'
-import { validationMixin } from 'vuelidate'
 import SvgSuccess from '@svgs/success.svg'
 import { dateToMonthstamp } from '@model/contracts/shared/time.ts'
 import ModalBaseTemplate from '@components/modal/ModalBaseTemplate.vue'
 import RecordPaymentsList from '@containers/payments/RecordPaymentsList.vue'
-import Vue from 'vue'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import BannerSimple from '@components/banners/BannerSimple.vue'
 import ButtonSubmit from '@components/ButtonSubmit.vue'
@@ -86,7 +84,6 @@ import { PAYMENTS_RECORDED } from '@utils/events.js'
 
 export default {
   name: 'RecordPayment',
-  mixins: [validationMixin],
   components: {
     ModalBaseTemplate,
     RecordPaymentsList,
@@ -160,10 +157,10 @@ export default {
       this.$refs.modal.close()
     },
     updateRecord ({ index, ...data }) {
-      Vue.set(this.form.paymentsToRecord, index, {
+      this.form.paymentsToRecord[index] = {
         ...this.form.paymentsToRecord[index],
         ...data
-      })
+      }
     },
     async submit () {
       const groupCurrency = this.groupMincomeCurrency

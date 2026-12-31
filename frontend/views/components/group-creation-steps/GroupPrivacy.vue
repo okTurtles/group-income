@@ -11,6 +11,7 @@ div
 <script>
 export default {
   name: 'GroupPrivacy',
+  emits: ['focusref'],
   props: {
     group: { type: Object }
   },

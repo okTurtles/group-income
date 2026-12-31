@@ -2,12 +2,11 @@
 
 import sbp from '@sbp/sbp'
 import { L } from '@common/common.js'
-import Router from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import store from '~/frontend/model/state.ts'
 import Home from '@pages/Home.vue'
 import Join from '@pages/Join.vue'
 import { lazyPage } from '@utils/lazyLoadedView.ts'
-import Vue from 'vue'
 
 /*
  * Lazy load all the pages that are not necessary at initial loading of the app.
@@ -24,8 +23,6 @@ const lazyGroupSettings = lazyPage(() => import('@pages/GroupSettings.vue'))
 const lazyUserSettings = lazyPage(() => import('@pages/UserSettings.vue'))
 const lazyPayments = lazyPage(() => import('@pages/Payments.vue'))
 const lazyPendingApproval = lazyPage(() => import('@pages/PendingApproval.vue'))
-
-Vue.use(Router)
 
 /*
   The following are reusable guard for routes
@@ -82,11 +79,12 @@ function createEnterGuards (...guards) {
   }
 }
 
-const router: any = new Router({
-  mode: 'history',
-  base: '/app',
+const BASE = '/app'
+
+const router: any = createRouter({
+  history: createWebHistory(BASE),
   scrollBehavior (to, from, savedPosition) {
-    return { x: 0, y: 0 }
+    return { left: 0, top: 0 }
   },
   routes: [
     {
@@ -175,8 +173,9 @@ const router: any = new Router({
       beforeEnter: createEnterGuards(loginGuard)
     },
     {
-      // reference: https://v3.router.vuejs.org/guide/essentials/dynamic-matching.html#catch-all-404-not-found-route
-      path: '/user-settings/*',
+      // reference: https://router.vuejs.org/guide/essentials/dynamic-matching.html#Catch-all-404-Not-found-Route
+      // Without another `*` at the end, `pathMatch` is a string. With it, it would be an array.
+      path: '/user-settings/:pathMatch(.*)',
       component: lazyUserSettings,
       name: 'UserSettingsTab',
       meta: { title: L('User Settings') },
@@ -205,11 +204,15 @@ const router: any = new Router({
         }]
       : []),
     {
-      path: '*',
+      path: '/:pathMatch(.*)',
       redirect: '/'
     }
   ]
 })
+
+// Vue Router doesn't have a `base` option, but the app reads it from here. The service worker has
+// its own 'controller/router' selector with the same `options.base` (see sw-primary.ts).
+router.options.base = BASE
 
 router.beforeEach((to, from, next) => {
   if (to.query.modal &&

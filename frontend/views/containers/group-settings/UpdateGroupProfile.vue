@@ -15,7 +15,7 @@
 
         input.input(
           type='text'
-          :class='{ error: $v.form.groupName.$error }'
+          :class='{ error: v$.form.groupName.$error }'
           :maxlength='config.nameMaxChar'
           v-model='form.groupName'
           @input='debounceField("groupName")'
@@ -34,7 +34,7 @@
           )
 
         textarea.textarea(
-          :class='{ error: $v.form.sharedValues.$error }'
+          :class='{ error: v$.form.sharedValues.$error }'
           :maxlength='config.descMaxChar'
           v-model='form.sharedValues'
           v-error:sharedValues = ''
@@ -56,9 +56,9 @@
 <script>
 import sbp from '@sbp/sbp'
 import { mapState, mapGetters } from 'vuex'
-import { validationMixin } from 'vuelidate'
+import { setupValidation } from '@view-utils/setupValidation.ts'
 import validationsDebouncedMixins from '@view-utils/validationsDebouncedMixins.ts'
-import { required, maxLength } from 'vuelidate/lib/validators'
+import { required, maxLength } from '@vuelidate/validators'
 import { GROUP_NAME_MAX_CHAR, GROUP_DESCRIPTION_MAX_CHAR } from '@model/contracts/shared/constants.js'
 import { L } from '@common/common.js'
 import AvatarUpload from '@components/AvatarUpload.vue'
@@ -68,7 +68,8 @@ import BannerScoped from '@components/banners/BannerScoped.vue'
 
 export default {
   name: 'UpdateGroupProfile',
-  mixins: [validationMixin, validationsDebouncedMixins],
+  setup: setupValidation,
+  mixins: [validationsDebouncedMixins],
   components: {
     AvatarUpload,
     CharLengthIndicator,
@@ -119,7 +120,7 @@ export default {
       this.form = { groupName, sharedValues }
     },
     async saveGroupProfile () {
-      if (this.$v.form.$invalid) {
+      if (this.v$.form.$invalid) {
         this.$refs.formMsg.danger(L('The form is invalid.'))
         return
       }

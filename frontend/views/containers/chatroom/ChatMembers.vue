@@ -67,6 +67,7 @@ import { L } from '@common/common.js'
 
 export default {
   name: 'ChatMembers',
+  emits: ['new', 'redirect'],
   components: {
     Avatar,
     AvatarUser,

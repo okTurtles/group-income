@@ -85,7 +85,6 @@
       @keyup='handleKeyup'
       @input='config.debouncedHandleInput'
       @paste='handlePaste'
-      v-bind='$attrs'
     )
 
     chat-attachment-preview(
@@ -171,7 +170,7 @@
         i18n.button.is-small.is-loader(
           tag='button'
           data-test='saveEditing'
-          :data-loading='isSavingEdit'
+          :data-loading='isSavingEdit || undefined'
           @click='sendMessage'
         ) Save changes
 
@@ -305,6 +304,7 @@
 <script>
 import sbp from '@sbp/sbp'
 import { L, LTags } from '@common/common.js'
+import { toRaw } from 'vue'
 import { mapGetters } from 'vuex'
 import emoticonsMixins from './EmoticonsMixins.ts'
 import CreatePoll from './CreatePoll.vue'
@@ -365,6 +365,7 @@ const emojiShortCodeRegex = new RegExp(`(^|\\s)${CHATROOM_EMOJI_INSERTION_SPECIA
 
 export default {
   name: 'SendArea',
+  emits: ['cancelEdit', 'jump-to-latest', 'send', 'stop-replying'],
   mixins: [emoticonsMixins],
   inject: ['chatMainConfig'],
   components: {
@@ -510,7 +511,7 @@ export default {
     sbp('okTurtles.events/on', CHATROOM_USER_TYPING, this.onUserTyping)
     sbp('okTurtles.events/on', CHATROOM_USER_STOP_TYPING, this.onUserStopTyping)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('click', this.onWindowMouseClicked)
     this.config.maskResizeObserver?.disconnect()
     sbp('okTurtles.events/off', CHATROOM_USER_TYPING, this.onUserTyping)
@@ -1369,7 +1370,8 @@ export default {
         ? selectMentionOptions(this.memberMentionCandidates, this.allMentionCandidate, keyword, MAX_MENTION_RESULTS)
         : selectMentionOptions(this.channelMentionCandidates, null, keyword, MAX_MENTION_RESULTS)
 
-      const prevOptions = this.ephemeral.segmentInsertion.options
+      // `toRaw()` because Vue 3 wraps the items in proxies when they are read, which are never `===` to `options` items.
+      const prevOptions = toRaw(this.ephemeral.segmentInsertion.options)
       if (options.length !== prevOptions.length || options.some((item, i) => item !== prevOptions[i])) {
         this.ephemeral.segmentInsertion.options = options
       }

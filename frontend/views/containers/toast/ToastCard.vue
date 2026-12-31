@@ -35,6 +35,7 @@ import { TOAST_VARIANTS } from '@utils/constants.ts'
 
 export default {
   name: 'ToastCard',
+  emits: ['close', 'enter-animation-ended', 'unpause-animation'],
   props: {
     data: {
       // type ToastData from '@view-utils/ui.ts'
@@ -144,7 +145,7 @@ export default {
       this.setupTimeout()
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.ephemeral.closeTimer) {
       clearTimeout(this.ephemeral.closeTimer)
     }
@@ -310,7 +311,7 @@ $shadow-color-dark: rgba(38, 38, 38, 0.895);
     color: var(--toast-message-color);
     padding-top: 1px;
 
-    ::v-deep .link {
+    :deep(.link) {
       color: var(--toast-message-color);
     }
   }

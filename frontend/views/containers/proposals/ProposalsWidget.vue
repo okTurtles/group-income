@@ -69,7 +69,7 @@ export default {
       this.ephemeral.isPhone = e.matches
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     sbp('okTurtles.events/off', PROPOSAL_ARCHIVED, this.onProposalArchived)
     this.matchMediaPhone.onchange = null
     this.clearTimeouts()

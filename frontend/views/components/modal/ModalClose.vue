@@ -12,6 +12,7 @@
 <script>
 export default {
   name: 'ModalClose',
+  emits: ['close'],
   props: {
     backOnMobile: Boolean,
     fullscreen: Boolean

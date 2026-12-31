@@ -23,7 +23,6 @@ import { mapState } from 'vuex'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import BannerSimple from '@components/banners/BannerSimple.vue'
 import ProgressBar from '@components/graphs/Progress.vue'
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 
 export default {
   name: 'Troubleshooting',
@@ -67,7 +66,7 @@ export default {
   },
   methods: {
     openAppLogs () {
-      this.$router.push({ path: '/user-settings/application-logs' }).catch(logExceptNavigationDuplicated)
+      this.$router.push({ path: '/user-settings/application-logs' }).catch(console.error)
     },
     async startResync () {
       const confirmString = L(`This will reset Group Income and log you out.

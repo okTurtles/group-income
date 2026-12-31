@@ -140,7 +140,7 @@ export default {
       fallback()
     }
   },
-  destroyed () {
+  unmounted () {
     this.cancelListener()
   },
   methods: {

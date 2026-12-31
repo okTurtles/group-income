@@ -2,11 +2,8 @@
 
 import { L, LTags } from '@common/common.js'
 import dompurify from 'dompurify'
-import Vue from 'vue'
+import { h } from 'vue'
 import { defaultConfig as defaultDompurifyConfig } from './vSafeHtml.js'
-
-Vue.prototype.L = L
-Vue.prototype.LTags = LTags
 
 /**
  * Allow 'href' and 'target' attributes to avoid breaking our hyperlinks,
@@ -24,44 +21,37 @@ function sanitize (inputString) {
   return dompurify.sanitize(inputString, dompurifyConfig)
 }
 
-Vue.component('i18n', {
-  functional: true,
-  props: {
-    args: [Object, Array],
-    tag: {
-      type: String,
-      default: 'span'
-    },
-    compile: Boolean
-  },
-  render: function (h, context) {
-    const text = context.children[0].text
-    const translation = L(text, context.props.args || {})
-    if (!translation) {
-      console.warn('The following i18n text was not translated correctly:', text)
-      return h(context.props.tag, context.data, text)
-    }
-    // Prevent reverse tabnabbing by including `rel="noopener noreferrer"` when rendering as an outbound hyperlink.
-    if (context.props.tag === 'a' && context.data.attrs.target === '_blank') {
-      context.data.attrs.rel = 'noopener noreferrer'
-    }
-    if (context.props.compile) {
-      const result = Vue.compile('<wrap>' + sanitize(translation) + '</wrap>')
-      // console.log('TRANSLATED RENDERED TEXT:', context, result.render.toString())
-      return result.render.call({
-        _c: (tag, ...args) => {
-          if (tag === 'wrap') {
-            return h(context.props.tag, context.data, ...args)
-          } else {
-            return h(tag, ...args)
-          }
-        },
-        _v: x => x
-      })
-    } else {
-      if (!context.data.domProps) context.data.domProps = {}
-      context.data.domProps.innerHTML = sanitize(translation)
-      return h(context.props.tag, context.data)
-    }
+// Reference: https://vuejs.org/guide/extras/render-function.html#functional-components
+function I18n (props, { attrs, slots }) {
+  const text = slots.default()[0].children
+  const data = { ...attrs }
+  const translation = L(text, props.args || {})
+  if (!translation) {
+    console.warn('The following i18n text was not translated correctly:', text)
+    return h(props.tag, data, text)
   }
-})
+  // Prevent reverse tabnabbing by including `rel="noopener noreferrer"` when rendering as an outbound hyperlink.
+  if (props.tag === 'a' && data.target === '_blank') {
+    data.rel = 'noopener noreferrer'
+  }
+  data.innerHTML = sanitize(translation)
+  return h(props.tag, data)
+}
+
+I18n.props = {
+  args: [Object, Array],
+  tag: {
+    type: String,
+    default: 'span'
+  }
+}
+// The attributes are already passed to `h()` above. Without this, Vue would add them to the element once more,
+// and they would override the `rel` that we set.
+I18n.inheritAttrs = false
+
+export function installI18n (app) {
+  app.config.globalProperties.L = L
+  app.config.globalProperties.LTags = LTags
+
+  app.component('i18n', I18n)
+}

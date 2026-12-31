@@ -4,9 +4,9 @@ modal-template(
   ref='modal'
   :a11yTitle='L("Send Thank You Modal")'
 )
-  template(slot='subtitle')
+  template(#subtitle='')
     i18n Received payments
-  template(slot='title')
+  template(#title='')
     i18n(v-if='!isConfirmation') Thank you!
     i18n(v-else key='title_confirm') Your Thank You was sent!
 

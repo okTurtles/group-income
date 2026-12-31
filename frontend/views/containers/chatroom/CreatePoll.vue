@@ -21,7 +21,7 @@
             :maxlength='config.questionMaxChars'
             @input='e => debounceField("question", e.target.value)'
             @blur='e => updateField("question", e.target.value)'
-            :class='{ error: $v.form.question.$error }'
+            :class='{ error: v$.form.question.$error }'
             v-model='form.question'
             v-error:question=''
           )
@@ -30,7 +30,7 @@
             v-if='form.question'
             :current-length='form.question.length || 0'
             :max='config.questionMaxChars'
-            :error='$v.form.question.$error'
+            :error='v$.form.question.$error'
           )
 
         .field.c-add-options(data-test='options')
@@ -119,12 +119,11 @@
 </template>
 
 <script>
-import Vue from 'vue'
 import sbp from '@sbp/sbp'
 import { mapGetters } from 'vuex'
 import { L } from '@common/common.js'
-import { validationMixin } from 'vuelidate'
-import { required } from 'vuelidate/lib/validators'
+import { setupValidation } from '@view-utils/setupValidation.ts'
+import { required } from '@vuelidate/validators'
 import ModalClose from '@components/modal/ModalClose.vue'
 import BannerScoped from '@components/banners/BannerScoped.vue'
 import CharLengthIndicator from '@components/CharLengthIndicator.vue'
@@ -140,8 +139,9 @@ const createRandomId = () => {
 
 export default {
   name: 'CreatePoll',
+  emits: ['created-poll'],
+  setup: setupValidation,
   mixins: [
-    validationMixin,
     validationsDebouncedMixins,
     trapFocus
   ],
@@ -188,7 +188,7 @@ export default {
       return this.optionCount < this.config.maxOptions
     },
     disableSubmit () {
-      return this.$v.invalid ||
+      return this.v$.invalid ||
         this.form.options.length < 2 ||
         this.form.options.some(opt => !opt.value) ||
         this.form.disabled
@@ -222,10 +222,10 @@ export default {
       e.stopPropagation()
 
       const newOptionId = createRandomId()
-      Vue.set(this.form.options, this.optionCount, {
+      this.form.options[this.optionCount] = {
         id: newOptionId,
         value: ''
-      })
+      }
 
       this.$nextTick(() => {
         const newInputEl = this.$refs.optList?.querySelector('.c-option-item:last-of-type > .input')
@@ -238,10 +238,10 @@ export default {
         const index = this.form.options.findIndex(opt => opt.id === id)
         this.form.options.splice(index, 1)
       } else if (this.optionCount === 1) {
-        Vue.set(this.form.options, 0, {
+        this.form.options[0] = {
           id: createRandomId(),
           value: ''
-        })
+        }
       }
     },
     async submit () {
@@ -275,7 +275,7 @@ export default {
           ],
           disabled: false
         }
-        this.$v.form.$reset()
+        this.v$.form.$reset()
         this.close()
         this.$emit('created-poll')
       } catch (e) {
@@ -304,7 +304,7 @@ export default {
     window.addEventListener('resize', this.resizeHandler)
     document.addEventListener('keydown', this.trapFocus)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     window.removeEventListener('resize', this.resizeHandler)
     document.removeEventListener('keydown', this.trapFocus)
 

@@ -1,6 +1,6 @@
 <template lang='pug'>
   modal-template(class='has-background' ref='modal' :a11yTitle='L("Loading")')
-    template(slot='title')
+    template(#title='')
       i18n(tag='h2' class='is-title-2 c-title' v-if='type===500') 500
       i18n(tag='h2' class='is-title-2 c-title' v-else) 404
 

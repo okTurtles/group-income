@@ -118,7 +118,7 @@ export default {
     // lost, and we should not release the contract.
     sbp('okTurtles.events/on', CHELONIA_RESET, listener)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.ephemeral.ondestroy?.()
   },
   watch: {
@@ -178,7 +178,7 @@ export default {
   font-size: $size_4;
 }
 
-::v-deep .c-welcome.wrapper {
+:deep(.c-welcome.wrapper) {
   position: fixed;
   top: 0;
   left: 0;

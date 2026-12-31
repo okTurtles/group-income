@@ -1,7 +1,7 @@
 <template lang='pug'>
   // Note: .cpr- is from payment-row
   payment-row(:payment='payment')
-    template(slot='cellAmount')
+    template(#cellAmount='')
       .c-amount-container
         strong {{ withGroupCurrency(payment.amount) }}
         payment-not-received-tooltip.c-not-received-badge(
@@ -13,17 +13,17 @@
       .c-amount-pill-container
         i18n.pill.is-neutral.hide-tablet Manual
 
-    template(slot='cellMethod')
+    template(#cellMethod='')
       .c-methods-container.hide-phone
         i18n.pill.is-neutral Manual
 
-    template(slot='cellDate')
+    template(#cellDate='')
       .cpr-date.has-text-1 {{ humanDate(payment.date) }}
 
-    template(slot='cellRelativeTo')
+    template(#cellRelativeTo='')
       .c-relative-to.has-text-1 {{ humanDate(payment.period) }}
 
-    template(slot='cellActions')
+    template(#cellActions='')
       payment-actions-menu
         menu-item(
           tag='button'

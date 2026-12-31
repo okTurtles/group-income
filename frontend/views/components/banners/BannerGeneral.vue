@@ -16,19 +16,21 @@
         v-if='current.action'
         type='button'
         data-test='bannerAction'
-        :aria-disabled='ephemeral.actionRunning'
+        :aria-disabled='ephemeral.actionRunning || undefined'
         @click='runAction'
       ) {{ current.action.label }}
 </template>
 
-<script>
+<script lang='ts'>
+import { defineComponent } from 'vue'
 import TransitionExpand from '@components/TransitionExpand.vue'
 import { clearSlots, emptyBannerSlots, pickBanner, setSlot } from '@view-utils/bannerSlots.ts'
-// TODO: use the banner types from bannerSlots.ts after the Vue 3 migration
+import type { BannerAction, BannerEntry } from '@view-utils/bannerSlots.ts'
 import { debounce } from 'turtledash'
 
-export default {
+export default defineComponent({
   name: 'BannerGeneral',
+  emits: ['announce'],
   components: {
     TransitionExpand
   },
@@ -48,11 +50,11 @@ export default {
       return pickBanner(this.ephemeral.slots)
     }
   },
-  beforeDestroy () {
+  beforeUnmount () {
     clearTimeout(this.ephemeral.actionMinBusyTimer)
   },
   watch: {
-    // The live region is in index.html, always rendered: this banner is only
+    // The live region is in App.vue, always rendered: this banner is only
     // rendered while there is a message, and a live region inserted together
     // with its content often isn't announced. It gets the message as text
     // (`DOMParser` runs no scripts and loads nothing), without the action's
@@ -73,13 +75,13 @@ export default {
     },
     // A transient banner (used by `debouncedShow`). Short confirmations such as
     // 'Copied to clipboard' are toasts (`gi.ui/toast`)
-    show (message, icon) {
+    show (message: string, icon: string): BannerEntry | null {
       return setSlot(this.ephemeral.slots, 'transient', message, icon)
     },
-    danger (message, icon) {
+    danger (message: string, icon: string): BannerEntry | null {
       return setSlot(this.ephemeral.slots, 'danger', message, icon)
     },
-    showConnection (message, icon, action) {
+    showConnection (message: string, icon: string, action?: BannerAction): BannerEntry | null {
       return setSlot(this.ephemeral.slots, 'connection', message, icon, action)
     },
     clearConnection () {
@@ -104,7 +106,9 @@ export default {
         this.ephemeral.actionRunning = false
       }
     },
-    debouncedShow ({ message, icon, seconds, clearWhen }) {
+    debouncedShow ({ message, icon, seconds, clearWhen }: {
+      message: Fn, icon: string, seconds: number, clearWhen: Fn
+    }) {
       let clearBannerTimer
       let shownEntry
       return debounce((...args) => {
@@ -127,7 +131,7 @@ export default {
       }, 1000 * seconds)
     }
   }
-}
+})
 </script>
 <style lang="scss" scoped>
 @import "@assets/style/_variables.scss";
@@ -171,7 +175,7 @@ export default {
   }
 }
 
-.l-banner ::v-deep .link {
+.l-banner :deep(.link) {
   color: inherit;
   border-bottom-color: inherit;
   font-weight: inherit;

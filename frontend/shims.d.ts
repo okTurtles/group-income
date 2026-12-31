@@ -2,9 +2,10 @@
 // TypeScript reports TS2307 on every `.vue`, `.svg` and `.scss` specifier,
 // because it has no loader for those extensions and no way to learn one.
 //
-// Kept deliberately loose. An SFC's script block is not typechecked, so a
-// `.vue` module carries no type information to expose — `any` is the honest
-// description, not a shortcut.
+// Kept deliberately loose. `tsc` can't read `.vue` files, so it has no type
+// information to expose for them — `any` is the honest description, not a
+// shortcut. `vue-tsc` (tsconfig.vue.json) can read them, and uses the real
+// component instead of the `.vue` declaration below.
 //
 // Kept separate from `declarations.d.ts`, which holds ambient globals; this
 // file only declares modules for non-JS imports.

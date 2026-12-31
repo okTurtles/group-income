@@ -14,10 +14,10 @@
 //   ...
 // }
 // </script>
-import { logExceptNavigationDuplicated } from '~/frontend/views/utils/misc.ts'
 
 export default {
   name: 'StepAssistant',
+  emits: ['done'],
   mounted () {
     this.redirect(this.config.steps[this.currentStep])
   },
@@ -33,7 +33,7 @@ export default {
       if (this.$route.query.modal) {
         query = { query: { modal: this.$route.query.modal, step: content } }
       }
-      this.$router.push(query).catch(logExceptNavigationDuplicated)
+      this.$router.push(query).catch(console.error)
       this.content = content
     },
     next () {

@@ -1,5 +1,6 @@
 <template lang='pug'>
-v-style.
+//- Vue's template compiler ignores a plain 'style' tag, so it has to be rendered through 'component' instead.
+component(is='style').
   :root {
     --primary_0: {{colors.primary_0}};
     --primary_0_1: {{lightenDarkenColor(colors.primary_0, softTone)}};

@@ -608,11 +608,11 @@ page(
           td
             pre
             | banner-simple(severity='warning')
-            |    div(slot='header')
+            |    template(#header='') ...
           td
             banner-simple(severity='warning')
-              div(slot='header')
-                | A title that gives context to the message
+              template(#header='')
+                div A title that gives context to the message
               slot
                 | This is a&nbsp;
                 strong warning message
@@ -661,11 +661,11 @@ page(
             pre
               | tooltip
               |   i.icon-* Complete
-              |   template(slot='tooltip') ...
+              |   template(#tooltip='') ...
           td
             tooltip
               i.icon-exclamation-triangle Complete
-              template(slot='tooltip')
+              template(#tooltip='')
                 p.has-text-bold Custom markdown
                 | It has a maximum width of&nbsp;
                 strong 14rem
@@ -679,7 +679,7 @@ page(
           td
             tooltip(direction='right')
               i.icon-exclamation-triangle Custom Direction
-              template(slot='tooltip')
+              template(#tooltip='')
                 | It accepts multiple directions. Check sourcecode to know more.
 
         tr
@@ -1008,113 +1008,113 @@ page(
               label.checkbox
                 input.input(type='checkbox' name='browser' value='Edge' disabled)
                 span Internet Explorer
-          tr
-            td
-              h3.is-title-3 Switch
-          tr
-            td
-              pre
-                | label
-                |   i18n.sr-only Send donation
-                |   input.switch(
-                |     type='checkbox'
-                |     name='switch'
-                |     @change=''
-                |   )
-            td
-              label
-                i18n.sr-only Send donation
-                input.switch(
-                  type='checkbox'
-                )
+        tr
+          td
+            h3.is-title-3 Switch
+        tr
+          td
+            pre
+              | label
+              |   i18n.sr-only Send donation
+              |   input.switch(
+              |     type='checkbox'
+              |     name='switch'
+              |     @change=''
+              |   )
+          td
+            label
+              i18n.sr-only Send donation
+              input.switch(
+                type='checkbox'
+              )
         tr
           td
             tr
               h3.is-title-3 Selectsolo
-          tr
-            td
-              pre
-                | .selectsolo
-                |   select.select
-                |     option 10 results
+        tr
+          td
+            pre
+              | .selectsolo
+              |   select.select
+              |     option 10 results
 
-            td
-              .selectsolo
-                select.select
-                  option(
-                    v-for='count in [10, 20, 30]'
-                    :index='count'
-                    :value='count'
-                  ) {{ count }} results
+          td
+            .selectsolo
+              select.select
+                option(
+                  v-for='count in [10, 20, 30]'
+                  :index='count'
+                  :value='count'
+                ) {{ count }} results
         tr
           td
             tr
               h3.is-title-3 Search (component)
-          tr
-            td
-              pre
-                | search(
-                |   label='Search for a payment'
-                |   placeholder='Search...'
-                |   value=""
-                | )
+        tr
+          td
+            pre
+              | search(
+              |   label='Search for a payment'
+              |   placeholder='Search...'
+              |   v-model='form.searchValue'
+              | )
 
-            td
-              search(
-                label='Search for a payment'
-                placeholder='Search...'
-                v-model='form.searchValue'
-              )
+          td
+            search(
+              label='Search for a payment'
+              placeholder='Search...'
+              v-model='form.searchValue'
+            )
         tr
           td
             tr
               h3.is-title-3 UsersSelector (component)
-          tr
-            td
-              pre
-                | users-selector(
-                |   label='Search for users'
-                |   :userIDs='["contractID 1", "contractID 2", "contractID 3"]'
-                |   defaultValue='contractID 1'
-                |   :autofocus='true'
-                |   @change='onChange'
-                |   @remove='onRemove'
-                |   @submit='onSubmit'
-                | )
+        tr
+          td
+            pre
+              | users-selector(
+              |   label='Search for users'
+              |   :userIDs='["contractID 1", "contractID 2", "contractID 3"]'
+              |   defaultValue='contractID 1'
+              |   :autofocus='true'
+              |   @change='onChange'
+              |   @remove='onRemove'
+              |   @submit='onSubmit'
+              | )
 
-            td
-              users-selector(
-                label='Search for users'
-                :userIDs='form.searchUserIDs'
-                defaultValue='contractID 1'
-              )
+          td
+            users-selector(
+              label='Search for users'
+              :userIDs='form.searchUserIDs'
+              defaultValue='contractID 1'
+            )
         tr
           td
             tr
               h3.is-title-3 SliderContinuous (component)
-          tr
-            td
-              pre
-                | slider-continuous(
-                |   uid='dsSlider'
-                |   label='How many tabs are opened?'
-                |   min='3'
-                |   max='50'
-                |   unit=' tabs'
-                |   :value='form.sliderValue'
-                |   @input='handleSliderInput'
-                | )
+        tr
+          td
+            pre
+              | slider-continuous(
+              |   uid='dsSlider'
+              |   label='How many tabs are opened?'
+              |   min='3'
+              |   max='50'
+              |   unit=' tabs'
+              |   :value='form.sliderValue'
+              |   @input='handleSliderInput'
+              | )
 
-            td
-              slider-continuous(
-                uid='dsSlider'
-                label='How many tabs do you have opened?'
-                min='3'
-                max='50'
-                unit=' tabs'
-                :value='form.sliderValue'
-                @input='(e) => form.sliderValue = e.target.value'
-              )
+          td
+            slider-continuous(
+              uid='dsSlider'
+              label='How many tabs do you have opened?'
+              min='3'
+              max='50'
+              unit=' tabs'
+              :value='form.sliderValue'
+              @input='(e) => form.sliderValue = e.target.value'
+            )
   article#tabs
     section.card
       h2.is-title-2.card-header Tabs
@@ -1472,10 +1472,10 @@ page(
         tr
           td.c-top
             pre
-              | copyable-input(v-model='form.copyableInput')
+              | copyable-input(v-model:value='form.copyableInput')
           td
             copyable-input(
-              v-model='form.copyableInput'
+              v-model:value='form.copyableInput'
             )
 
   article#Illustrations
@@ -1538,6 +1538,7 @@ page(
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import sbp from '@sbp/sbp'
 import '@views/utils/ui.ts'
 import Page from '@components/Page.vue'
@@ -1605,7 +1606,10 @@ export default {
             usage: 'Used on text elements'
           }
         ],
-        svgs: [
+        // Vue makes everything in `data()` reactive, but component definitions never change, so they don't need it and
+        // Vue warns about it. `markRaw` tells Vue to leave them as they are.
+        // Reference: https://vuejs.org/api/reactivity-advanced.html#markraw
+        svgs: markRaw([
           {
             component: SvgAccess,
             name: 'SvgAccess',
@@ -1671,7 +1675,7 @@ export default {
             name: 'SvgAttachment',
             sprite: 'Chat'
           }
-        ],
+        ]),
         buttonDropdownMenuOpts: [
           { type: 'header', name: 'Group Members' },
           { type: 'item', id: 'add-new-member', name: 'Add new member', icon: 'comment' },
@@ -1741,7 +1745,7 @@ export default {
       document.querySelector(hash).scrollIntoView()
     }
   },
-  destroyed () {
+  unmounted () {
     window.removeEventListener('scroll', this.handleScroll)
   },
   methods: {
@@ -1828,7 +1832,7 @@ $pagePadding: 1rem;
 $pagePaddingTablet: 24px;
 $pagePaddingDesktop: 75px;
 
-.p-design-system ::v-deep .p-main {
+.p-design-system :deep(.p-main) {
   max-width: 70rem;
 }
 
@@ -2013,12 +2017,12 @@ table {
   display: flex;
   flex-direction: column;
 
-  ::v-deep .scrolled {
+  :deep(.scrolled) {
     opacity: 0.4;
     text-decoration: line-through;
   }
 
-  ::v-deep .last {
+  :deep(.last) {
     opacity: 1;
     text-decoration: underline;
     color: $primary_0;

@@ -1,16 +1,17 @@
 'use strict'
 
 import sbp from '@sbp/sbp'
-import Vue from 'vue'
 import { answerToUpdate, applyNamespaceUpdate, ownValue } from '~/frontend/utils/namespaceCache.ts'
 import type { NamespaceUpdate } from '~/frontend/utils/namespaceCache.ts'
 
-const vueSetters = { set: Vue.set, del: Vue.delete }
+// The Vue 3 equivalents of `Vue.set()` and `Vue.delete()`. See the comment about `chelonia/externalStateSetup` in
+// main.ts for details.
+const reactiveSetters = { set: Reflect.set, del: Reflect.deleteProperty }
 
 // Applies a namespace cache update (as broadcast by the service worker with
 // NAMESPACE_REGISTRATION) to this tab's Vuex state. Does nothing if unchanged.
 export const applyNamespaceUpdateToVuex = (state: Record<string, unknown>, update: NamespaceUpdate) => {
-  applyNamespaceUpdate(state, update, vueSetters)
+  applyNamespaceUpdate(state, update, reactiveSetters)
 }
 
 // NOTE: prefix groups with `group/` and users with `user/` ?

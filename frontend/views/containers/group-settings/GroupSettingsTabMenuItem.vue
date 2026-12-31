@@ -14,7 +14,6 @@ settings-menu-tile(
 </template>
 
 <script>
-import { logExceptNavigationDuplicated } from '@view-utils/misc.ts'
 import SettingsMenuTile from '@components/SettingsMenuTile.vue'
 
 export default {
@@ -64,7 +63,7 @@ export default {
       this.$router.push({
         name: 'GroupSettingsTab',
         params: { tabId: this.tabId }
-      }).catch(logExceptNavigationDuplicated)
+      }).catch(console.error)
     }
   }
 }

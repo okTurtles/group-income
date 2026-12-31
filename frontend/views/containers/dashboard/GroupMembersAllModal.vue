@@ -287,7 +287,7 @@ export default {
   }
 }
 
-.slide-list-enter,
+.slide-list-enter-from,
 .slide-list-leave-to {
   height: 0;
   opacity: 0;
@@ -311,7 +311,7 @@ export default {
   }
 }
 
-::v-deep .c-actions {
+:deep(.c-actions) {
   span {
     @include phone {
       display: none;
