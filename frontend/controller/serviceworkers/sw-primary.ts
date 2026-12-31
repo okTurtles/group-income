@@ -602,7 +602,8 @@ sbp('okTurtles.events/on', NEW_CHATROOM_SCROLL_POSITION, ({ chatRoomID, messageH
   sbp('okTurtles.events/emit', CHELONIA_STATE_MODIFIED)
 })
 
-sbp('okTurtles.events/on', NOTIFICATION_EMITTED, (notification) => {
+sbp('okTurtles.events/on', NOTIFICATION_EMITTED, (notification, { silent = false } = {}) => {
+  if (silent) return
   const rootState = sbp('state/vuex/state')
   const rootGetters = sbp('state/vuex/getters')
   const icon = notification.avatarUserID && rootGetters.ourContactProfilesById[notification.avatarUserID]?.picture

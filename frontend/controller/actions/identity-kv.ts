@@ -303,6 +303,26 @@ export default (sbp('sbp/selectors/register', {
       }
     })
   },
+  // Like `addNotificationStatus`, but tells whether one of the user's devices
+  // had already added this notification: returns the existing status if so, and
+  // `null` if this device is the first one. The server rejects writes based on
+  // an outdated value and the reducer is then re-run on the current one, so only
+  // one device can be the first, even if several try at the same time.
+  'gi.actions/identity/kv/claimNotificationStatus': async (
+    { contractID, hash, timestamp }: { contractID: string, hash: string, timestamp: number }
+  ): Promise<{ timestamp: number, read: boolean } | null> => {
+    let existing = null
+    await sbp('chelonia/kv/update', {
+      contractID,
+      key: KV_KEYS.NOTIFICATIONS,
+      updater: (currentData = {}) => {
+        existing = currentData[hash] || null
+        if (existing) return KV_NOOP
+        return { ...currentData, [hash]: initNotificationStatus({ timestamp }) }
+      }
+    })
+    return existing
+  },
   'gi.actions/identity/kv/markNotificationStatusRead': async (hashes: string | string[]) => {
     if (typeof hashes === 'string') {
       hashes = [hashes]

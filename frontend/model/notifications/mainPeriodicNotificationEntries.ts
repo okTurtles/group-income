@@ -106,16 +106,16 @@ const periodicNotificationEntries: {
 
         return (this.nextDistributionPeriod.length > 0)
       },
-      emit ({ rootGetters }) {
+      async emit ({ rootGetters }) {
         const creatorID = rootGetters.ourIdentityContractId
-        this.nextDistributionPeriod.forEach(([groupID, period, incomeDetailsType]) => {
-          sbp('gi.notifications/emit', 'NEW_DISTRIBUTION_PERIOD', {
+        await Promise.all(this.nextDistributionPeriod.map(([groupID, period, incomeDetailsType]) => {
+          return sbp('gi.notifications/emitOncePerUser', 'NEW_DISTRIBUTION_PERIOD', {
             groupID,
             period,
             creatorID,
             memberType: incomeDetailsType === 'pledgeAmount' ? 'pledger' : 'receiver'
           })
-        })
+        }))
       },
       shouldClearStateKey ({ rootState, rootGetters }) {
         const groupIds = rootGetters.ourGroups
